@@ -1,6 +1,7 @@
 import hashlib
 import json
 import random
+import sys
 import unittest
 from fractions import Fraction
 
@@ -66,6 +67,25 @@ class IndependentVerifierTests(unittest.TestCase):
                 self.assertEqual(independent.digest_sha256, primary.digest_sha256)
                 self.assertEqual(independent.left, expression_key(primary.statement.left))
                 self.assertEqual(independent.right, expression_key(primary.statement.right))
+
+    def test_decimal_codecs_ignore_process_integer_string_limit(self):
+        if not hasattr(sys, "set_int_max_str_digits"):
+            self.skipTest("runtime has no configurable integer string limit")
+        value = 10**999 + 19
+        proof = Refl(q(value))
+        expected = dumps_proof(proof)
+        previous_limit = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(640)
+            encoded = dumps_proof(proof)
+            self.assertEqual(encoded, expected)
+            primary = loads_proof(encoded)
+            independent = verify_proof_bytes(encoded)
+            expected_expression = ("q", value, 1)
+            self.assertEqual(expression_key(primary.statement.left), expected_expression)
+            self.assertEqual(independent.left, expected_expression)
+        finally:
+            sys.set_int_max_str_digits(previous_limit)
 
     def test_deterministic_fraction_differential_corpus(self):
         rng = random.Random(20261222)

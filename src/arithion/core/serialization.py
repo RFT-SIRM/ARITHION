@@ -34,6 +34,9 @@ from arithion.domains.vector import FiniteIndex, Vector
 FORMAT = "arithion-core"
 VERSION = 1
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
+MAX_INTEGER_DIGITS = 4096
+_MAX_INTEGER_ABS = 10 ** MAX_INTEGER_DIGITS
+_DECIMAL_CHUNK_BASE = 10 ** 9
 _INTEGER_TEXT = re.compile(r"(?:0|-[1-9][0-9]*|[1-9][0-9]*)\Z")
 
 
@@ -41,16 +44,47 @@ class SerializationError(ValueError):
     """Raised for unsupported objects or malformed/noncanonical wire data."""
 
 
+def _format_integer(value: int) -> str:
+    """Format a bounded integer without the process-wide int-to-string limit."""
+    if value == 0:
+        return "0"
+    negative = value < 0
+    remaining = abs(value)
+    chunks = []
+    while remaining:
+        remaining, chunk = divmod(remaining, _DECIMAL_CHUNK_BASE)
+        chunks.append(chunk)
+    most_significant = str(chunks.pop())
+    tail = "".join(f"{chunk:09d}" for chunk in reversed(chunks))
+    return ("-" if negative else "") + most_significant + tail
+
+
+def _parse_integer(value: str) -> int:
+    """Parse canonical decimal digits in small chunks, independent of sys limits."""
+    negative = value.startswith("-")
+    digits = value[1:] if negative else value
+    first_width = len(digits) % 9 or 9
+    result = int(digits[:first_width])
+    for offset in range(first_width, len(digits), 9):
+        result = result * _DECIMAL_CHUNK_BASE + int(digits[offset:offset + 9])
+    return -result if negative else result
+
+
 def _int_text(value: int, label: str) -> str:
     if isinstance(value, bool) or not isinstance(value, int):
         raise SerializationError(f"{label} must be an integer")
-    return str(value)
+    if abs(value) >= _MAX_INTEGER_ABS:
+        raise SerializationError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
+    return _format_integer(value)
 
 
 def _read_int(value: Any, label: str, *, minimum: int | None = None) -> int:
     if not isinstance(value, str) or _INTEGER_TEXT.fullmatch(value) is None:
         raise SerializationError(f"{label} must be a canonical decimal integer string")
-    result = int(value)
+    digits = value[1:] if value.startswith("-") else value
+    if len(digits) > MAX_INTEGER_DIGITS:
+        raise SerializationError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
+    result = _parse_integer(value)
     if minimum is not None and result < minimum:
         raise SerializationError(f"{label} must be at least {minimum}")
     return result
@@ -122,7 +156,7 @@ def _parse_document(data: bytes | str, expected_kind: str) -> Any:
         )
     except SerializationError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise SerializationError(f"invalid serialized document: {exc}") from exc
     envelope = _expect_object(
         document, {"format", "version", "kind", "payload"}, "document envelope"

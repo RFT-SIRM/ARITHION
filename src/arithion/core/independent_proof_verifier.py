@@ -23,6 +23,7 @@ MAX_DEPTH = 96
 MAX_NODES = 20_000
 _INTEGER = re.compile(r"(?:0|-[1-9][0-9]*|[1-9][0-9]*)\Z")
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+_DECIMAL_CHUNK_BASE = 10 ** 9
 
 
 class IndependentVerificationError(ValueError):
@@ -96,6 +97,17 @@ def _tagged(value: Any, tag: str, fields: set[str]) -> dict:
     return obj
 
 
+def _parse_decimal_integer(value: str) -> int:
+    """Parse bounded canonical decimal text without CPython's global digit cap."""
+    negative = value.startswith("-")
+    digits = value[1:] if negative else value
+    first_width = len(digits) % 9 or 9
+    result = int(digits[:first_width])
+    for offset in range(first_width, len(digits), 9):
+        result = result * _DECIMAL_CHUNK_BASE + int(digits[offset:offset + 9])
+    return -result if negative else result
+
+
 def _rational(value: Any) -> Fraction:
     obj = _tagged(value, "q", {"numerator", "denominator"})
     n_text, d_text = obj["numerator"], obj["denominator"]
@@ -107,7 +119,7 @@ def _rational(value: Any) -> Fraction:
         raise IndependentVerificationError("numerator digit limit exceeded")
     if len(d_text) > MAX_INTEGER_DIGITS:
         raise IndependentVerificationError("denominator digit limit exceeded")
-    n, d = int(n_text), int(d_text)
+    n, d = _parse_decimal_integer(n_text), _parse_decimal_integer(d_text)
     if d <= 0:
         raise IndependentVerificationError("denominator must be positive")
     result = Fraction(n, d)

@@ -16,7 +16,7 @@ The verifier independently enforces:
 - exact format, version and kernel identifier;
 - SHA-256 integrity check;
 - canonical reduced rational strings with positive denominators;
-- depth, total-node, integer-digit and document-byte limits;
+- depth, total-node, integer-digit and document-byte limits, with decimal parsing independent of process-wide runtime integer-string conversion limits;
 - syntactic transitivity and exact proof/statement correspondence;
 - exact normalization via Fraction;
 - intermediate numerator and denominator digit limits after every arithmetic operation, checked using integer bounds rather than decimal conversion.

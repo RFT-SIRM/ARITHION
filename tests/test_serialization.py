@@ -2,6 +2,7 @@
 
 from fractions import Fraction as Q
 import json
+import sys
 import unittest
 
 from arithion.core import (
@@ -50,6 +51,24 @@ class CanonicalScalarAndTypeTests(unittest.TestCase):
         restored, type_ = loads_value(dumps_value(value, RAT))
         self.assertEqual(restored, value)
         self.assertEqual(type_, RAT)
+
+    def test_decimal_codec_ignores_process_integer_string_limit(self):
+        if not hasattr(sys, "set_int_max_str_digits"):
+            self.skipTest("runtime has no configurable integer string limit")
+        value = Q(10**999 + 7, 10**997 + 3)
+        expected = dumps_value(value, RAT)
+        previous_limit = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(640)
+            encoded = dumps_value(value, RAT)
+            self.assertEqual(encoded, expected)
+            self.assertEqual(loads_value(encoded), (value, RAT))
+        finally:
+            sys.set_int_max_str_digits(previous_limit)
+
+    def test_decimal_codec_rejects_components_over_4096_digits(self):
+        with self.assertRaisesRegex(SerializationError, "4096-digit limit"):
+            dumps_value(Q(10**4096, 1), RAT)
 
     def test_gaussian_rational_round_trip_is_exact(self):
         value = QI(Q(2, 7), Q(-5, 11))

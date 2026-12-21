@@ -25,6 +25,7 @@ KERNEL_ID = "arithion-q-equality/0.1"
 MAX_PROOF_BYTES = 2 * 1024 * 1024
 _INTEGER_TEXT = re.compile(r"(?:0|-[1-9][0-9]*|[1-9][0-9]*)\Z")
 _SHA256_TEXT = re.compile(r"[0-9a-f]{64}\Z")
+_DECIMAL_CHUNK_BASE = 10 ** 9
 
 
 class ProofObjectError(ValueError):
@@ -99,12 +100,38 @@ def _expect_tag(value: Any, tag: str, fields: set[str]) -> dict[str, Any]:
     return obj
 
 
+def _format_integer(value: int) -> str:
+    """Format a bounded integer without the process-wide int-to-string limit."""
+    if value == 0:
+        return "0"
+    negative = value < 0
+    remaining = abs(value)
+    chunks = []
+    while remaining:
+        remaining, chunk = divmod(remaining, _DECIMAL_CHUNK_BASE)
+        chunks.append(chunk)
+    most_significant = str(chunks.pop())
+    tail = "".join(f"{chunk:09d}" for chunk in reversed(chunks))
+    return ("-" if negative else "") + most_significant + tail
+
+
+def _parse_integer(value: str) -> int:
+    """Parse canonical decimal digits in chunks of at most nine characters."""
+    negative = value.startswith("-")
+    digits = value[1:] if negative else value
+    first_width = len(digits) % 9 or 9
+    result = int(digits[:first_width])
+    for offset in range(first_width, len(digits), 9):
+        result = result * _DECIMAL_CHUNK_BASE + int(digits[offset:offset + 9])
+    return -result if negative else result
+
+
 def _encode_integer(value: int, label: str) -> str:
     if type(value) is not int:
         raise ProofObjectError(f"{label} must be an integer")
     if abs(value) >= 10 ** MAX_INTEGER_DIGITS:
         raise ProofObjectError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
-    return str(value)
+    return _format_integer(value)
 
 
 def _decode_integer(value: Any, label: str) -> int:
@@ -113,10 +140,7 @@ def _decode_integer(value: Any, label: str) -> int:
     digits = value[1:] if value.startswith("-") else value
     if len(digits) > MAX_INTEGER_DIGITS:
         raise ProofObjectError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
-    try:
-        return int(value)
-    except ValueError as exc:
-        raise ProofObjectError(f"{label} is not a valid bounded integer") from exc
+    return _parse_integer(value)
 
 
 def _encode_rational(value: Rational) -> dict[str, str]:

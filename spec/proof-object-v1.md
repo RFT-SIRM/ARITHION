@@ -24,7 +24,7 @@ The digest detects accidental or malicious content changes when the expected dig
 - \`q-mul\`: \`left\`, \`right\`;
 - \`q-neg\`: \`value\`.
 
-Rational numerator and denominator are canonical decimal integer strings. Denominators are positive and fractions reduced. Each integer component is limited to 4096 decimal digits.
+Rational numerator and denominator are canonical decimal integer strings. Denominators are positive and fractions reduced. Each integer component is limited to 4096 decimal digits. Implementations must not make this accepted range depend on process-wide runtime integer-string conversion limits.
 
 ## 3. Proof tags
 

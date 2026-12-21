@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 import unittest
 
 from arithion.core.proof_kernel import (
@@ -69,6 +70,20 @@ class ProofObjectRoundTripTests(unittest.TestCase):
     def test_document_is_deterministic(self):
         proof = Normalize(q(4), QAdd(q(1), q(3)), Rational(4))
         self.assertEqual(dumps_proof(proof), dumps_proof(proof))
+
+    def test_decimal_codec_ignores_process_integer_string_limit(self):
+        if not hasattr(sys, "set_int_max_str_digits"):
+            self.skipTest("runtime has no configurable integer string limit")
+        proof = Refl(q(10**999 + 17))
+        expected = dumps_proof(proof)
+        previous_limit = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(640)
+            encoded = dumps_proof(proof)
+            self.assertEqual(encoded, expected)
+            self.assertEqual(loads_proof(encoded).statement, check_proof(proof))
+        finally:
+            sys.set_int_max_str_digits(previous_limit)
 
     def test_envelope_has_format_version_kernel_statement_proof_and_digest(self):
         obj = json.loads(dumps_proof(Normalize(q(2), QAdd(q(1), q(1)), Rational(2))))

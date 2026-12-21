@@ -13,7 +13,7 @@ Every document is a UTF-8 JSON object with exactly four top-level fields:
 
 Canonical byte encoding uses UTF-8, lexicographically sorted object keys, compact separators (",", ":"), ensure_ascii=False, and no NaN/Infinity values. Decoders reject noncanonical byte sequences, duplicate keys, floats, unknown required fields, unknown tags, and unsupported versions. Documents are limited to 8 MiB.
 
-All arbitrary-precision integers inside payloads are canonical decimal strings. The accepted grammar is 0, a nonzero positive decimal without leading zeroes, or a negative nonzero decimal without leading zeroes. Booleans are never integers.
+All integer components inside payloads are canonical decimal strings with at most 4096 decimal digits. The accepted grammar is 0, a nonzero positive decimal without leading zeroes, or a negative nonzero decimal without leading zeroes. Booleans are never integers. Implementations must parse and format these components independently of process-wide runtime integer-string conversion limits.
 
 ## 2. Exact scalars
 
