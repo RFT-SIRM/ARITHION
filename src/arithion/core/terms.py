@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from fractions import Fraction
 from typing import Any
 
 from arithion.core.names import validate_identifier
 from arithion.core.types import (
-    Type, LinearMapType, TensorLinearMapType, TensorVectorType,
+    Type, FunctionType, LinearMapType, TensorLinearMapType, TensorVectorType,
     TensorUnitType, TensorSpaceType, VectorType, RatType, GaussianRatType,
 )
 from arithion.domains.gaussian import GaussianRational
@@ -43,6 +43,28 @@ class Let:
     body: "Term"
     def __post_init__(self) -> None:
         validate_identifier(self.name)
+
+
+@dataclass(frozen=True)
+class Lambda:
+    """A non-recursive function abstraction with an explicit parameter type."""
+
+    parameter: str
+    parameter_type: Type
+    body: "Term"
+
+    def __post_init__(self) -> None:
+        validate_identifier(self.parameter)
+        if not isinstance(self.parameter_type, Type):
+            raise TypeError("lambda parameter_type must be an Arithion Type")
+
+
+@dataclass(frozen=True)
+class ApplyFunction:
+    """Call a first-class function with one argument."""
+
+    function: "Term"
+    argument: "Term"
 
 
 @dataclass(frozen=True)
@@ -169,7 +191,7 @@ class ComposeTensorMaps:
 
 
 Term = (
-    Const | Var | Let | Add | Mul | Equal | Trace | Conjugate | Adjoint
+    Const | Var | Let | Lambda | ApplyFunction | Add | Mul | Equal | Trace | Conjugate | Adjoint
     | VectorIndex | ApplyLinearMap | ComposeLinearMaps | ScaleVector
     | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps | ScaleTensorVector
     | ApplyTensorSpaceMap | ComposeTensorSpaceMaps
@@ -354,3 +376,23 @@ def tensor_swap(
     return Const(value, TensorSpaceMapType(domain, codomain))
 
 
+
+
+def free_variables(term: Term) -> frozenset[str]:
+    """Return the lexically free identifiers of a term."""
+    if type(term) is Const:
+        return frozenset()
+    if type(term) is Var:
+        return frozenset((term.name,))
+    if type(term) is Let:
+        return free_variables(term.value) | (free_variables(term.body) - {term.name})
+    if type(term) is Lambda:
+        return free_variables(term.body) - {term.parameter}
+    if type(term) is ApplyFunction:
+        return free_variables(term.function) | free_variables(term.argument)
+    if type(term).__module__ != __name__:
+        raise TypeError(f"unknown term node: {type(term).__name__}")
+    result: set[str] = set()
+    for descriptor in fields(term):
+        result.update(free_variables(getattr(term, descriptor.name)))
+    return frozenset(result)

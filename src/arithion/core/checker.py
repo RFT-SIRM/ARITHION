@@ -19,6 +19,9 @@ from arithion.core.terms import (
     Const,
     Equal,
     Let,
+    Lambda,
+    ApplyFunction,
+    free_variables,
     Mul,
     ScaleTensorVector,
     ScaleVector,
@@ -32,6 +35,7 @@ from arithion.core.terms import (
 from arithion.core.types import (
     BOOL,
     GAUSSIAN_RAT,
+    FunctionType,
     BoolType,
     FiniteIndexType,
     GaussianRatType,
@@ -48,6 +52,7 @@ from arithion.core.types import (
     is_numeric_type,
 )
 from arithion.core.names import validate_identifier
+from arithion.core.environment import Closure
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
@@ -94,6 +99,21 @@ def _compose_map_types(
 
 
 def _matches(value: Any, type_: Type) -> bool:
+    if isinstance(type_, FunctionType):
+        if not isinstance(value, Closure) or value.function_type != type_:
+            return False
+        captured = dict(value.captured)
+        expected_names = free_variables(value.body) - {value.parameter}
+        if set(captured) != expected_names:
+            return False
+        if any(not _matches(binding.value, binding.type) for binding in captured.values()):
+            return False
+        context = {name: binding.type for name, binding in value.captured}
+        context[value.parameter] = value.parameter_type
+        try:
+            return _infer(value.body, context) == value.function_type.codomain
+        except TypeCheckError:
+            return False
     if isinstance(type_, TensorUnitType):
         if not isinstance(value, TensorUnitValue):
             return False
@@ -189,6 +209,23 @@ def _infer(term: Term, context: Mapping[str, Type]) -> Type:
         inner_context[term.name] = value_type
         return _infer(term.body, inner_context)
 
+    if isinstance(term, Lambda):
+        inner_context = dict(context)
+        inner_context[term.parameter] = term.parameter_type
+        body_type = _infer(term.body, inner_context)
+        return FunctionType(term.parameter_type, body_type)
+
+    if isinstance(term, ApplyFunction):
+        function_type = _infer(term.function, context)
+        if not isinstance(function_type, FunctionType):
+            raise TypeCheckError("function application requires a function-typed expression")
+        argument_type = _infer(term.argument, context)
+        if argument_type != function_type.domain:
+            raise TypeCheckError(
+                f"function argument type {argument_type!r} does not match domain {function_type.domain!r}"
+            )
+        return function_type.codomain
+
     if isinstance(term, Const):
         if not _matches(term.value, term.type):
             raise TypeCheckError(
@@ -230,6 +267,8 @@ def _infer(term: Term, context: Mapping[str, Type]) -> Type:
             raise TypeCheckError(
                 f"equality operands have different types: {left_type!r} and {right_type!r}"
             )
+        if isinstance(left_type, FunctionType):
+            raise TypeCheckError("function extensional equality is not defined")
         return BOOL
 
     if isinstance(term, Trace):

@@ -8,6 +8,7 @@
 - [Algebraic structures v0.1](../spec/algebraic-structures-v0.1.md) — algebraic signatures and law evidence.
 - [Serialization v1](../spec/serialization-v1.md) — canonical data interchange for supported core objects.
 - [Typed lexical bindings v0.1](../spec/term-bindings-v0.1.md) — identifier, variable, local-binding, and environment semantics.
+- [Function core v0.1](../spec/functions-v0.1.md) — function typing, lexical closures, application, and serialization boundaries.
 - [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — closed rational equality judgment and proof rules.
 - [Proof object v1](../spec/proof-object-v1.md) — portable proof trees with kernel-bound verification.
 - [Q-equality provenance](../spec/provenance/q-equality-v0.1-2026-12-22.json) — content-addressed source and CI record; unsigned.

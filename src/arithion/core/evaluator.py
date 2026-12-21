@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from arithion.core.checker import TypeCheckError, infer
-from arithion.core.environment import Binding
+from arithion.core.environment import Binding, Closure
 from arithion.core.names import validate_identifier
 from arithion.core.terms import (
     Add,
@@ -20,6 +20,9 @@ from arithion.core.terms import (
     Const,
     Equal,
     Let,
+    Lambda,
+    ApplyFunction,
+    free_variables,
     Mul,
     ScaleTensorVector,
     ScaleVector,
@@ -31,6 +34,10 @@ from arithion.core.terms import (
     Var,
 )
 from arithion.domains.tensor import TensorLinearMap, TensorSpaceMap, TensorVector
+
+
+class EvaluationError(TypeError):
+    """Raised when a typed term violates a runtime evaluation contract."""
 
 
 def _conjugate(value):
@@ -49,6 +56,31 @@ def _evaluate_unchecked(term: Term, environment: Mapping[str, Binding]):
         inner_environment = dict(environment)
         inner_environment[term.name] = Binding(value_type, value)
         return _evaluate_unchecked(term.body, inner_environment)
+    if isinstance(term, Lambda):
+        outer_types = {name: binding.type for name, binding in environment.items()}
+        function_type = infer(term, outer_types)
+        captured_names = free_variables(term.body) - {term.parameter}
+        missing = captured_names - environment.keys()
+        if missing:
+            raise EvaluationError(f"missing closure captures: {sorted(missing)}")
+        captured = tuple((name, environment[name]) for name in sorted(captured_names))
+        return Closure(term.parameter, term.parameter_type, term.body, function_type, captured)
+    if isinstance(term, ApplyFunction):
+        function_value = _evaluate_unchecked(term.function, environment)
+        if not isinstance(function_value, Closure):
+            raise EvaluationError("function application expected a closure value")
+        argument_value = _evaluate_unchecked(term.argument, environment)
+        try:
+            infer(Const(argument_value, function_value.parameter_type))
+        except TypeCheckError as exc:
+            raise EvaluationError(
+                "runtime function argument does not inhabit its parameter type"
+            ) from exc
+        call_environment = dict(function_value.captured)
+        call_environment[function_value.parameter] = Binding(
+            function_value.parameter_type, argument_value
+        )
+        return _evaluate_unchecked(function_value.body, call_environment)
     if isinstance(term, Const):
         return term.value
     if isinstance(term, Add):

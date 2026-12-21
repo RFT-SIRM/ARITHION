@@ -44,15 +44,14 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M2 — source language and elaboration
 
-- [x] Specify case-sensitive ASCII identifiers, lexical scope, non-recursive `let`, shadowing, and unresolved-name errors.
-- [x] Add `Var` and non-recursive `Let` terms with explicit typing and typed runtime environments; type checking precedes evaluation.
-- [x] Preserve the closed-term serialization v1 wire format; add a strict term-only v2 extension for binding nodes. Type/value documents remain v1; open terms require an explicit runtime/type context and cannot be serialized without one.
-- [ ] Specify function types, function values, closures, application, and the treatment of recursion.
-- [ ] Define environment capture and shadowing for function values, including whether closures are immutable snapshots.
-- [ ] Specify function serialization or explicitly exclude open/function-valued terms from the canonical wire format.
-- [ ] Specify module/declaration structure, name resolution, import boundaries, and structured diagnostics with source spans.
-- [ ] Select a minimal surface grammar only after function and module semantics are fixed.
-- [ ] Elaborate source to typed IR and re-run the type checker before evaluation.
+- [x] Specify case-sensitive identifiers, lexical scope, non-recursive `let`, shadowing, and unresolved-name errors.
+- [x] Add `Var`/`Let` with explicit typing/runtime environments; preserve term v1 and add strict term-only v2.
+- [x] Add structural first-class function types, lambda abstractions, and call-by-value application.
+- [x] Implement immutable lexical closures that capture exactly free variables excluding the parameter.
+- [x] Reject function extensional equality; exclude recursive bindings and general recursion.
+- [x] Add type-only v2 and term-only v3 serialization; preserve v1/v2 and reject runtime closure serialization.
+- [ ] Specify named declarations, modules, imports, and source spans.
+- [ ] Define a minimal source grammar and elaborate it into typed IR with mandatory re-checking.
 
 ## M3 — proof objects and checker
 

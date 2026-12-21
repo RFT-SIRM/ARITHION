@@ -23,6 +23,18 @@ class RatType(Type):
 class GaussianRatType(Type):
     """The exact field Q(i) of Gaussian rationals."""
 
+@dataclass(frozen=True)
+class FunctionType(Type):
+    """A first-class pure function type from domain to codomain."""
+
+    domain: Type
+    codomain: Type
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.domain, Type) or not isinstance(self.codomain, Type):
+            raise TypeError("function domain and codomain must be Arithion types")
+
+
 
 def _require_positive_dimension(value: int, label: str) -> None:
     if isinstance(value, bool) or not isinstance(value, int):

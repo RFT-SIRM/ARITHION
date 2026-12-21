@@ -1,6 +1,6 @@
 from arithion.core.checker import TypeCheckError, infer
 from arithion.core.environment import Binding
-from arithion.core.evaluator import evaluate
+from arithion.core.evaluator import EvaluationError, evaluate
 from arithion.core.serialization import (
     SerializationError, dumps_type, loads_type, dumps_value, loads_value,
     dumps_term, loads_term,
@@ -17,6 +17,8 @@ from arithion.core.terms import (
     Conjugate,
     Const,
     Let,
+    Lambda,
+    ApplyFunction,
     Equal,
     Mul,
     ScaleTensorVector,
@@ -45,6 +47,7 @@ from arithion.core.types import (
     BOOL,
     GAUSSIAN_RAT,
     RAT,
+    FunctionType,
     FiniteIndexType,
     LinearMapType,
     MatrixType,
@@ -59,14 +62,14 @@ from arithion.core.types import (
 __all__ = [
     "Add", "Adjoint", "ApplyLinearMap", "ApplyTensorMap", "ApplyTensorSpaceMap",
     "ComposeLinearMaps", "ComposeTensorMaps", "ComposeTensorSpaceMaps",
-    "Conjugate", "Const", "Let", "Var", "Binding", "Equal", "Mul", "ScaleTensorVector", "ScaleVector",
+    "Conjugate", "Const", "Let", "Var", "Lambda", "ApplyFunction", "Binding", "Equal", "Mul", "ScaleTensorVector", "ScaleVector",
     "Trace", "VectorIndex", "TensorProductMaps", "TensorProductVectors",
-    "TypeCheckError", "infer", "evaluate", "finite_index", "gaussian",
+    "TypeCheckError", "EvaluationError", "infer", "evaluate", "finite_index", "gaussian",
     "linear_map", "matrix", "rational", "tensor_linear_map",
     "tensor_associator", "tensor_unit", "tensor_left_unitor",
     "tensor_right_unitor", "tensor_swap", "structural_tensor_map",
     "tensor_vector", "vector", "BOOL", "GAUSSIAN_RAT", "RAT",
-    "FiniteIndexType", "LinearMapType", "MatrixType", "TensorLinearMapType",
+    "FunctionType", "FiniteIndexType", "LinearMapType", "MatrixType", "TensorLinearMapType",
     "TensorSpaceMapType", "TensorSpaceType", "TensorUnitType",
     "TensorVectorType", "VectorType", "SerializationError", "dumps_type",
     "loads_type", "dumps_value", "loads_value", "dumps_term", "loads_term",
