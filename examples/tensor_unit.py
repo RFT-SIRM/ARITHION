@@ -16,6 +16,7 @@ from arithion.core import (
     tensor_vector,
     vector,
 )
+from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
 from arithion.domains.tensor import (
