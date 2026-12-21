@@ -17,6 +17,8 @@ The checker is independent of the executable evaluator, typed IR checker, canoni
 
 The intended soundness argument is induction on the proof constructors. The Python checker and Python integer/gcd semantics remain in the trusted computing base; the checker itself is not machine-verified. Its evidence label is KERNEL-CHECKED (Q-EQUALITY v0.1), not an unqualified FORMALLY-PROVED claim. The proof-kernel specification states the exact judgment and rule boundary.
 
+Portable proof object v1 records the proposition, proof tree, exact kernel identifier, and a SHA-256 integrity digest. Decoding checks the digest and then reruns the kernel; the digest is not a signature and is not evidence of truth by itself. Its grammar is separate from core data serialization.
+
 ## Algebraic and finite-dimensional declarations
 
 Q and Q(i) field laws remain ASSUMED. The Boolean semiring, S3, and matrix-ring models carry explicit assumed profiles for test purposes.

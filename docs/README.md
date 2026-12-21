@@ -8,4 +8,5 @@
 - [Algebraic structures v0.1](../spec/algebraic-structures-v0.1.md) — algebraic signatures and law evidence.
 - [Serialization v1](../spec/serialization-v1.md) — canonical data interchange for supported core objects.
 - [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — closed rational equality judgment and proof rules.
+- [Proof object v1](../spec/proof-object-v1.md) — portable proof trees with kernel-bound verification.
 - [Decision 0001](decisions/0001-semantics-first.md) — why development starts from semantics and typed IR.

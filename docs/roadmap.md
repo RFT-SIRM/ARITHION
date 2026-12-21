@@ -54,11 +54,12 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Implement an independent checker for the closed rational equality fragment.
 - [x] Add exact normalization certificates, adversarial tests, and resource limits.
 - [ ] Independently review the checker and its arithmetic boundary.
-- [ ] Define canonical proof-object serialization bound to an exact kernel version.
-- [ ] Record theorem statement, assumptions, source revision, checker version, and certificate digest.
+- [x] Define canonical proof-object serialization bound to the exact Q-equality kernel version.
+- [x] Store the theorem statement, proof tree, kernel identifier, and integrity digest in a separate proof-object format.
+- [ ] Record source revision and checker implementation provenance in a signed or externally anchored attestation.
 - [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
 
-**Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). The checker remains in the trusted computing base and is not machine-verified. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
+**Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). The checker remains in the trusted computing base and is not machine-verified. The proof-object digest detects corruption but is not a signature. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
 
 ## M4 — exact and approximate execution
 

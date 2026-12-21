@@ -49,3 +49,5 @@ The individual examples are:
 The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, proof-object wire format, and a verified checker remain future work.
 
 The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See \`docs/NEXT_SESSION.md\` for the next planned milestone.
+
+The Q-equality proof-object format is separate from core data serialization. It carries the declared proposition, proof tree, exact kernel identifier, and a SHA-256 integrity digest; verification always reruns the named checker. The digest is not a signature. See spec/proof-object-v1.md.

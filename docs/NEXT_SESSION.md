@@ -1,43 +1,41 @@
 # Arithion — continuation handoff
 
-Read this file first. Always fetch the live default branch, feature branch, and latest CI before changing anything.
+Read this file first. Fetch the live default branch, active feature branch, and latest CI before changing anything.
 
-## Verified prior foundation
+## Verified foundation
 
 - Repository: \`RFT-SIRM/ARITHION\`.
 - Default branch: \`Основной\`.
-- Feature branch: \`research/canonical-serialization-v1\`.
-- Serialization-v1 feature head before proof-kernel work: \`981beaef960b70375126d8bb0002d30dc4d6a54d\`.
-- CI for that exact SHA: \`50880494876\`, completed successfully.
-- Serialization implementation SHA: \`4b638c7eb7d3f23215c4df80fdf506a04220fccc\`; CI \`50880279813\`, success, 140 tests, compilation, six exact examples.
-- Canonical serialization is data interchange, not a proof certificate.
+- Kernel-audit baseline: \`d56d46be85802bc0fa1925794c59a3ba48d94a4d\`.
+- Successful CI: \`50882320126\`, 161 tests, compilation, six exact examples.
+- Core serialization v1: branch \`research/canonical-serialization-v1\`, implementation \`4b638c7eb7d3f23215c4df80fdf506a04220fccc\`, CI \`50880279813\`, 140 tests.
 
-## Implemented mathematical core
+## Mathematical core and proof kernel
 
-Exact Q and Q(i); algebraic signatures with law evidence; finite indices; vectors, matrices, block matrices and linear maps; typed IR and checker-before-evaluator; recursive tensor trees, Kronecker maps, associator, symmetry, distinguished tensor unit and unitors. Pentagon, hexagon, naturality and triangle are FINITE_TESTED, not universal formal proofs. Q and Q(i) field laws remain ASSUMED.
+Exact Q and Q(i); algebraic signatures with evidence labels; finite indices, vectors, matrices, block matrices, linear maps, typed IR, recursive tensor trees/maps, associator, symmetry, distinguished tensor unit and unitors. Tensor coherence checks remain FINITE_TESTED; field laws remain ASSUMED.
 
-## Current milestone: proof kernel v0.1
+The independent Q-equality kernel accepts closed rational equalities only. Rules: reflexivity, symmetry, transitivity, additive/multiplicative/negation congruence, exact normalization. Python implementation remains in the trusted computing base and is not machine-verified.
 
-Scope is intentionally tiny: closed rational expressions and equality judgments over Q only. Primitive proof rules are reflexivity, symmetry, transitivity, additive congruence, multiplicative congruence, negation congruence, and exact normalization certificates. There are no variables, hypotheses, binders, quantifiers, imports, abstract field axioms, or tensor propositions.
+## Proof object v1
 
-Implementation files:
-- \`src/arithion/core/proof_kernel.py\` — independent checker, no dependency on evaluator, typed IR, serialization, matrix code, or law registry.
-- \`tests/test_proof_kernel.py\` — positive and adversarial regression suite.
-- \`spec/proof-kernel-v0.1.md\` — judgment, rule set, soundness boundary, limits, and non-goals.
+- Format: \`arithion-proof-object\`, version 1.
+- Kernel ID: \`arithion-q-equality/0.1\`.
+- Separate from core data serialization.
+- Envelope records declared equality, proof tree, kernel ID and SHA-256 over canonical body.
+- Reader enforces canonical UTF-8 JSON, exact field sets, supported version/kernel, digest, allow-listed tags, and resource bounds; then reruns the kernel and compares its derived judgment with the declared statement.
+- Digest is integrity/content identity only, not signature, author attestation or proof of truth.
+- No variables, hypotheses, Q(i), matrix/tensor rules, abstract axioms or imports.
 
-The checker returns the exact equality it establishes. It enforces maximum depth, total node budget and integer digit bounds, rejects unknown node classes, and validates canonical rational representations. The normalization rule computes with integer arithmetic and gcd; it does not trust a claimed answer.
-
-The intended soundness argument is induction over the proof constructors. The Python checker itself remains in the trusted computing base and is not machine-verified. Use the evidence label KERNEL-CHECKED (Q-EQUALITY v0.1), not an unqualified FORMALLY-PROVED claim.
+Files:
+- \`src/arithion/core/proof_object.py\`
+- \`tests/test_proof_object.py\`
+- \`examples/proof_object.py\`
+- \`spec/proof-object-v1.md\`
 
 ## Verification discipline
 
-- Do not claim local tests ran if GitHub DNS prevents a local clone.
-- Run exactly one CI after the feature-branch implementation commit.
-- Inspect the exact test logs, compileall, and example steps.
-- Do not merge into the default branch automatically.
-- Keep canonical serialization separate; do not call its JSON format a proof-certificate format.
-- No source research repository should be modified.
+Run one feature-branch CI after implementation commit. Inspect test count, compilation, all six old exact examples and the new proof-object example. Do not claim local tests ran without a local clone. Do not merge to default branch automatically or modify research source repositories. Update this handoff only with actual final SHA and run ID.
 
-## Next decision after kernel v0.1 passes
+## Next milestone
 
-Review whether to add a small proof-object codec bound to the exact kernel grammar, or first independently review the checker and write a second implementation of its rational semantics. Do not add Q(i), variables, abstract field laws, or tensor theorems until the kernel boundary has been reviewed and versioned.
+Independently review the Python kernel and arithmetic boundary. Prefer a second implementation or verified kernel over widening the logic. Preserve distinctions between ASSUMED, FINITE_TESTED, EXACT-COMPUTATION and KERNEL-CHECKED.
