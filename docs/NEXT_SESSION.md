@@ -1,61 +1,69 @@
 # Arithion — continuation handoff
 
-This file is the operational continuity record. Read it before changing code. Always fetch the actual latest branch head first; never reset to the base revision below.
+This file is the operational continuity record. Read it before changing code. Always fetch the actual latest branch head first; never reset the branch to a revision recorded in this file.
 
-## Repository and current milestone
+## Repository and milestone
 
 - Repository: RFT-SIRM/ARITHION.
 - Default branch: Основной.
-- The current milestone is built on base commit 2b10645de95170dca2c971acac3d53255560209d.
-- That base had a successful GitHub Actions run with 26 remotely executed unit tests.
-- Existing foundation: exact Q and Q(i), finite matrices and block matrices, typed expression core, algebraic law profiles, semirings/rings/fields, and typed matrix adjoints.
+- Current foundation before the tensor milestone: commit e08cef79c5eddd6c9d204698bd3a6efc12e294e0.
+- The foundation had a successful GitHub Actions run with 56 remotely executed unit tests.
+- Existing foundation: exact Q and Q(i), finite indices, vectors, matrix-backed linear maps, typed expression core, algebraic law profiles, semirings/rings/fields, and typed matrix adjoints.
 
-## Implemented in this milestone
+## Implemented tensor milestone
 
-1. FiniteIndexType(n) and FiniteIndex(i,n) represent zero-based Fin(n), with n positive.
-2. VectorType(n,T) and immutable exact Vector values represent positive-dimensional vectors over Q or Q(i).
-3. LinearMapType(domain,codomain) and matrix-backed LinearMap represent finite-dimensional maps. A map Vector(m,T) -> Vector(n,T) has an n-by-m matrix.
-4. Vector operations include componentwise addition/subtraction, scalar scaling, finite indexing, exact map application, composition, and identity maps.
-5. Typed IR nodes include VectorIndex, ScaleVector, ApplyLinearMap, and ComposeLinearMaps. Evaluation always runs infer first.
-6. Runtime and static checks reject dimension, index-cardinality, and scalar-field mismatches.
-7. Regression tests cover Q and Q(i), rectangular maps, composition order, identities, linearity on finite samples, malformed constants, and invalid typed terms.
-8. examples/linear_maps.py is included in make check and GitHub Actions.
-9. README, core specification, architecture notes, trust boundary, roadmap, and this handoff are updated.
+The current change set adds:
 
-## Critical conventions
+1. Factor-preserving TensorVectorType(V,W), where V and W are retained separately.
+2. Factor-preserving TensorLinearMapType(A,B), with typed domain V tensor W and codomain V' tensor W'.
+3. Runtime TensorVector and TensorLinearMap values.
+4. Matrix.kronecker using one documented left-major row and column basis order.
+5. Simple tensor construction, arbitrary tensor-vector coordinates, factor indexing, addition, and scalar scaling.
+6. Tensor-map construction, exact application to simple or arbitrary tensor vectors, identity maps, and factorwise composition.
+7. Typed IR nodes TensorProductVectors, TensorProductMaps, ApplyTensorMap, ComposeTensorMaps, and ScaleTensorVector.
+8. Type-check-before-evaluate rules checking both factors, dimensions, scalar fields, and map domains/codomains.
+9. Exact examples and regression tests over Q and Q(i), including Kronecker entries, the simple-tensor identity, identity maps, composition, and invalid factor swaps.
+10. README, core semantics specification, architecture, trust-boundary, roadmap, CI, Makefile, and this handoff updated.
+
+## Fixed conventions
 
 - Fin(n) is zero-based: index i is valid exactly when 0 <= i < n.
-- Vector and matrix dimensions are positive in this milestone. Zero-dimensional objects are not represented.
 - Matrix rows are codomain coordinates and columns are domain-basis images.
-- outer.compose(inner) means outer ∘ inner; the matrix is outer.matrix @ inner.matrix.
-- Linear maps preserve the scalar field; no Q/Q(i) coercion is allowed.
+- Tensor basis is left-major lexicographic: (i,j) maps to i*dim(W)+j.
+- Kronecker entries are (A tensor B)[(i,k),(j,l)] = A[i,j]*B[k,l].
+- The same ordering is used by TensorVector coordinates and Matrix.kronecker.
+- Tensor-map composition is factorwise and ordered: (A tensor B) o (C tensor D) = (A o C) tensor (B o D).
+- Supported tensor factors are two ordinary VectorType spaces over the same exact scalar field Q or Q(i). Nested tensor factor trees are not implemented in this milestone.
+- All finite dimensions are positive; zero-dimensional spaces are deferred.
 
 ## Evidence boundary
 
-The implementation is executable exact code. Unit tests establish finite regression cases only; they do not prove universal vector-space or linear-map axioms. Q and Q(i) retain their existing ASSUMED law profiles. There is no proof kernel or certificate checker. Never label these tests FORMALLY-PROVED.
+All calculations use exact Q or Q(i), but tests establish finite regression cases only. They do not prove universal tensor-product identities or a general monoidal-category coherence theorem. Q and Q(i) retain ASSUMED field-law profiles. There is no trusted proof kernel or certificate checker. Do not label tests FORMALLY-PROVED.
 
-The current expression checker supports only the built-in exact scalar types. The vector and matrix representations require positive dimensions. The implementation is intentionally not presented as a general dependent type system or a full source language.
+## Immediate next task: tensor coherence and nested factors
 
-## Immediate next task: tensor products
-
-Implement tensor products for finite-dimensional vectors and linear maps. Inspect the latest types, terms, checker, evaluator, vector, linear-map, and matrix modules before editing.
+Extend the type representation from exactly two ordinary factors to recursive tensor factor trees. Do this before adding unrelated language or compiler features.
 
 Design constraints:
-- Preserve both tensor factors in a dedicated type/descriptor. Do not erase V ⊗ W to an unlabelled vector of dimension dim(V)*dim(W).
-- Specify one basis order first. Use left-major lexicographic order: pair (i,j) maps to i*dim(W)+j.
-- Ensure vector tensor ordering and matrix Kronecker-product ordering agree exactly.
-- For A:V->V' and B:W->W', type A⊗B as V⊗W -> V'⊗W' and implement its matrix by the Kronecker product.
-- Test dimensions, basis vectors, exact entries, identity compatibility, and (A⊗B)(v⊗w)=Av⊗Bw on finite exact examples.
-- Mark all results as finite executable checks, not universal theorem proofs.
 
-Do not start a parser, compiler backend, proof kernel, or unrelated research-repository changes in that milestone. Do not modify Evgeny-Theorem, Phi-Genesis, General-Field-Theory, or cosmology repositories as part of Arithion work. Continue on the established branch; do not open an additional PR by default. Run one CI workflow for the final commit and inspect it before starting another.
+- Preserve tree structure in the type. Do not flatten a nested tensor type to only its total dimension.
+- Keep a documented left-associated canonical representation for source-level tensor syntax, but represent associator maps explicitly rather than pretending the two parenthesizations are definitionally identical.
+- Implement and test the canonical associator (V tensor W) tensor X -> V tensor (W tensor X), whose coordinate permutation follows the existing left-major convention.
+- Implement the symmetry/swap map V tensor W -> W tensor V with the exact index permutation (i,j) -> (j,i).
+- Check the inverse laws for associator and swap on finite basis vectors and arbitrary exact coordinate vectors.
+- Verify the pentagon and hexagon coherence diagrams as finite matrix equalities for small dimensions; classify them as finite executable checks, not formal proofs.
+- Keep scalar fields and dimensions checked at each leaf of the tensor type tree.
+- Only after these foundations, consider tensor products of more than two maps and corresponding typed IR nodes.
+
+Do not claim tensor universality or category-theoretic coherence is formally proved by unit tests. Do not start a parser, native compiler, GPU backend, or proof kernel in this milestone. Do not modify Evgeny-Theorem, Phi-Genesis, General-Field-Theory, or cosmology repositories as part of Arithion work. Continue on the established branch; do not open another PR by default. Run one CI workflow for a final commit and inspect its logs before starting another.
 
 ## First actions next session
 
-1. Read this file, README.md, spec/core-v0.1.md, docs/architecture/overview.md, and docs/roadmap.md.
-2. Fetch the real current Основной HEAD and inspect all relevant sources; do not assume this handoff SHA is still current.
-3. Confirm the tensor type representation and basis ordering before implementing code.
-4. Add tests and an exact example; update the spec and roadmap; run make check.
-5. Publish one coherent commit, wait for one CI run, inspect its logs, and update this handoff with the new commit and CI run identifiers.
+1. Read this file, README.md, spec/core-v0.1.md, docs/architecture/overview.md, docs/architecture/trust-boundary.md, and docs/roadmap.md.
+2. Fetch the real latest Основной HEAD and inspect the actual files; the commit SHA recorded above may no longer be current.
+3. Inspect TensorVectorType, TensorLinearMapType, TensorVector, TensorLinearMap, Matrix.kronecker, checker, evaluator, tests, and tensor example.
+4. Design the recursive type tree and associator/swap conventions before implementation.
+5. Add exact tests and an example, update specification and roadmap, run make check, then publish one coherent commit.
+6. Record that commit and its CI run in this file after remote CI succeeds.
 
 The next session should continue from repository state and this file, not ask the user to reconstruct the design or repeat project context.

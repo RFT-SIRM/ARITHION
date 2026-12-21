@@ -13,9 +13,9 @@ Arithion distinguishes concrete computation from proof of a general mathematical
 
 Q and Q(i) field laws remain ASSUMED. The Boolean semiring, S3, and matrix-ring models carry explicit assumed profiles for test purposes.
 
-Finite indices, vectors, matrices, and matrix-backed linear maps carry cardinalities, dimensions, and scalar domains in their types. The checker rejects inconsistent finite-index sizes, vector dimensions, map domains/codomains, and scalar fields before evaluation. Runtime values reject mismatched scalar carriers in vector operations and map application/composition.
+Finite indices, vectors, matrices, matrix-backed linear maps, and two-factor tensor values carry cardinalities, dimensions, and scalar domains in their types. The checker rejects inconsistent finite-index sizes, vector dimensions, map domains/codomains, tensor-factor types, and scalar fields before evaluation.
 
-Finite tests exercise sample instances of linearity and map identities. They are regression evidence only. They do not prove universal vector-space axioms or show that an arbitrary externally supplied operation is linear in every model.
+The tensor implementation uses an explicit left-major basis order and an exact Kronecker matrix. Tests check finite matrix entries, simple-tensor identities, arbitrary tensor-vector application, identity maps, factorwise composition, and type rejection. These establish regression evidence only. They do not prove the universal tensor-product construction or category-theoretic coherence laws.
 
 ## Evidence labels
 

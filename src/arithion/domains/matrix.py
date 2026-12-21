@@ -1,10 +1,12 @@
 """Finite exact matrices with explicit dimensions."""
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
 T = TypeVar("T")
+
 
 @dataclass(frozen=True)
 class Matrix(Generic[T]):
@@ -29,8 +31,10 @@ class Matrix(Generic[T]):
     def __add__(self, other: "Matrix[T]") -> "Matrix[T]":
         if self.shape != other.shape:
             raise ValueError(f"cannot add matrix shapes {self.shape} and {other.shape}")
-        return Matrix([[self.data[i][j] + other.data[i][j] for j in range(self.shape[1])]
-                       for i in range(self.shape[0])])
+        return Matrix([
+            [self.data[i][j] + other.data[i][j] for j in range(self.shape[1])]
+            for i in range(self.shape[0])
+        ])
 
     def __matmul__(self, other: "Matrix[T]") -> "Matrix[T]":
         rows, inner = self.shape
@@ -49,6 +53,27 @@ class Matrix(Generic[T]):
             out.append(row)
         return Matrix(out)
 
+    def kronecker(self, other: "Matrix[T]") -> "Matrix[T]":
+        """Return A ⊗ B in left-major row and column basis order.
+
+        The row pair (i, k) is encoded as i * other.rows + k.
+        The column pair (j, l) is encoded as j * other.cols + l.
+        Thus (A ⊗ B)[(i,k),(j,l)] = A[i,j] * B[k,l].
+        """
+        if not isinstance(other, Matrix):
+            raise TypeError("Kronecker product requires another Matrix")
+        rows, cols = self.shape
+        other_rows, other_cols = other.shape
+        output: list[list[T]] = []
+        for i in range(rows):
+            for k in range(other_rows):
+                output.append([
+                    self.data[i][j] * other.data[k][ell]
+                    for j in range(cols)
+                    for ell in range(other_cols)
+                ])
+        return Matrix(output)
+
     def trace(self) -> T:
         rows, cols = self.shape
         if rows != cols:
@@ -59,16 +84,27 @@ class Matrix(Generic[T]):
         return total
 
     def conjugate(self) -> "Matrix[T]":
-        return Matrix([[value.conjugate() if hasattr(value, "conjugate") else value for value in row]
-                       for row in self.data])
+        return Matrix([
+            [value.conjugate() if hasattr(value, "conjugate") else value for value in row]
+            for row in self.data
+        ])
 
     def conjugate_transpose(self) -> "Matrix[T]":
         rows, cols = self.shape
-        return Matrix([[self.data[i][j].conjugate() if hasattr(self.data[i][j], "conjugate") else self.data[i][j]
-                        for i in range(rows)] for j in range(cols)])
+        return Matrix([
+            [
+                self.data[i][j].conjugate()
+                if hasattr(self.data[i][j], "conjugate")
+                else self.data[i][j]
+                for i in range(rows)
+            ]
+            for j in range(cols)
+        ])
 
     @classmethod
     def identity(cls, size: int, one: T) -> "Matrix[T]":
+        if isinstance(size, bool) or not isinstance(size, int):
+            raise TypeError("identity size must be an integer")
         if size <= 0:
             raise ValueError("identity size must be positive")
         zero = one * 0
@@ -79,11 +115,15 @@ class Matrix(Generic[T]):
             raise ValueError("determinant_2x2 requires a 2x2 matrix")
         return self.data[0][0] * self.data[1][1] - self.data[0][1] * self.data[1][0]
 
+
 @dataclass(frozen=True)
 class BlockMatrix(Generic[T]):
     blocks: tuple[tuple[Matrix[T], ...], ...]
 
-    def __init__(self, blocks: tuple[tuple[Matrix[T], ...], ...] | list[list[Matrix[T]]]) -> None:
+    def __init__(
+        self,
+        blocks: tuple[tuple[Matrix[T], ...], ...] | list[list[Matrix[T]]],
+    ) -> None:
         canonical = tuple(tuple(row) for row in blocks)
         if not canonical or not canonical[0]:
             raise ValueError("block matrix must be non-empty")
@@ -128,7 +168,9 @@ class BlockMatrix(Generic[T]):
         output: list[list[T]] = []
         for block_row in self.blocks:
             for local_row in range(block_height):
-                output.append([value for block in block_row for value in block.data[local_row]])
+                output.append([
+                    value for block in block_row for value in block.data[local_row]
+                ])
         if len(output) != self.shape[0] * block_height:
             raise AssertionError("internal flattening dimension mismatch")
         if output and len(output[0]) != self.shape[1] * block_width:

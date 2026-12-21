@@ -1,6 +1,7 @@
 """Types of the initial Arithion core."""
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 
 
@@ -78,6 +79,50 @@ class LinearMapType(Type):
             raise TypeError("linear-map domain and codomain must be VectorType values")
         if self.domain.element != self.codomain.element:
             raise TypeError("linear maps must preserve their scalar field")
+
+
+@dataclass(frozen=True)
+class TensorVectorType(Type):
+    """The tensor product V ⊗ W, retaining both vector-space factors."""
+
+    left: VectorType
+    right: VectorType
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.left, VectorType) or not isinstance(self.right, VectorType):
+            raise TypeError("tensor-vector factors must be VectorType values")
+        if self.left.element != self.right.element:
+            raise TypeError("tensor-vector factors must use the same scalar field")
+
+    @property
+    def size(self) -> int:
+        return self.left.size * self.right.size
+
+    @property
+    def element(self) -> Type:
+        return self.left.element
+
+
+@dataclass(frozen=True)
+class TensorLinearMapType(Type):
+    """A ⊗ B, preserving the two map factors and their domain/codomain factors."""
+
+    left: LinearMapType
+    right: LinearMapType
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.left, LinearMapType) or not isinstance(self.right, LinearMapType):
+            raise TypeError("tensor-map factors must be LinearMapType values")
+        if self.left.domain.element != self.right.domain.element:
+            raise TypeError("tensor-map factors must use the same scalar field")
+
+    @property
+    def domain(self) -> TensorVectorType:
+        return TensorVectorType(self.left.domain, self.right.domain)
+
+    @property
+    def codomain(self) -> TensorVectorType:
+        return TensorVectorType(self.left.codomain, self.right.codomain)
 
 
 BOOL = BoolType()

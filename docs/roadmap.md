@@ -23,12 +23,18 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add exact dimension-checked vectors over Q and Q(i).
 - [x] Add matrix-backed finite-dimensional linear maps, application, composition, and identities.
 - [x] Add typed IR for vector indexing, scalar scaling, map application, and map composition.
-- [ ] Add tensor products with factor-preserving types and a specified basis ordering.
+- [x] Add factor-preserving finite tensor-vector and tensor-map types.
+- [x] Add simple tensor construction and arbitrary tensor-vector coordinate storage.
+- [x] Add the left-major Kronecker product consistent with tensor coordinates.
+- [x] Add exact tensor-map application, identity, and factorwise composition.
+- [x] Add typed tensor IR, exact examples, and Q/Q(i) regression coverage.
+- [ ] Extend tensor factor types to recursive nested tensor trees.
+- [ ] Add explicit associator and swap/permutation isomorphisms with finite coherence checks.
 - [ ] Add zero-dimensional finite spaces if required by later constructions.
 - [ ] Add canonical serialization for exact values and typed terms.
 - [ ] Add law witnesses backed by a trusted proof-certificate checker.
 
-**Acceptance:** dimensions, index cardinalities, and scalar domains are checked before evaluation. Map composition has a fixed order convention. Finite regressions remain distinct from universal proofs. Tensor products must preserve both factors in their types and use one documented basis/Kronecker ordering. Formal law witnesses and the trusted checker remain open.
+**Acceptance:** dimensions, index cardinalities, and scalar domains are checked before evaluation. Tensor factors remain represented in the type, and coordinate order is shared by simple tensors and Kronecker matrices. The current two-factor implementation is finite and executable; recursive factors and coherence maps remain open. Finite regressions remain distinct from universal proofs. Formal law witnesses and the trusted checker remain open.
 
 ## M2 — source language and elaboration
 

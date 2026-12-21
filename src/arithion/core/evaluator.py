@@ -7,16 +7,22 @@ from arithion.core.terms import (
     Add,
     Adjoint,
     ApplyLinearMap,
+    ApplyTensorMap,
     ComposeLinearMaps,
+    ComposeTensorMaps,
     Conjugate,
     Const,
     Equal,
     Mul,
+    ScaleTensorVector,
     ScaleVector,
     Term,
+    TensorProductMaps,
+    TensorProductVectors,
     Trace,
     VectorIndex,
 )
+from arithion.domains.tensor import TensorLinearMap, TensorVector
 
 
 def _conjugate(value):
@@ -57,6 +63,26 @@ def _evaluate_unchecked(term: Term):
         inner = _evaluate_unchecked(term.inner)
         return outer.compose(inner)
     if isinstance(term, ScaleVector):
+        vector_value = _evaluate_unchecked(term.vector)
+        scalar_value = _evaluate_unchecked(term.scalar)
+        return vector_value.scale(scalar_value)
+    if isinstance(term, TensorProductVectors):
+        left = _evaluate_unchecked(term.left)
+        right = _evaluate_unchecked(term.right)
+        return TensorVector.from_factors(left, right)
+    if isinstance(term, TensorProductMaps):
+        left = _evaluate_unchecked(term.left)
+        right = _evaluate_unchecked(term.right)
+        return TensorLinearMap(left, right)
+    if isinstance(term, ApplyTensorMap):
+        tensor_map = _evaluate_unchecked(term.tensor_map)
+        vector_value = _evaluate_unchecked(term.vector)
+        return tensor_map.apply(vector_value)
+    if isinstance(term, ComposeTensorMaps):
+        outer = _evaluate_unchecked(term.outer)
+        inner = _evaluate_unchecked(term.inner)
+        return outer.compose(inner)
+    if isinstance(term, ScaleTensorVector):
         vector_value = _evaluate_unchecked(term.vector)
         scalar_value = _evaluate_unchecked(term.scalar)
         return vector_value.scale(scalar_value)

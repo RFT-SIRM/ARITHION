@@ -4,14 +4,14 @@
 
 Arithion is an experimental programming-language and computing-system project. Its goal is to express mathematical structures once, preserve their meaning through a typed intermediate representation, check formal claims independently, and execute computations without silently changing exact mathematics into approximation.
 
-The executable prototype supports exact rational and Gaussian-rational values, cardinality-aware finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, typed expressions, and exact evaluation.
+The executable prototype supports exact rational and Gaussian-rational values, cardinality-aware finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, factor-preserving two-factor tensor products, typed expressions, and exact evaluation.
 
 ## Project boundaries
 
 - **Language design:** source-language direction and semantics are specified separately from implementation details.
-- **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, and evaluation live under src/.
-- **Verification:** tests check type rejection, exact arithmetic, matrix identities, algebraic operation models, finite-index consistency, and linear-map composition.
-- **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, and finite-dimensional linear maps are examples of the general core, not special cases built into the language.
+- **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, tensor values, Kronecker matrices, and evaluation live under src/.
+- **Verification:** tests check type rejection, exact arithmetic, matrix identities, algebraic operation models, finite-index consistency, tensor basis order, Kronecker entries, tensor-map composition, and factor-preserving type checks.
+- **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, finite-dimensional linear maps, and tensor products are examples of the general core, not special cases built into the language.
 
 ## Current status
 
@@ -19,18 +19,20 @@ This is the bootstrap stage. The repository contains an executable semantic prot
 
 Algebraic operations are separated from their law declarations. Built-in field laws are marked ASSUMED; finite regression checks are marked FINITE_TESTED. Neither label means that Arithion has formally proved the corresponding universal laws.
 
+The current tensor layer supports two ordinary finite-dimensional vector factors over the same built-in exact field, with a documented left-major basis order. Nested tensor factor trees, associator and swap maps, and general coherence theorems are not yet implemented.
+
 ## Run
 
 Python 3.11 or newer is required. The core has no third-party runtime dependencies.
 
     make check
 
-The individual commands are:
+The individual examples are:
 
-    python -m unittest discover -s tests -v
     python examples/su2_exact.py
     python examples/block_flattening.py
     python examples/linear_maps.py
+    python examples/tensor_products.py
 
 ## Repository map
 
@@ -40,8 +42,8 @@ The individual commands are:
 - examples/ — exact mathematical examples using public core interfaces.
 - tests/ — regression and semantic tests.
 
-The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, tensor products, and proof certificates remain future work.
+The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, recursive tensor factors, a proof kernel, and proof certificates remain future work.
 
 The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See docs/NEXT_SESSION.md for the next planned milestone.
 
-See the documentation index, especially docs/architecture/overview.md, docs/architecture/trust-boundary.md, and spec/algebraic-structures-v0.1.md. A finite law check is regression evidence, not a proof of a universal axiom.
+See the documentation index, especially docs/architecture/overview.md, docs/architecture/trust-boundary.md, and spec/core-v0.1.md.

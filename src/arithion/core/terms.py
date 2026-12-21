@@ -10,8 +10,8 @@ from arithion.core.types import Type
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
+from arithion.domains.tensor import TensorLinearMap, TensorVector
 from arithion.domains.vector import FiniteIndex, Vector
-
 
 
 @dataclass(frozen=True)
@@ -72,7 +72,7 @@ class ApplyLinearMap:
 
 
 @dataclass(frozen=True)
-class ComposeLinearMaps: 
+class ComposeLinearMaps:
     """Compose outer after inner, matching matrix multiplication A @ B."""
 
     outer: "Term"
@@ -87,9 +87,42 @@ class ScaleVector:
     scalar: "Term"
 
 
+@dataclass(frozen=True)
+class TensorProductVectors:
+    """Construct the simple tensor v ⊗ w with left-major basis ordering."""
+
+    left: "Term"
+    right: "Term"
+
+
+@dataclass(frozen=True)
+class TensorProductMaps:
+    """Construct A ⊗ B using the matching Kronecker-product convention."""
+
+    left: "Term"
+    right: "Term"
+
+
+@dataclass(frozen=True)
+class ApplyTensorMap:
+    """Apply a factor-preserving tensor linear map to a tensor vector."""
+
+    tensor_map: "Term"
+    vector: "Term"
+
+
+@dataclass(frozen=True)
+class ComposeTensorMaps:
+    """Compose outer and inner tensor maps, preserving both factors."""
+
+    outer: "Term"
+    inner: "Term"
+
+
 Term = (
     Const | Add | Mul | Equal | Trace | Conjugate | Adjoint
     | VectorIndex | ApplyLinearMap | ComposeLinearMaps | ScaleVector
+    | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps
 )
 
 
@@ -99,7 +132,6 @@ def rational(value: int | Fraction) -> Const:
     if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
         raise TypeError("rational constants require an int or Fraction; floats are not accepted")
     return Const(Fraction(value), RAT)
-
 
 
 def gaussian(value: GaussianRational) -> Const:
@@ -138,6 +170,26 @@ def linear_map(value: LinearMap, element_type: Type) -> Const:
             codomain=VectorType(value.codomain_dimension, element_type),
         ),
     )
+
+
+def tensor_vector(value: TensorVector, left_type: VectorType, right_type: VectorType) -> Const:
+    from arithion.core.types import TensorVectorType
+
+    if not isinstance(value, TensorVector):
+        raise TypeError("tensor_vector expects a TensorVector value")
+    return Const(value, TensorVectorType(left_type, right_type))
+
+
+def tensor_linear_map(
+    value: TensorLinearMap,
+    left_type: LinearMapType,
+    right_type: LinearMapType,
+) -> Const:
+    from arithion.core.types import TensorLinearMapType
+
+    if not isinstance(value, TensorLinearMap):
+        raise TypeError("tensor_linear_map expects a TensorLinearMap value")
+    return Const(value, TensorLinearMapType(left_type, right_type))
 
 
 def matrix(value: Matrix, element_type: Type) -> Const:
