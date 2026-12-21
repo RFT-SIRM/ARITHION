@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
+from arithion.core.names import validate_identifier
 from arithion.core.types import (
     Type, LinearMapType, TensorLinearMapType, TensorVectorType,
     TensorUnitType, TensorSpaceType, VectorType, RatType, GaussianRatType,
@@ -24,6 +25,24 @@ from arithion.domains.vector import FiniteIndex, Vector
 class Const:
     value: Any
     type: Type
+
+
+@dataclass(frozen=True)
+class Var:
+    """A variable resolved in the current lexical context."""
+    name: str
+    def __post_init__(self) -> None:
+        validate_identifier(self.name)
+
+
+@dataclass(frozen=True)
+class Let:
+    """A non-recursive local binding; value is outside the new binding's scope."""
+    name: str
+    value: "Term"
+    body: "Term"
+    def __post_init__(self) -> None:
+        validate_identifier(self.name)
 
 
 @dataclass(frozen=True)
@@ -150,7 +169,7 @@ class ComposeTensorMaps:
 
 
 Term = (
-    Const | Add | Mul | Equal | Trace | Conjugate | Adjoint
+    Const | Var | Let | Add | Mul | Equal | Trace | Conjugate | Adjoint
     | VectorIndex | ApplyLinearMap | ComposeLinearMaps | ScaleVector
     | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps | ScaleTensorVector
     | ApplyTensorSpaceMap | ComposeTensorSpaceMaps

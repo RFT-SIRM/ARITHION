@@ -1,4 +1,5 @@
 from arithion.core.checker import TypeCheckError, infer
+from arithion.core.environment import Binding
 from arithion.core.evaluator import evaluate
 from arithion.core.serialization import (
     SerializationError, dumps_type, loads_type, dumps_value, loads_value,
@@ -15,12 +16,14 @@ from arithion.core.terms import (
     ComposeTensorSpaceMaps,
     Conjugate,
     Const,
+    Let,
     Equal,
     Mul,
     ScaleTensorVector,
     ScaleVector,
     Trace,
     VectorIndex,
+    Var,
     TensorProductMaps,
     TensorProductVectors,
     finite_index,
@@ -56,7 +59,7 @@ from arithion.core.types import (
 __all__ = [
     "Add", "Adjoint", "ApplyLinearMap", "ApplyTensorMap", "ApplyTensorSpaceMap",
     "ComposeLinearMaps", "ComposeTensorMaps", "ComposeTensorSpaceMaps",
-    "Conjugate", "Const", "Equal", "Mul", "ScaleTensorVector", "ScaleVector",
+    "Conjugate", "Const", "Let", "Var", "Binding", "Equal", "Mul", "ScaleTensorVector", "ScaleVector",
     "Trace", "VectorIndex", "TensorProductMaps", "TensorProductVectors",
     "TypeCheckError", "infer", "evaluate", "finite_index", "gaussian",
     "linear_map", "matrix", "rational", "tensor_linear_map",

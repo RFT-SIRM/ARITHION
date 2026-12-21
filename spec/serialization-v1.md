@@ -87,7 +87,24 @@ The public API is:
 
 Malformed or unsupported input raises SerializationError. The decoder does not import modules, resolve arbitrary names, execute payloads, use pickle, or silently coerce scalar domains. Type-check failures prevent term decoding.
 
-## 7. Compatibility policy
+## 7. Additive term-binding extension (term documents only)
+
+The v1 grammar above remains immutable. Type and value documents continue to use version 1. Binding-free terms continue to be written as v1 documents.
+
+A term document containing `Var` or `Let` uses the same `arithion-core` envelope with integer `version: 2` and `kind: "term"`. Version 2 adds exactly these tags:
+
+| Tag | Fields | Meaning |
+|---|---|---|
+| var | name | Lexical variable lookup |
+| let | name, value, body | Non-recursive local binding |
+
+Identifiers are case-sensitive ASCII strings matching `[A-Za-z_][A-Za-z0-9_]{0,127}`. The v1 decoder rejects both tags; v2 accepts existing v1 term constructors and these two tags. Type and value decoders remain v1-only.
+
+A let binding is non-recursive. Its value is checked and evaluated in the outer environment; its name is available only in the body, where it may shadow an outer binding. A variable must resolve in the current type/runtime environment.
+
+`dumps_term` emits v2 only when the tree contains `Var` or `Let`; otherwise it preserves v1 bytes. It serializes closed terms only. Free variables are rejected instead of being serialized without their context. A v2 envelope without a binding node is noncanonical and is rejected. The proof-object v1 format is unchanged.
+
+## 8. Compatibility policy
 
 Version 1 is immutable once released. Incompatible changes require a new format version; they must not reinterpret existing tags. New optional data cannot be added silently to v1 because unknown fields are rejected. Implementations must document the exact supported tag set.
 

@@ -14,7 +14,7 @@ from arithion.core.checker import infer
 from arithion.core.terms import (
     Add, Adjoint, ApplyLinearMap, ApplyTensorMap, ApplyTensorSpaceMap,
     ComposeLinearMaps, ComposeTensorMaps, ComposeTensorSpaceMaps,
-    Conjugate, Const, Equal, Mul, ScaleTensorVector, ScaleVector,
+    Conjugate, Const, Equal, Let, Mul, ScaleTensorVector, ScaleVector, Var,
     TensorProductMaps, TensorProductVectors, Trace, VectorIndex,
 )
 from arithion.core.types import (
@@ -33,6 +33,7 @@ from arithion.domains.vector import FiniteIndex, Vector
 
 FORMAT = "arithion-core"
 VERSION = 1
+TERM_BINDING_VERSION = 2
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 MAX_INTEGER_DIGITS = 4096
 _MAX_INTEGER_ABS = 10 ** MAX_INTEGER_DIGITS
@@ -135,7 +136,9 @@ def _reject_constant(value: str) -> None:
     raise SerializationError(f"non-standard JSON constant {value!r} is not permitted")
 
 
-def _parse_document(data: bytes | str, expected_kind: str) -> Any:
+def _parse_document(data: bytes | str, expected_kind: str, *,
+                    allowed_versions: tuple[int, ...] = (VERSION,),
+                    with_version: bool = False) -> Any:
     if isinstance(data, str):
         try:
             raw = data.encode("utf-8")
@@ -163,18 +166,20 @@ def _parse_document(data: bytes | str, expected_kind: str) -> Any:
     )
     if envelope["format"] != FORMAT:
         raise SerializationError(f"unsupported format identifier {envelope['format']!r}")
-    if type(envelope["version"]) is not int or envelope["version"] != VERSION:
-        raise SerializationError(f"unsupported serialization version {envelope['version']!r}")
+    version = envelope["version"]
+    if type(version) is not int or version not in allowed_versions:
+        raise SerializationError(f"unsupported serialization version {version!r}")
     if envelope["kind"] != expected_kind:
         raise SerializationError(f"expected document kind {expected_kind!r}")
     if _canonical_bytes(document) != raw:
         raise SerializationError("document is valid JSON but not in canonical byte form")
-    return envelope["payload"]
+    payload = envelope["payload"]
+    return (payload, version) if with_version else payload
 
 
-def _document(kind: str, payload: Any) -> bytes:
+def _document(kind: str, payload: Any, *, version: int = VERSION) -> bytes:
     return _canonical_bytes({
-        "format": FORMAT, "version": VERSION, "kind": kind, "payload": payload,
+        "format": FORMAT, "version": version, "kind": kind, "payload": payload,
     })
 
 
@@ -520,6 +525,11 @@ _TERM_CLASSES = {tag: (cls, fields) for cls, (tag, fields) in _TERM_LAYOUT.items
 
 
 def _encode_term(term: Any) -> dict[str, Any]:
+    if type(term) is Var:
+        return {"tag": "var", "name": term.name}
+    if type(term) is Let:
+        return {"tag": "let", "name": term.name, "value": _encode_term(term.value),
+                "body": _encode_term(term.body)}
     if type(term) is Const:
         return {"tag": "const", "type": _encode_type(term.type), "value": _encode_value(term.value, term.type)}
     layout = _TERM_LAYOUT.get(type(term))
@@ -529,10 +539,19 @@ def _encode_term(term: Any) -> dict[str, Any]:
     return {"tag": tag, **{field: _encode_term(getattr(term, field)) for field in fields}}
 
 
-def _decode_term(value: Any) -> Any:
+def _decode_term(value: Any, allow_bindings: bool = False) -> Any:
     if not isinstance(value, dict) or not isinstance(value.get("tag"), str):
         raise SerializationError("term node must be a tagged object")
     tag = value["tag"]
+    if tag in ("var", "let"):
+        if not allow_bindings:
+            raise SerializationError(f"term tag {tag!r} requires term serialization version 2")
+        if tag == "var":
+            obj = _expect_tag(value, tag, {"name"})
+            return Var(obj["name"])
+        obj = _expect_tag(value, tag, {"name", "value", "body"})
+        return Let(obj["name"], _decode_term(obj["value"], allow_bindings),
+                   _decode_term(obj["body"], allow_bindings))
     if tag == "const":
         obj = _expect_tag(value, tag, {"type", "value"})
         type_ = _decode_type(obj["type"])
@@ -541,7 +560,17 @@ def _decode_term(value: Any) -> Any:
         raise SerializationError(f"unknown term tag {tag!r}")
     cls, fields = _TERM_CLASSES[tag]
     obj = _expect_tag(value, tag, set(fields))
-    return cls(**{field: _decode_term(obj[field]) for field in fields})
+    return cls(**{field: _decode_term(obj[field], allow_bindings) for field in fields})
+
+
+def _contains_binding_term(term: Any) -> bool:
+    if type(term) in (Var, Let):
+        return True
+    layout = _TERM_LAYOUT.get(type(term))
+    if layout is None:
+        return False
+    _, fields = layout
+    return any(_contains_binding_term(getattr(term, field)) for field in fields)
 
 
 def _safe_decode(operation, *args):
@@ -579,13 +608,20 @@ def loads_value(data: bytes | str) -> tuple[Any, Type]:
 
 
 def dumps_term(term: Any) -> bytes:
-    """Serialize a well-typed core term; unsupported or ill-typed nodes are rejected."""
+    """Serialize a well-typed closed term using its required wire version."""
     _safe_decode(infer, term)
-    return _document("term", _encode_term(term))
+    version = TERM_BINDING_VERSION if _contains_binding_term(term) else VERSION
+    return _document("term", _encode_term(term), version=version)
 
 
 def loads_term(data: bytes | str) -> Any:
-    """Decode a core term and re-run the type checker before returning it."""
-    term = _safe_decode(_decode_term, _parse_document(data, "term"))
+    """Decode v1/v2 terms and re-run the type checker before returning them."""
+    payload, version = _parse_document(
+        data, "term", allowed_versions=(VERSION, TERM_BINDING_VERSION), with_version=True
+    )
+    term = _safe_decode(_decode_term, payload, version == TERM_BINDING_VERSION)
+    has_bindings = _contains_binding_term(term)
+    if (version == TERM_BINDING_VERSION) != has_bindings:
+        raise SerializationError("term serialization version does not match its node tags")
     _safe_decode(infer, term)
     return term
