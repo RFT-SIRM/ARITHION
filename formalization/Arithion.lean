@@ -1,1 +1,2 @@
 import Arithion.QEquality
+import Arithion.QEquality.CanonicalRational

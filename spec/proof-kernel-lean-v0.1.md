@@ -15,3 +15,9 @@ The normalization constructor carries one proposed rational normal form and two 
 This is a formalization of the mathematical judgment and its proof-rule soundness argument. It is not a Lean implementation of the JSON parser, Python checker, Python integer arithmetic, or proof-object wire format. In particular, it does not yet prove that the Python implementation's normalization routine refines `normalizesTo`. That cross-implementation refinement is a separate future obligation.
 
 No commutativity, associativity, distributivity, cancellation, variables, hypotheses, quantifiers, or extra proof constructors are introduced. No Mathlib dependency is required; the model uses Lean's core rational type.
+
+## Canonical rational-pair bridge
+
+`Arithion.QEquality.CanonicalRational` models a proof certificate's mathematical payload as a signed integer numerator and a positive natural denominator, with a coprimality invariant. Its `toRat` interpretation constructs Lean's core `Rat` directly from those fields. Projection lemmas preserve the exact numerator and denominator. The theorem `canonical_normalization_sound` shows that a successful Lean normal-form check for this payload gives the claimed exact rational denotation.
+
+This is a representation-level bridge only. It does not prove that the Python parser accepts exactly this structure, that Python's integer-pair arithmetic refines Lean's operations, or that a JSON proof object maps to this Lean certificate.

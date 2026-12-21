@@ -37,6 +37,13 @@ The current Lean theorem proves soundness of the formal derivation relation in L
 
 Use this single active branch for dependent Lean work. Do not create another branch for the next subtask. Make one logically coherent commit, then inspect both the Python and Lean jobs plus the axiom-audit output before continuing. Do not edit the default branch directly or create another commit while CI is unresolved.
 
+## Current verified Lean audit and representation bridge
+
+- CI run `50893369449` passed both jobs. Python: 194/194 tests, compile and all examples passed. Lean: build and explicit theorem-axiom audit passed.
+- The axiom audit reported `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound` and `sound`. This is the observed dependency set; do not describe these theorems as axiom-free.
+- `CanonicalRational` is now represented by a signed numerator, positive natural denominator, and coprimality proof. `toRat` constructs Lean's core `Rat` from exactly those fields, and `canonical_normalization_sound` connects the pair to the existing exact normalization predicate.
+- This is only a mathematical representation bridge. It does not prove refinement of Python arithmetic, parsing, or JSON proof objects.
+
 ## Next step
 
-Audit the exact axiom dependencies. Then add a formal bridge for Python's canonical rational pair representation (signed numerator, positive denominator, reduced gcd) into Lean's `Rat`. Prove that the certificate's numerator/denominator pair denotes the rational normal form tested by the Lean predicate. Keep the distinction explicit: this representation bridge is not yet a proof that CPython's arithmetic implementation or parser refines it.
+Inspect the new commit and its CI. If green, the next necessary task is a narrow refinement specification for the Python kernel's four expression constructors and integer-pair operations. First state and test the correspondence cases; do not claim implementation verification until a formal proof covers them.
