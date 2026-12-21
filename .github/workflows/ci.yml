@@ -49,3 +49,6 @@ jobs:
           lint: false
       - name: Build formalization
         run: lake build Arithion
+
+      - name: Audit formal theorem axioms
+        run: lake env lean formalization/Arithion/AxiomAudit.lean
