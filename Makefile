@@ -6,6 +6,7 @@ test:
 examples:
 	python examples/su2_exact.py
 	python examples/block_flattening.py
+	python examples/linear_maps.py
 
 check:
 	python -m compileall -q src examples tests

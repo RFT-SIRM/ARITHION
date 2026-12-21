@@ -1,13 +1,29 @@
 """Exact interpreter for well-typed Arithion core terms."""
 
 from __future__ import annotations
+
 from arithion.core.checker import infer
-from arithion.core.terms import Add, Adjoint, Conjugate, Const, Equal, Mul, Term, Trace
+from arithion.core.terms import (
+    Add,
+    Adjoint,
+    ApplyLinearMap,
+    ComposeLinearMaps,
+    Conjugate,
+    Const,
+    Equal,
+    Mul,
+    ScaleVector,
+    Term,
+    Trace,
+    VectorIndex,
+)
+
 
 def _conjugate(value):
     if hasattr(value, "conjugate"):
         return value.conjugate()
     raise TypeError(f"value {type(value).__name__} has no conjugation operation")
+
 
 def _evaluate_unchecked(term: Term):
     if isinstance(term, Const):
@@ -28,7 +44,24 @@ def _evaluate_unchecked(term: Term):
         return _conjugate(_evaluate_unchecked(term.value))
     if isinstance(term, Adjoint):
         return _evaluate_unchecked(term.matrix).conjugate_transpose()
+    if isinstance(term, VectorIndex):
+        vector_value = _evaluate_unchecked(term.vector)
+        index_value = _evaluate_unchecked(term.index)
+        return vector_value[index_value]
+    if isinstance(term, ApplyLinearMap):
+        map_value = _evaluate_unchecked(term.linear_map)
+        vector_value = _evaluate_unchecked(term.vector)
+        return map_value.apply(vector_value)
+    if isinstance(term, ComposeLinearMaps):
+        outer = _evaluate_unchecked(term.outer)
+        inner = _evaluate_unchecked(term.inner)
+        return outer.compose(inner)
+    if isinstance(term, ScaleVector):
+        vector_value = _evaluate_unchecked(term.vector)
+        scalar_value = _evaluate_unchecked(term.scalar)
+        return vector_value.scale(scalar_value)
     raise TypeError(f"unknown term node: {type(term).__name__}")
+
 
 def evaluate(term: Term):
     """Type-check before evaluation; ill-typed terms are never executed."""

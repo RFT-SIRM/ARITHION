@@ -1,52 +1,59 @@
 # Arithion Core Semantics v0.1
 
-**Status:** Bootstrap specification. Implemented subset only.
+**Status:** Bootstrap specification. The implemented subset is described below; planned features are not implied to exist.
 
 ## 1. Semantic principles
 
-1. A term has one explicit type.
+1. Every expression has one explicit type.
 2. Type checking precedes evaluation.
-3. Scalar domains are distinct. There is no implicit coercion between Q and Q(i).
-4. Matrix dimensions are part of the type.
+3. Scalar domains are distinct; there is no implicit coercion between Q and Q(i).
+4. Finite dimensions and index cardinalities are part of types.
 5. Multiplication is not assumed commutative.
-6. Exact arithmetic and approximate arithmetic are distinct semantic domains.
-7. Evaluation of a closed finite term is not, by itself, a proof of a universally quantified statement.
+6. Exact and approximate arithmetic are distinct semantic domains.
+7. Evaluating a closed finite term does not prove a universally quantified statement.
 
-## 2. Initial types
+## 2. Implemented types
 
-| Type | Meaning | Implemented |
-|---|---|---:|
-| Bool | Boolean truth values | Yes |
-| Rat | Exact rational field Q | Yes |
-| GaussianRat | Exact field Q(i) | Yes |
-| Matrix(m,n,T) | m by n matrix over scalar T | Yes, for Rat or GaussianRat |
-| Nat, Int | Natural and integer domains | No |
-| Real, Complex | Exact or approximate models | No; meanings must be explicit |
-| Vector, Product, Sum, Function | Structured types | No |
-| Algebraic interfaces | Semigroup, monoid, group, abelian group, semiring, ring, field | Limited executable signatures and law profiles; proof witnesses are not implemented |
+| Type | Meaning | Status |
+|---|---|---|
+| Bool | Boolean truth values | Implemented |
+| Rat | Exact rational field Q | Implemented |
+| GaussianRat | Exact field Q(i) | Implemented |
+| Fin(n) | Zero-based finite index set {0,...,n-1} | Implemented for n > 0 |
+| Vector(n,T) | Length-n vector over T | Implemented for Q and Q(i) |
+| Matrix(m,n,T) | m-by-n matrix over T | Implemented for Q and Q(i) |
+| LinearMap(V,W) | Finite-dimensional linear map | Implemented for vector types over the same scalar field |
+| Nat, Int, Real, Complex | Further scalar domains | Not implemented |
+| Product, Sum, Function | Structured types | Not implemented |
 
-## 3. Initial terms
+All dimensions are currently positive. Empty finite sets and zero-dimensional vector spaces are deferred.
 
-Implemented expression nodes: Const, Add, Mul, Equal, Trace, Conjugate, and Adjoint.
+## 3. Finite indices and vectors
 
-The type checker rejects mismatched operands. Addition is defined for equal scalar types and equal matrix types. Matrix multiplication requires compatible inner dimensions. Trace requires a square matrix. Conjugate is defined for GaussianRat and matrices over GaussianRat. Adjoint is defined for matrices over either current scalar domain and changes Matrix(m,n,T) to Matrix(n,m,T).
+A value FiniteIndex(i,n) inhabits Fin(n) exactly when n > 0 and 0 <= i < n. VectorIndex(v,i) requires a vector Vector(n,T) and an index Fin(n); cardinality equality is checked statically.
 
-For matrices, Matrix(m,k,T) * Matrix(k,n,T) has type Matrix(m,n,T). Multiplication order is preserved; no commutativity rule is implied.
+A vector is an immutable, non-empty sequence. Its entries must share one concrete scalar carrier. The typed constant checker also verifies that each entry belongs to the declared scalar type T. Addition and subtraction are componentwise; scalar multiplication requires a scalar from the same field.
 
-## 4. Exact domains and matrices
+## 4. Linear maps
 
-Rat is represented by exact fractions. GaussianRat is represented by pairs (a,b) denoting a+bi, with i²=-1. Matrix multiplication uses the ordered sum C[i,j] = sum_k A[i,k] * B[k,j]. The adjoint conjugates each scalar and transposes the matrix.
+A map A : Vector(m,T) -> Vector(n,T) is represented by an n-by-m matrix. Matrix columns are images of domain basis vectors. Applying A computes exact matrix-vector multiplication.
 
-A block matrix can be flattened by concatenating block rows and local rows. Tests exercise flatten(A *block B) = flatten(A) * flatten(B), and blockTrace(A) = trace(flatten(A)), for specific finite matrices only. Universal theorems require separate proofs.
+Composition order is fixed: ComposeLinearMaps(A,B) means A after B, so B acts first. The matrix is A.matrix @ B.matrix. The codomain of B must equal the domain of A. Identity maps use the identity matrix over the supplied scalar field.
 
-## 5. Error behavior
+The typed IR includes VectorIndex, ScaleVector, ApplyLinearMap, and ComposeLinearMaps. The checker validates dimensions, index cardinalities, and scalar domains before evaluation.
 
-Ill-typed terms raise TypeCheckError before evaluation. Invalid matrix shapes and division by zero raise explicit exceptions. Exact arithmetic never silently falls back to floating point.
+The runtime uses exact Q and Q(i) values. Linear-map and vector identities covered by tests are finite regression checks only; they do not establish universal vector-space axioms or prove arbitrary user-supplied operations linear.
 
-## 6. Planned extensions
+## 5. Matrices and adjoints
 
-- Modules, functions, lexical scopes, and a parser.
-- Proof-backed law witnesses and a minimal certificate checker.
-- Dependent dimensions and finite index types.
-- Interval and floating-point domains with explicit error semantics.
-- Recursive graphs, simplicial complexes, optimizers, and execution backends.
+Matrix multiplication preserves factor order. If A has type Matrix(m,k,T) and B has type Matrix(k,n,T), then A*B has type Matrix(m,n,T). Trace requires a square matrix. Adjoint conjugates entries and transposes, changing Matrix(m,n,T) to Matrix(n,m,T).
+
+Block flattening and block trace are exercised on concrete finite examples. Universal claims require separate proofs.
+
+## 6. Error behavior
+
+Ill-typed terms raise TypeCheckError before evaluation. Invalid indices, dimensions, map composition domains, matrix shapes, and division by zero raise explicit exceptions. Exact arithmetic never silently falls back to floating point.
+
+## 7. Excluded from v0.1
+
+Tensor products, inner products, dual-space conventions, zero-dimensional spaces, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.

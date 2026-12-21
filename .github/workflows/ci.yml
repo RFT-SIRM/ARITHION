@@ -28,3 +28,4 @@ jobs:
         run: |
           python examples/su2_exact.py
           python examples/block_flattening.py
+          python examples/linear_maps.py
