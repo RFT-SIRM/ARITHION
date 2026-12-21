@@ -6,54 +6,48 @@ Read the live default branch, this file, the active branch, and the latest Actio
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
+- Default branch HEAD: `419581373eaae04a70ecbdddfcca0d05e7600d46`.
 - Active branch: `research/lean-q-equality-v0.1`.
-- Previous CI `50893770108` compiled both Lean modules but its axiom-audit step could not see `canonical_normalization_sound`; the audit file omitted the direct `CanonicalRational` module import. This commit fixes that import.
-- CI `50894153462` confirmed the module import fix was necessary but exposed a second naming issue: `canonical_normalization_sound` is declared directly in namespace `Arithion.QEquality`, not nested in `Arithion.QEquality.CanonicalRational`. The axiom-audit reference is corrected accordingly.
-- Base revision: `419581373eaae04a70ecbdddfcca0d05e7600d46`.
-- Lean soundness model commit: `4db7f67442ae1dd089f00ea7751036f5e6743d45`.
-- Reproducible Lake manifest commit: `07f5c7830a2fd0e4d4a111e44be539339ddceab7`.
-- Successful CI on the current Lean model: `50892714264`; Python suite 194/194, source/examples compile, all seven examples pass, Lean 4.33.1 builds the formalization.
+- Active verified HEAD: `64d4579c543d661211fafcab86a4d83bc6099900`.
+- Parent of active HEAD: `73b83f23c68cebc61c548d75cb725b7c7af6e694`.
+- Successful CI for active HEAD: `50901316903`.
+- The failed CI on the parent exposed three Lean proof-step reduction issues in `PairRefinement.lean`; the current commit fixes those exact steps. No Python implementation or mathematical formula was changed in that repair.
 
-## Implemented foundation
+## Verified Lean correspondence
 
-The Python core includes exact Q and Q(i), finite indices, vectors, matrices, block matrices, linear maps, typed core terms, recursive tensor trees/maps, associator, symmetry, tensor unit and unitors.
-
-Tensor coherence is FINITE_TESTED, not a universal proof. Algebraic laws for Q and Q(i) remain ASSUMED. Core serialization v1 and proof-object v1 are separate canonical formats. Their integer components are bounded and use decimal chunk conversion independent of CPython's process-wide integer-string limit.
-
-The designated Python Q-equality kernel v0.1 has seven constructors: reflexivity, symmetry, transitivity, additive congruence, multiplicative congruence, negation congruence, and exact normalization. A separate verifier uses a different parser and `fractions.Fraction`. Differential tests compare seven constructors, 160 deterministic rational equalities, syntax trees, and malformed documents. Both Python checkers remain in the trusted computing base.
-
-## Lean formalization
-
-- Toolchain: `leanprover/lean4:v4.33.1`.
-- Lake project uses Lean core only; no Mathlib dependency.
+- Toolchain: `leanprover/lean4:v4.33.1`; Lean core only, no Mathlib dependency.
 - Semantic model: `formalization/Arithion/QEquality.lean`.
-- It defines closed rational expressions, all seven indexed derivation constructors, a decidable exact normal-form check, and an inductive soundness theorem.
-- The Lean build passed in CI run `50892714264`.
-- The CI configuration now also prints the axiom dependencies of `normalizesTo_sound` and `sound` from `formalization/Arithion/AxiomAudit.lean`. Inspect that output before claiming a particular axiom boundary.
+- Canonical rational-pair representation: `formalization/Arithion/QEquality/CanonicalRational.lean`.
+- Pair-operation correspondence: `formalization/Arithion/QEquality/PairRefinement.lean`.
+- The following theorems compile: `addPair_toRat`, `multiplyPair_toRat`, `negatePair_toRat`, and `evalPairExpr_toExpr`.
+- CI `50901316903`: Python job PASS (206 tests, compileall, and all seven exact examples); Lean job PASS (`lake build Arithion` and explicit axiom audit).
+- Axiom audit output:
+  - `normalizesTo_sound`, `sound`, `canonical_normalization_sound`, `addPair_toRat`, `multiplyPair_toRat`, and `evalPairExpr_toExpr` depend on `[propext, Classical.choice, Quot.sound]`.
+  - `negatePair_toRat` has no axiom dependencies.
+- These dependencies are recorded facts, not an axiom-free claim.
 
-## Formalization limits
+## Arithmetic and parser review
 
-The current Lean theorem proves soundness of the formal derivation relation in Lean's rational semantics. It does not yet prove that the Python implementation's integer-pair arithmetic or JSON certificate parser refines that Lean relation. Do not describe the Python checker as formally verified.
+- The primary Q-equality checker uses bounded canonical integer pairs; the independent verifier imports neither the primary checker nor its proof-object codec and uses `fractions.Fraction`.
+- Both proof-object readers independently enforce canonical UTF-8 JSON, duplicate-key rejection, the fixed format/version/kernel identifier, SHA-256 integrity, exact allow-listed tags and fields, positive reduced rational values, and resource limits.
+- Current wire/resource limits: 2 MiB document size, 4096 decimal digits per rational component, depth 96, and 20,000 visited nodes.
+- The conformance suite covers all seven proof constructors, deterministic Fraction comparisons, malformed JSON and Unicode, false certificates with recomputed digests, statement mismatch, invalid transitivity, unknown tags/fields, oversized arithmetic results, depth overflow, and process integer-string-limit independence.
+- A targeted regression now constructs a valid canonical document of less than 2 MiB with depth-12 expression trees whose combined decoded nodes exceed 20,000; both readers must reject it for the node budget.
+- The parser/arithmetic review found no implementation defect requiring a production-code change. The missing total-node-budget test was the concrete coverage gap and is now covered.
+- This review is executable regression and code review evidence. It is not a formal proof of Python source refinement or a proof of the Python runtime.
+
+## Trust boundary
+
+- The Lean development proves the mathematical correspondence of the specified pair formulas to Lean `Rat`.
+- It does not yet prove that the Python source, JSON parser, integer operations, or configured bounds refine the Lean development.
+- The Python primary checker and independent verifier therefore remain executable implementations in the trusted/audit boundary.
+- SHA-256 detects corruption when the digest is not replaced; it is not a signature or author attestation.
+- Tensor coherence remains `FINITE_TESTED`; algebraic laws for Q and Q(i) remain `ASSUMED`.
 
 ## Verification discipline
 
-Use this single active branch for dependent Lean work. Do not create another branch for the next subtask. Make one logically coherent commit, then inspect both the Python and Lean jobs plus the axiom-audit output before continuing. Do not edit the default branch directly or create another commit while CI is unresolved.
-
-## Current verified Lean audit and representation bridge
-
-- CI run `50893369449` passed both jobs. Python: 194/194 tests, compile and all examples passed. Lean: build and explicit theorem-axiom audit passed.
-- The axiom audit reported `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound` and `sound`. This is the observed dependency set; do not describe these theorems as axiom-free.
-- `CanonicalRational` is now represented by a signed numerator, positive natural denominator, and coprimality proof. `toRat` constructs Lean's core `Rat` from exactly those fields, and `canonical_normalization_sound` connects the pair to the existing exact normalization predicate.
-- This is only a mathematical representation bridge. It does not prove refinement of Python arithmetic, parsing, or JSON proof objects.
-
-## Current correspondence milestone
-
-- The narrow refinement specification is `spec/python-kernel-refinement-v0.1.md`.
-- The focused tests are in `tests/test_proof_kernel_refinement.py`. They cover canonical pair normalization, addition, cross-cancelled multiplication, negation, four expression constructors, preserved syntax order, seeded arithmetic corpora, and 4096-digit cancellation cases.
-- The checked source module is byte-identical to Git blob `2b5b2c13f0d2b19e5b70e09cc7bb3d7db2b1dafb` at the previously verified baseline.
-- The isolated sandbox audit ran 33 focused tests and compile checks successfully; an additional 10,000-pair differential run checked add, multiply, and negate against `fractions.Fraction`.
-- This remains finite regression evidence. It is not a formal refinement proof of the Python implementation. Read the latest CI for the exact current branch head before continuing.
+Use this single active branch for dependent proof-kernel work. Do not create another branch. Keep the default branch untouched. Make one logically coherent commit, check its exact diff before moving the branch, then inspect both CI jobs and the theorem axiom output. Do not add another commit while CI is unresolved.
 
 ## Next step
 
-Formalize the pair-operation correspondence in Lean: prove semantic preservation for the gcd-reduced addition formula, cross-cancelled multiplication formula, negation, and recursive expression mapping. Use the current canonical pair bridge and core `Rat`; do not expand the expression language or introduce unrelated dependencies. Keep the Python source and parser inside the stated trusted boundary until an actual implementation-refinement proof exists.
+Review a provenance mechanism that binds the exact Python checker source, the Lean formalization source, the kernel identifier, and the successful CI revision in an externally anchored record. Distinguish a public commit/CI reference from a cryptographic signature; do not claim signed provenance unless a real signing mechanism is configured. Do not extend the proof language or certify Q(i), matrices, tensors, or research-specific results in this step.
