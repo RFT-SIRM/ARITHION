@@ -112,6 +112,14 @@ class ApplyTensorMap:
 
 
 @dataclass(frozen=True)
+class ScaleTensorVector:
+    """Multiply a tensor vector by a scalar from its common base field."""
+
+    vector: "Term"
+    scalar: "Term"
+
+
+@dataclass(frozen=True)
 class ComposeTensorMaps:
     """Compose outer and inner tensor maps, preserving both factors."""
 
@@ -122,7 +130,7 @@ class ComposeTensorMaps:
 Term = (
     Const | Add | Mul | Equal | Trace | Conjugate | Adjoint
     | VectorIndex | ApplyLinearMap | ComposeLinearMaps | ScaleVector
-    | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps
+    | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps | ScaleTensorVector
 )
 
 
