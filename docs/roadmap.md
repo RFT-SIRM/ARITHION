@@ -37,11 +37,10 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add exact canonical unit bases over Q and Q(i).
 - [x] Add left and right unitor maps and exact inverses.
 - [x] Add finite unitor-naturality and triangle-identity checks.
+- [x] Add canonical serialization v1 for supported exact values, types, and typed terms.
 - [ ] Add zero-dimensional finite spaces if required by later constructions.
-- [ ] Add canonical serialization for exact values and typed terms.
-- [ ] Add law witnesses backed by a trusted proof-certificate checker.
 
-**Acceptance:** tensor factor trees and the distinguished unit object are preserved by types and runtime values; recursive left-major coordinate order is shared by tensor vectors and Kronecker matrices. Associators, symmetries, unitors, their inverses, pentagon, hexagon, naturality, and triangle checks are finite exact regression evidence, not universal formal theorems. Finite regressions remain separate from the planned proof-certificate checker.
+**Acceptance:** tensor factor trees and the distinguished unit object are preserved by types and runtime values; recursive left-major coordinate order is shared by tensor vectors and Kronecker matrices. Associators, symmetries, unitors, their inverses, pentagon, hexagon, naturality, and triangle checks are finite exact regression evidence, not universal formal theorems.
 
 ## M2 — source language and elaboration
 
@@ -51,9 +50,15 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M3 — proof objects and checker
 
-- Specify a compact certificate format independent of optimizer and execution backends.
-- Implement a small checker for a limited fragment.
-- Record theorem statement, assumptions, source revision, checker version, and certificate digest.
+- [x] Specify the closed rational equality judgment and primitive proof rules (proof kernel v0.1).
+- [x] Implement an independent checker for the closed rational equality fragment.
+- [x] Add exact normalization certificates, adversarial tests, and resource limits.
+- [ ] Independently review the checker and its arithmetic boundary.
+- [ ] Define canonical proof-object serialization bound to an exact kernel version.
+- [ ] Record theorem statement, assumptions, source revision, checker version, and certificate digest.
+- [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
+
+**Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). The checker remains in the trusted computing base and is not machine-verified. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
 
 ## M4 — exact and approximate execution
 

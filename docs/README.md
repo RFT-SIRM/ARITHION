@@ -1,9 +1,11 @@
 # Documentation index
 
 - [Architecture overview](architecture/overview.md) — system layers and implementation boundary.
-- [Trust boundary](architecture/trust-boundary.md) — what computations do and do not establish.
+- [Trust boundary](architecture/trust-boundary.md) — what computations and the initial rational proof kernel do and do not establish.
 - [Research bases](architecture/research-bases.md) — pinned source snapshots and theorem-transfer boundaries.
-- [Next-session handoff](NEXT_SESSION.md) — recursive tensor implementation and immediate next task.
+- [Next-session handoff](NEXT_SESSION.md) — verified repository state and next task.
 - [Core semantics v0.1](../spec/core-v0.1.md) — implemented types, recursive tensor trees, structural maps, and arithmetic rules.
 - [Algebraic structures v0.1](../spec/algebraic-structures-v0.1.md) — algebraic signatures and law evidence.
+- [Serialization v1](../spec/serialization-v1.md) — canonical data interchange for supported core objects.
+- [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — closed rational equality judgment and proof rules.
 - [Decision 0001](decisions/0001-semantics-first.md) — why development starts from semantics and typed IR.

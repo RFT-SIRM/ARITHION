@@ -4,24 +4,24 @@
 
 Arithion is an experimental programming-language and computing-system project. Its goal is to express mathematical structures once, preserve their meaning through a typed intermediate representation, check formal claims independently, and execute computations without silently changing exact mathematics into approximation.
 
-The executable prototype supports exact rational and Gaussian-rational values, finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, recursively factored tensor products, a distinguished tensor unit, structural tensor maps, typed expressions, exact evaluation, and canonical version-1 serialization of supported core types, values, and terms.
+The executable prototype supports exact rational and Gaussian-rational values, finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, recursively factored tensor products, a distinguished tensor unit, structural tensor maps, typed expressions, exact evaluation, canonical version-1 serialization, and an initial independent proof checker for closed rational equalities.
 
 ## Project boundaries
 
 - **Language design:** source-language direction and semantics are specified separately from implementation details.
 - **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, recursive tensor values, Kronecker matrices, structural maps, evaluation, and serialization live under \`src/\`.
-- **Verification:** tests cover type rejection, exact arithmetic, finite coherence checks, and serialization round trips and malformed-input rejection.
+- **Proof checking:** \`proof_kernel.py\` checks a deliberately limited fragment of closed rational equalities. It is independent of the execution evaluator and does not yet prove abstract algebraic or tensor statements.
 - **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, finite-dimensional linear maps, and recursive tensor products are examples of the general core, not special cases built into the language.
 
 ## Current status
 
-This is the bootstrap stage. The repository contains an executable semantic prototype, not yet a complete parser, compiler, proof assistant, or production runtime. Successful exact evaluation of finite examples is not presented as a general theorem prover or as a proof of a physical model.
+This is the bootstrap stage. The repository contains an executable semantic prototype, not yet a complete parser, compiler, or production runtime. The Python proof checker is a small trusted component, not a machine-verified kernel. An accepted proof is labeled KERNEL-CHECKED (Q-EQUALITY v0.1); the checker implementation and Python integer/gcd semantics remain in the trusted computing base.
 
 Algebraic operations are separated from their law declarations. Built-in field laws are marked ASSUMED; finite regression checks are marked FINITE_TESTED. Neither label means that Arithion has formally proved the corresponding universal laws.
 
 Tensor factor trees are preserved in types and runtime values. The tensor unit is distinct from an arbitrary one-dimensional vector space. The pentagon, hexagons, naturality, and triangle identity are finite exact checks, not universal formal proofs.
 
-Canonical serialization v1 uses deterministic UTF-8 JSON, preserves exact scalar values and recursive type structure, and validates supported typed terms during encoding and decoding. Serialization is data interchange, not a proof certificate or a trusted verification boundary. See \`spec/serialization-v1.md\`.
+Canonical serialization v1 is data interchange, not a proof certificate. See \`spec/serialization-v1.md\`. The rational proof-kernel fragment is specified separately in \`spec/proof-kernel-v0.1.md\`.
 
 ## Run
 
@@ -40,14 +40,12 @@ The individual examples are:
 
 ## Repository map
 
-- \`spec/\` — language, core semantic, and serialization specifications.
+- \`spec/\` — language, core semantic, serialization, and proof-kernel specifications.
 - \`docs/\` — architecture, trust boundaries, research provenance, and design decisions.
 - \`src/arithion/\` — executable reference core.
 - \`examples/\` — exact mathematical examples.
 - \`tests/\` — regression and semantic tests.
 
-The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, a proof kernel, and proof certificates remain future work.
+The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, proof-object wire format, and a verified checker remain future work.
 
 The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See \`docs/NEXT_SESSION.md\` for the next planned milestone.
-
-See the documentation index, especially \`docs/architecture/overview.md\`, \`docs/architecture/trust-boundary.md\`, \`spec/core-v0.1.md\`, and \`spec/serialization-v1.md\`.

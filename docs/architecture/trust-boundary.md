@@ -4,10 +4,18 @@ Arithion distinguishes concrete computation from proof of a general mathematical
 
 ## Intended trust model
 
-- The proof checker is intended to be the minimal component that decides whether a proof object is valid; it is not yet implemented.
+- The rational proof checker in \`arithion.core.proof_kernel\` is an initial, deliberately limited trusted component. It checks closed rational equalities only.
 - Elaborators, optimizers, and code generators are not trusted to assert theorems. Their output must eventually be checked or justified by independent certificates.
 - The exact interpreter computes finite values in explicit exact domains. It can establish a concrete equality after evaluation, not a universally quantified theorem.
 - Approximate backends must identify their arithmetic model and error contract. Approximate values cannot be silently coerced into exact values.
+
+## Proof kernel v0.1
+
+The kernel accepts closed expressions over Q and proof objects for equality. Primitive rules are reflexivity, symmetry, transitivity, additive congruence, multiplicative congruence, negation congruence, and exact rational normalization. It has no variables, hypotheses, binders, quantifiers, abstract algebraic axioms, or tensor propositions.
+
+The checker is independent of the executable evaluator, typed IR checker, canonical serializer, matrix implementation, and algebraic-law registry. It uses exact integer arithmetic and gcd. It imposes depth, node-count, and integer-size limits and rejects unknown proof/expression node classes.
+
+The intended soundness argument is induction on the proof constructors. The Python checker and Python integer/gcd semantics remain in the trusted computing base; the checker itself is not machine-verified. Its evidence label is KERNEL-CHECKED (Q-EQUALITY v0.1), not an unqualified FORMALLY-PROVED claim. The proof-kernel specification states the exact judgment and rule boundary.
 
 ## Algebraic and finite-dimensional declarations
 
@@ -25,8 +33,9 @@ The tensor implementation uses recursive left-major basis order and exact Kronec
 - FINITE_TESTED — finite cases checked; no universal theorem follows.
 - EXACT-COMPUTATION — finite computation performed in exact arithmetic.
 - CERTIFICATE-CHECKED — a designated checker validated a certificate.
-- FORMALLY-PROVED — a proof object accepted by a designated proof kernel.
+- KERNEL-CHECKED — accepted by the explicitly named Arithion proof-kernel version and fragment.
+- FORMALLY-PROVED — reserved for a proof object accepted by a designated formal kernel with its trust assumptions stated.
 - NUMERICALLY-APPROXIMATED — result depends on approximate arithmetic.
 - OPEN — not established.
 
-Passing unit tests is not FORMALLY-PROVED. The Python implementation is a reference semantics and regression target, not a trusted proof kernel. No claim is made that it can validate arbitrary theorem certificates.
+Passing unit tests is not FORMALLY-PROVED. The Python implementation is a reference semantics and regression target; the rational proof checker is a small trusted component, but it has not itself been verified in a smaller kernel.
