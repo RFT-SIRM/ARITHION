@@ -132,6 +132,37 @@ class IndependentVerifierTests(unittest.TestCase):
                 with self.assertRaises(IndependentVerificationError):
                     verify_proof_bytes(candidate)
 
+    def test_both_verifiers_reject_intermediate_integer_growth(self):
+        # Each encoded operand is exactly at the allowed 4096-digit bound,
+        # while their product exceeds it. The proof and statement are
+        # otherwise structurally well-formed and carry a recomputed digest.
+        large = "1" + "0" * 4095
+        atom = {
+            "tag": "q-const",
+            "value": {"tag": "q", "numerator": large, "denominator": "1"},
+        }
+        product = {"tag": "q-mul", "left": atom, "right": atom}
+        zero = {"tag": "q", "numerator": "0", "denominator": "1"}
+        body = {
+            "format": "arithion-proof-object",
+            "version": 1,
+            "kernel": "arithion-q-equality/0.1",
+            "statement": {
+                "tag": "q-equality", "left": product, "right": product,
+            },
+            "proof": {
+                "tag": "normalize",
+                "left": product,
+                "right": product,
+                "normal_form": zero,
+            },
+        }
+        oversized = canonical(body)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(oversized)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(oversized)
+
     def test_rejects_noncanonical_rational_and_input_type(self):
         raw = dumps_proof(Refl(q(1)))
         body = json.loads(raw)

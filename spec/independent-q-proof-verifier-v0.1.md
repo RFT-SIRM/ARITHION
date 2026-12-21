@@ -4,7 +4,7 @@ Status: IMPLEMENTED as a second Python implementation of proof-object v1 verific
 
 ## Independence boundary
 
-\`arithion.core.independent_q_verifier\` imports neither \`proof_kernel\` nor \`proof_object\`. It parses canonical bytes itself, validates the envelope and digest itself, reconstructs syntax as immutable tuples, and evaluates rational expressions with Python's standard-library \`fractions.Fraction\`.
+\`arithion.core.independent_proof_verifier\` imports neither \`proof_kernel\` nor \`proof_object\`. It parses canonical bytes itself, validates the envelope and digest itself, reconstructs syntax as immutable tuples, and evaluates rational expressions with Python's standard-library \`fractions.Fraction\`.
 
 The primary checker uses its own integer-pair arithmetic and proof AST. The independent checker uses Fraction and a separately written wire-format parser. They share only the published proof-object v1 grammar and kernel rule specification.
 
@@ -19,7 +19,7 @@ The verifier independently enforces:
 - depth, total-node, integer-digit and document-byte limits;
 - syntactic transitivity and exact proof/statement correspondence;
 - exact normalization via Fraction;
-- intermediate numerator and denominator digit limits after every arithmetic operation.
+- intermediate numerator and denominator digit limits after every arithmetic operation, checked using integer bounds rather than decimal conversion.
 
 ## Evidence
 

@@ -116,12 +116,15 @@ def _rational(value: Any) -> Fraction:
     return result
 
 
+_MAX_INTEGER_ABS = 10 ** MAX_INTEGER_DIGITS
+
+
 def _bounded_fraction(value: Fraction) -> Fraction:
-    # Bound every intermediate result, not only the serialized leaves. This
-    # mirrors the primary kernel's resource contract without sharing its code.
-    if len(str(abs(value.numerator))) > MAX_INTEGER_DIGITS:
+    # Use arithmetic bounds instead of integer-to-decimal conversion: Python
+    # may impose a separate process-wide limit on int-to-string conversions.
+    if abs(value.numerator) >= _MAX_INTEGER_ABS:
         raise IndependentVerificationError("computed numerator digit limit exceeded")
-    if len(str(value.denominator)) > MAX_INTEGER_DIGITS:
+    if value.denominator >= _MAX_INTEGER_ABS:
         raise IndependentVerificationError("computed denominator digit limit exceeded")
     return value
 

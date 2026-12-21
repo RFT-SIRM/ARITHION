@@ -24,6 +24,7 @@ The designated Q-equality kernel v0.1 checks closed rational equalities using in
 - The second implementation imports neither \`proof_kernel\` nor \`proof_object\`; it uses \`fractions.Fraction\`, a separate canonical JSON parser, tuple-based syntax, and its own proof-rule evaluator.
 - It is an audit oracle only. It does not replace the named kernel and does not establish machine-verified soundness.
 - Tests compare seven primitive rules and 160 deterministic rational expressions, plus malformed/forged documents.
+- Follow-up hardening: intermediate Fraction arithmetic is bounded by integer comparison rather than decimal conversion; a regression constructs individually valid 4096-digit operands whose product exceeds the configured limit and checks that both verifiers reject it.
 
 ## Verification discipline
 
