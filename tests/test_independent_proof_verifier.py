@@ -9,7 +9,7 @@ from arithion.core.proof_kernel import (
     Rational, Refl, Symm, Trans,
 )
 from arithion.core.proof_object import dumps_proof, loads_proof, ProofObjectError
-from arithion.core.independent_q_verifier import (
+from arithion.core.independent_proof_verifier import (
     IndependentVerificationError, verify_proof_bytes,
 )
 
