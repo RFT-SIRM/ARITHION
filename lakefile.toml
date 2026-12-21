@@ -1,0 +1,7 @@
+name = "arithion"
+version = "0.1.0"
+srcDir = "formalization"
+defaultTargets = ["Arithion"]
+
+[[lean_lib]]
+name = "Arithion"
