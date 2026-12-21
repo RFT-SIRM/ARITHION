@@ -8,6 +8,7 @@ examples:
 	python examples/block_flattening.py
 	python examples/linear_maps.py
 	python examples/tensor_products.py
+	python examples/tensor_coherence.py
 
 check:
 	python -m compileall -q src examples tests

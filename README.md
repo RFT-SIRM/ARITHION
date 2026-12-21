@@ -4,22 +4,22 @@
 
 Arithion is an experimental programming-language and computing-system project. Its goal is to express mathematical structures once, preserve their meaning through a typed intermediate representation, check formal claims independently, and execute computations without silently changing exact mathematics into approximation.
 
-The executable prototype supports exact rational and Gaussian-rational values, cardinality-aware finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, factor-preserving two-factor tensor products, typed expressions, and exact evaluation.
+The executable prototype supports exact rational and Gaussian-rational values, cardinality-aware finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, recursively factored tensor products, structural associator and symmetry maps, typed expressions, and exact evaluation.
 
 ## Project boundaries
 
 - **Language design:** source-language direction and semantics are specified separately from implementation details.
-- **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, tensor values, Kronecker matrices, and evaluation live under src/.
-- **Verification:** tests check type rejection, exact arithmetic, matrix identities, algebraic operation models, finite-index consistency, tensor basis order, Kronecker entries, tensor-map composition, and factor-preserving type checks.
-- **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, finite-dimensional linear maps, and tensor products are examples of the general core, not special cases built into the language.
+- **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, recursive tensor values, Kronecker matrices, structural maps, and evaluation live under src/.
+- **Verification:** tests check type rejection, exact arithmetic, matrix identities, algebraic operation models, finite-index consistency, tensor basis order, Kronecker entries, recursive composition, associator/swap inverses, and finite coherence diagrams.
+- **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, finite-dimensional linear maps, and recursive tensor products are examples of the general core, not special cases built into the language.
 
 ## Current status
 
-This is the bootstrap stage. The repository contains an executable semantic prototype, not yet a complete parser, compiler, proof assistant, or production runtime. Successful exact evaluation of a finite example is not presented as a general theorem prover or as a proof of a physical model.
+This is the bootstrap stage. The repository contains an executable semantic prototype, not yet a complete parser, compiler, proof assistant, or production runtime. Successful exact evaluation of finite examples is not presented as a general theorem prover or as a proof of a physical model.
 
 Algebraic operations are separated from their law declarations. Built-in field laws are marked ASSUMED; finite regression checks are marked FINITE_TESTED. Neither label means that Arithion has formally proved the corresponding universal laws.
 
-The current tensor layer supports two ordinary finite-dimensional vector factors over the same built-in exact field, with a documented left-major basis order. Nested tensor factor trees, associator and swap maps, and general coherence theorems are not yet implemented.
+Tensor factor trees are preserved in types and runtime values. The canonical associator and the symmetry map are explicit; the recursive left-major basis order and exact Kronecker convention are specified. The pentagon, both hexagons, and swap naturality are checked on finite exact examples only. Tensor unit and unitor maps, a proof kernel, and proof certificates remain future work.
 
 ## Run
 
@@ -33,6 +33,7 @@ The individual examples are:
     python examples/block_flattening.py
     python examples/linear_maps.py
     python examples/tensor_products.py
+    python examples/tensor_coherence.py
 
 ## Repository map
 
@@ -42,7 +43,7 @@ The individual examples are:
 - examples/ — exact mathematical examples using public core interfaces.
 - tests/ — regression and semantic tests.
 
-The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, recursive tensor factors, a proof kernel, and proof certificates remain future work.
+The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, a tensor-unit layer, a proof kernel, and proof certificates remain future work.
 
 The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See docs/NEXT_SESSION.md for the next planned milestone.
 

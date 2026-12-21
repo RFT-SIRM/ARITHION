@@ -80,17 +80,22 @@ class LinearMapType(Type):
         if self.domain.element != self.codomain.element:
             raise TypeError("linear maps must preserve their scalar field")
 
+    @property
+    def element(self) -> Type:
+        return self.domain.element
+
 
 @dataclass(frozen=True)
 class TensorVectorType(Type):
-    """The tensor product V ⊗ W, retaining both vector-space factors."""
+    """A recursively parenthesized tensor product, retaining every factor."""
 
-    left: VectorType
-    right: VectorType
+    left: VectorType | TensorVectorType
+    right: VectorType | TensorVectorType
 
     def __post_init__(self) -> None:
-        if not isinstance(self.left, VectorType) or not isinstance(self.right, VectorType):
-            raise TypeError("tensor-vector factors must be VectorType values")
+        valid = (VectorType, TensorVectorType)
+        if not isinstance(self.left, valid) or not isinstance(self.right, valid):
+            raise TypeError("tensor-vector factors must be vector or tensor-vector types")
         if self.left.element != self.right.element:
             raise TypeError("tensor-vector factors must use the same scalar field")
 
@@ -104,17 +109,40 @@ class TensorVectorType(Type):
 
 
 @dataclass(frozen=True)
-class TensorLinearMapType(Type):
-    """A ⊗ B, preserving the two map factors and their domain/codomain factors."""
+class TensorSpaceMapType(Type):
+    """A structural isomorphism between recursively factored tensor spaces."""
 
-    left: LinearMapType
-    right: LinearMapType
+    domain: TensorVectorType
+    codomain: TensorVectorType
 
     def __post_init__(self) -> None:
-        if not isinstance(self.left, LinearMapType) or not isinstance(self.right, LinearMapType):
-            raise TypeError("tensor-map factors must be LinearMapType values")
-        if self.left.domain.element != self.right.domain.element:
+        if not isinstance(self.domain, TensorVectorType) or not isinstance(
+            self.codomain, TensorVectorType
+        ):
+            raise TypeError("structural tensor-map endpoints must be tensor-vector types")
+        if self.domain.size != self.codomain.size:
+            raise TypeError("structural tensor maps must preserve total dimension")
+        if self.domain.element != self.codomain.element:
+            raise TypeError("structural tensor maps must preserve the scalar field")
+
+
+@dataclass(frozen=True)
+class TensorLinearMapType(Type):
+    """A recursive tensor product of linear maps, preserving both map trees."""
+
+    left: LinearMapType | TensorLinearMapType
+    right: LinearMapType | TensorLinearMapType
+
+    def __post_init__(self) -> None:
+        valid = (LinearMapType, TensorLinearMapType)
+        if not isinstance(self.left, valid) or not isinstance(self.right, valid):
+            raise TypeError("tensor-map factors must be linear-map or tensor-map types")
+        if self.left.element != self.right.element:
             raise TypeError("tensor-map factors must use the same scalar field")
+
+    @property
+    def element(self) -> Type:
+        return self.left.element
 
     @property
     def domain(self) -> TensorVectorType:

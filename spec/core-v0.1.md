@@ -22,13 +22,14 @@
 | Fin(n) | Zero-based finite index set {0,...,n-1} | Implemented for n > 0 |
 | Vector(n,T) | Length-n vector over T | Implemented for Q and Q(i) |
 | Matrix(m,n,T) | m-by-n matrix over T | Implemented for Q and Q(i) |
-| LinearMap(V,W) | Finite-dimensional linear map | Implemented for vector types over the same scalar field |
-| TensorVector(V,W) | A coordinate vector in V tensor W retaining both factors | Implemented for two ordinary vector factors |
-| TensorLinearMap(A,B) | The tensor map A tensor B retaining both component maps | Implemented for two ordinary linear-map factors |
+| LinearMap(V,W) | Finite-dimensional linear map | Implemented for ordinary vector types over the same field |
+| TensorVector(V,W) | A coordinate vector retaining the recursive factors V and W | Implemented recursively |
+| TensorLinearMap(A,B) | Tensor of two recursively factored linear maps | Implemented recursively |
+| TensorSpaceMap(V,W) | Structural basis isomorphism between tensor-factor trees | Implemented for associator and symmetry maps |
 | Nat, Int, Real, Complex | Further scalar domains | Not implemented |
 | Product, Sum, Function | Structured types | Not implemented |
 
-All finite dimensions are currently positive. Empty finite sets and zero-dimensional vector spaces are deferred. Tensor factors in this version are ordinary VectorType values; nested tensor type trees are not yet supported.
+All finite dimensions are currently positive. Empty finite sets and zero-dimensional vector spaces are deferred. Tensor leaves are ordinary VectorType values over Q or Q(i); internal nodes preserve their exact binary parenthesization.
 
 ## 3. Finite indices and vectors
 
@@ -44,45 +45,65 @@ Composition order is fixed: ComposeLinearMaps(A,B) means A after B, so B acts fi
 
 ## 5. Tensor products
 
-### 5.1 Factor-preserving types
+### 5.1 Recursive factor types
 
-For vector types V = Vector(m,T) and W = Vector(n,T), TensorVectorType(V,W) represents V tensor W. The type stores V and W separately; it is not interchangeable with a bare VectorType(m*n,T), nor with TensorVectorType(W,V), even when the total dimensions coincide.
+For vector types V and W, each of which may itself be a tensor type, TensorVectorType(V,W) represents V tensor W. The type retains both subtrees. It is not interchangeable with a flat VectorType of the same total dimension, or with a differently parenthesized tree.
 
-For maps A : V -> V' and B : W -> W', TensorLinearMapType(A,B) represents A tensor B. Its domain is TensorVectorType(V,W) and its codomain is TensorVectorType(V',W'). Both component maps must use the same scalar field.
+For maps A and B, each of which may itself be a tensor map, TensorLinearMapType(A,B) retains both component map trees. Its domain is the tensor of the component domains, and its codomain is the tensor of the component codomains. Every leaf must use the same exact scalar field.
 
-The present implementation supports two ordinary vector-space factors. It does not yet support recursive or nested tensor factors, associator maps, swap maps, unit objects, or a general monoidal-category interface.
+Runtime TensorVector values use the same recursive binary tree. Every internal node records its left and right factor shape. A value may represent an arbitrary tensor, not only a simple tensor.
 
 ### 5.2 Basis order and coordinates
 
-The basis order is left-major lexicographic. A pair (i,j), where 0 <= i < m and 0 <= j < n, is assigned flat coordinate
+The basis order is recursively left-major lexicographic. At a binary node with left dimension m and right dimension n, a pair (i,j) is assigned flat coordinate
 
     index(i,j) = i*n + j
 
-For vectors v = (v_0,...,v_{m-1}) and w = (w_0,...,w_{n-1}), the simple tensor is represented by
+Applying this rule recursively gives lexicographic order on the full sequence of leaves.
+
+For vectors v and w, the simple tensor is represented by
 
     (v tensor w)[i*n+j] = v[i] * w[j]
 
-A TensorVector stores all m*n coordinates and the two factor dimensions. It may represent an arbitrary element of V tensor W, not only a simple tensor.
+For nested factors the same rule is applied at each tree node. The exact tree is preserved separately from the flattened coordinate array.
 
-### 5.3 Kronecker matrix convention
+### 5.3 Kronecker matrices
 
-For A : V -> V' and B : W -> W', the matrix of A tensor B is the Kronecker product with the matching row and column order:
+For maps A : V -> V' and B : W -> W', the matrix of A tensor B is the Kronecker product with matching left-major row and column order:
 
     (A tensor B)[(i,k),(j,l)] = A[i,j] * B[k,l]
 
-Rows use the left-major index i*dim(W')+k; columns use j*dim(W)+l. Consequently,
+Rows use i*dim(W')+k; columns use j*dim(W)+l. The same convention is used recursively for nested tensor maps. Consequently, on simple tensors,
 
     (A tensor B)(v tensor w) = (Av) tensor (Bw)
 
-The typed IR provides TensorProductVectors, TensorProductMaps, ApplyTensorMap, ComposeTensorMaps, and ScaleTensorVector. Tensor-map composition is factorwise:
+Tensor-map composition is factorwise:
 
     (A tensor B) o (C tensor D) = (A o C) tensor (B o D)
 
-provided the corresponding factor domains and codomains match. The tensor identity is I_V tensor I_W.
+provided the corresponding factor domains and codomains match as trees. Recursive identity maps are built from identities at every leaf.
 
-### 5.4 Evidence boundary
+### 5.4 Structural isomorphisms
 
-The implementation uses exact Q and Q(i) arithmetic. The regression suite checks basis order, Kronecker entries, application to simple and arbitrary tensor vectors, identities, factorwise composition, and type rejection. These are finite executable checks, not universal proofs of tensor-product laws.
+The canonical associator has type
+
+    alpha(V,W,X) : (V tensor W) tensor X -> V tensor (W tensor X)
+
+Under the recursive left-major leaf ordering, both parenthesizations enumerate the same ordered leaf tuples. The associator therefore has the identity coordinate permutation, while its domain and codomain types retain distinct binary trees. This is an explicit structural map, not a claim that the two type trees are definitionally equal.
+
+The symmetry has type
+
+    c(V,W) : V tensor W -> W tensor V
+
+and maps the pair coordinate (i,j) to (j,i). Its matrix is the corresponding exact permutation matrix. Both maps have explicit inverses.
+
+The typed IR provides TensorProductVectors, TensorProductMaps, ApplyTensorMap, ComposeTensorMaps, ScaleTensorVector, ApplyTensorSpaceMap, and ComposeTensorSpaceMaps. The public factories tensor_associator and tensor_swap create typed structural maps.
+
+### 5.5 Coherence checks
+
+The regression suite compares both paths of the pentagon and both hexagon diagrams as exact finite basis permutations. It also checks swap naturality for concrete finite linear maps, associator and swap inverses, exact rectangular swap matrices, nested factor preservation, and type rejection when equal total dimensions hide different factor trees.
+
+These are finite executable checks (FINITE_TESTED). They are not formal proofs of the universal pentagon or hexagon laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. No trusted proof kernel is currently implemented.
 
 ## 6. Matrices and adjoints
 
@@ -92,8 +113,8 @@ Block flattening and block trace are exercised on concrete finite examples. Univ
 
 ## 7. Error behavior
 
-Ill-typed terms raise TypeCheckError before evaluation. Invalid indices, dimensions, map composition domains, tensor factor mismatches, matrix shapes, and division by zero raise explicit exceptions. Exact arithmetic never silently falls back to floating point.
+Ill-typed terms raise TypeCheckError before evaluation. Invalid indices, dimensions, map composition domains, tensor-factor trees, matrix shapes, and division by zero raise explicit exceptions. Exact arithmetic never silently falls back to floating point.
 
 ## 8. Excluded from v0.1
 
-Nested tensor factor trees, canonical associator and swap maps, tensor unit objects, inner products, dual-space conventions, zero-dimensional spaces, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.
+Tensor unit objects and left/right unitor maps, zero-dimensional spaces, inner products, dual-space conventions, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.

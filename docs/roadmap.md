@@ -28,13 +28,17 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add the left-major Kronecker product consistent with tensor coordinates.
 - [x] Add exact tensor-map application, identity, and factorwise composition.
 - [x] Add typed tensor IR, exact examples, and Q/Q(i) regression coverage.
-- [ ] Extend tensor factor types to recursive nested tensor trees.
-- [ ] Add explicit associator and swap/permutation isomorphisms with finite coherence checks.
+- [x] Extend tensor-vector and tensor-map types to recursive binary factor trees.
+- [x] Add recursive tensor coordinates, Kronecker maps, identity maps, and factorwise composition.
+- [x] Add explicit associator and swap maps with inverse operations.
+- [x] Add finite exact pentagon and both hexagon coherence checks.
+- [x] Add finite swap-naturality check and typed structural-map evaluation.
+- [ ] Add a dedicated tensor unit and left/right unitor maps with triangle-identity checks.
 - [ ] Add zero-dimensional finite spaces if required by later constructions.
 - [ ] Add canonical serialization for exact values and typed terms.
 - [ ] Add law witnesses backed by a trusted proof-certificate checker.
 
-**Acceptance:** dimensions, index cardinalities, and scalar domains are checked before evaluation. Tensor factors remain represented in the type, and coordinate order is shared by simple tensors and Kronecker matrices. The current two-factor implementation is finite and executable; recursive factors and coherence maps remain open. Finite regressions remain distinct from universal proofs. Formal law witnesses and the trusted checker remain open.
+**Acceptance:** tensor factor trees are preserved by types and runtime values; recursive left-major coordinate order is shared by tensor vectors and Kronecker matrices. Associators, swaps, inverse maps, pentagon, hexagon, and swap naturality are finite exact regression checks, not universal formal theorems. Tensor unit/unitor maps and triangle coherence remain open.
 
 ## M2 — source language and elaboration
 
@@ -56,7 +60,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M5 — mathematical libraries and backends
 
-- Recursive finite graphs and simplicial complexes.
+- Recursive graphs and simplicial complexes.
 - SU(2), finite groups, gauge connections, and ordered holonomy products.
 - Block operators, Schur complements, boundary response, locality, and recursive gluing.
 - CPU first; GPU/distributed execution only after a semantic and performance case is demonstrated.

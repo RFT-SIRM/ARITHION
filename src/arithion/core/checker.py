@@ -10,8 +10,10 @@ from arithion.core.terms import (
     Adjoint,
     ApplyLinearMap,
     ApplyTensorMap,
+    ApplyTensorSpaceMap,
     ComposeLinearMaps,
     ComposeTensorMaps,
+    ComposeTensorSpaceMaps,
     Conjugate,
     Const,
     Equal,
@@ -35,6 +37,7 @@ from arithion.core.types import (
     RatType,
     TensorLinearMapType,
     TensorVectorType,
+    TensorSpaceMapType,
     Type,
     VectorType,
     is_numeric_type,
@@ -42,12 +45,41 @@ from arithion.core.types import (
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
-from arithion.domains.tensor import TensorLinearMap, TensorVector
+from arithion.domains.tensor import TensorLinearMap, TensorShape, TensorSpaceMap, TensorVector
 from arithion.domains.vector import FiniteIndex, Vector
 
 
 class TypeCheckError(TypeError):
     pass
+
+
+def _shape_from_type(type_: VectorType | TensorVectorType) -> int | TensorShape:
+    if isinstance(type_, VectorType):
+        return type_.size
+    if isinstance(type_, TensorVectorType):
+        return TensorShape(
+            _shape_from_type(type_.left),
+            _shape_from_type(type_.right),
+        )
+    raise TypeCheckError(f"unsupported tensor factor type {type_!r}")
+
+
+def _compose_map_types(
+    outer: LinearMapType | TensorLinearMapType,
+    inner: LinearMapType | TensorLinearMapType,
+) -> LinearMapType | TensorLinearMapType:
+    if isinstance(outer, LinearMapType) and isinstance(inner, LinearMapType):
+        if inner.codomain != outer.domain:
+            raise TypeCheckError("linear-map factor composition endpoints do not match")
+        return LinearMapType(inner.domain, outer.codomain)
+    if isinstance(outer, TensorLinearMapType) and isinstance(inner, TensorLinearMapType):
+        if inner.codomain != outer.domain:
+            raise TypeCheckError("tensor-map factor composition endpoints do not match")
+        return TensorLinearMapType(
+            _compose_map_types(outer.left, inner.left),
+            _compose_map_types(outer.right, inner.right),
+        )
+    raise TypeCheckError("tensor-map composition must preserve each factor-tree node")
 
 
 def _matches(value: Any, type_: Type) -> bool:
@@ -66,11 +98,20 @@ def _matches(value: Any, type_: Type) -> bool:
             and all(_matches(entry, type_.element) for entry in value.entries)
         )
     if isinstance(type_, TensorVectorType):
+        expected_shape = TensorShape(
+            _shape_from_type(type_.left),
+            _shape_from_type(type_.right),
+        )
         return (
             isinstance(value, TensorVector)
-            and value.left_dimension == type_.left.size
-            and value.right_dimension == type_.right.size
+            and value.shape == expected_shape
             and all(_matches(entry, type_.element) for entry in value.entries)
+        )
+    if isinstance(type_, TensorSpaceMapType):
+        return (
+            isinstance(value, TensorSpaceMap)
+            and value.domain_shape == _shape_from_type(type_.domain)
+            and value.codomain_shape == _shape_from_type(type_.codomain)
         )
     if isinstance(type_, MatrixType):
         if not isinstance(value, Matrix) or value.shape != (type_.rows, type_.cols):
@@ -214,7 +255,8 @@ def infer(term: Term) -> Type:
     if isinstance(term, TensorProductVectors):
         left_type = infer(term.left)
         right_type = infer(term.right)
-        if not isinstance(left_type, VectorType) or not isinstance(right_type, VectorType):
+        valid_vector_types = (VectorType, TensorVectorType)
+        if not isinstance(left_type, valid_vector_types) or not isinstance(right_type, valid_vector_types):
             raise TypeCheckError("tensor product of vectors requires two vector operands")
         if left_type.element != right_type.element:
             raise TypeCheckError("tensor-vector factors must use the same scalar field")
@@ -223,9 +265,10 @@ def infer(term: Term) -> Type:
     if isinstance(term, TensorProductMaps):
         left_type = infer(term.left)
         right_type = infer(term.right)
-        if not isinstance(left_type, LinearMapType) or not isinstance(right_type, LinearMapType):
+        valid_map_types = (LinearMapType, TensorLinearMapType)
+        if not isinstance(left_type, valid_map_types) or not isinstance(right_type, valid_map_types):
             raise TypeCheckError("tensor product of maps requires two linear-map operands")
-        if left_type.domain.element != right_type.domain.element:
+        if left_type.element != right_type.element:
             raise TypeCheckError("tensor-map factors must use the same scalar field")
         return TensorLinearMapType(left_type, right_type)
 
@@ -255,9 +298,31 @@ def infer(term: Term) -> Type:
                 f"{inner_type.codomain!r} does not match outer domain {outer_type.domain!r}"
             )
         return TensorLinearMapType(
-            LinearMapType(inner_type.left.domain, outer_type.left.codomain),
-            LinearMapType(inner_type.right.domain, outer_type.right.codomain),
+            _compose_map_types(outer_type.left, inner_type.left),
+            _compose_map_types(outer_type.right, inner_type.right),
         )
+
+    if isinstance(term, ApplyTensorSpaceMap):
+        structural_type = infer(term.structural_map)
+        vector_type = infer(term.vector)
+        if not isinstance(structural_type, TensorSpaceMapType):
+            raise TypeCheckError("structural tensor-map application requires a structural map")
+        if not isinstance(vector_type, TensorVectorType):
+            raise TypeCheckError("structural tensor-map application requires a tensor vector")
+        if structural_type.domain != vector_type:
+            raise TypeCheckError("structural tensor-map domain does not match tensor-vector type")
+        return structural_type.codomain
+
+    if isinstance(term, ComposeTensorSpaceMaps):
+        outer_type = infer(term.outer)
+        inner_type = infer(term.inner)
+        if not isinstance(outer_type, TensorSpaceMapType) or not isinstance(
+            inner_type, TensorSpaceMapType
+        ):
+            raise TypeCheckError("structural-map composition requires two structural tensor maps")
+        if inner_type.codomain != outer_type.domain:
+            raise TypeCheckError("structural tensor-map composition endpoints do not match")
+        return TensorSpaceMapType(inner_type.domain, outer_type.codomain)
 
     if isinstance(term, ScaleTensorVector):
         vector_type = infer(term.vector)

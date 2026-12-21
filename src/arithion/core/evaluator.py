@@ -8,8 +8,10 @@ from arithion.core.terms import (
     Adjoint,
     ApplyLinearMap,
     ApplyTensorMap,
+    ApplyTensorSpaceMap,
     ComposeLinearMaps,
     ComposeTensorMaps,
+    ComposeTensorSpaceMaps,
     Conjugate,
     Const,
     Equal,
@@ -22,7 +24,7 @@ from arithion.core.terms import (
     Trace,
     VectorIndex,
 )
-from arithion.domains.tensor import TensorLinearMap, TensorVector
+from arithion.domains.tensor import TensorLinearMap, TensorSpaceMap, TensorVector
 
 
 def _conjugate(value):
@@ -79,6 +81,14 @@ def _evaluate_unchecked(term: Term):
         vector_value = _evaluate_unchecked(term.vector)
         return tensor_map.apply(vector_value)
     if isinstance(term, ComposeTensorMaps):
+        outer = _evaluate_unchecked(term.outer)
+        inner = _evaluate_unchecked(term.inner)
+        return outer.compose(inner)
+    if isinstance(term, ApplyTensorSpaceMap):
+        structural_map = _evaluate_unchecked(term.structural_map)
+        vector_value = _evaluate_unchecked(term.vector)
+        return structural_map.apply(vector_value)
+    if isinstance(term, ComposeTensorSpaceMaps):
         outer = _evaluate_unchecked(term.outer)
         inner = _evaluate_unchecked(term.inner)
         return outer.compose(inner)

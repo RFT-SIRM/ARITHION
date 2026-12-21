@@ -4,7 +4,9 @@ import unittest
 from arithion.core import (
     Add,
     ApplyTensorMap,
+    ApplyTensorSpaceMap,
     ComposeTensorMaps,
+    ComposeTensorSpaceMaps,
     ScaleTensorVector,
     Const,
     LinearMapType,
@@ -19,14 +21,16 @@ from arithion.core import (
     gaussian,
     infer,
     linear_map,
+    tensor_associator,
+    tensor_swap,
     rational,
     vector,
 )
-from arithion.core.types import GAUSSIAN_RAT
+from arithion.core.types import GAUSSIAN_RAT, TensorSpaceMapType
 from arithion.domains.gaussian import GaussianRational as QI
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
-from arithion.domains.tensor import TensorLinearMap, TensorVector
+from arithion.domains.tensor import TensorLinearMap, TensorShape, TensorSpaceMap, TensorVector
 from arithion.domains.vector import Vector
 
 
@@ -353,6 +357,335 @@ class TensorTypedIRTests(unittest.TestCase):
         )
         with self.assertRaises(TypeCheckError):
             infer(malformed)
+
+
+
+class RecursiveTensorRuntimeTests(unittest.TestCase):
+    def test_nested_tensor_vector_retains_exact_parenthesization(self):
+        a = Vector((Q(1), Q(2)))
+        b = Vector((Q(3), Q(4), Q(5)))
+        c = Vector((Q(6), Q(7)))
+        left_associated = TensorVector.from_factors(
+            TensorVector.from_factors(a, b), c
+        )
+        right_associated = TensorVector.from_factors(
+            a, TensorVector.from_factors(b, c)
+        )
+        self.assertEqual(left_associated.entries, right_associated.entries)
+        self.assertEqual(
+            left_associated.shape,
+            TensorShape(TensorShape(2, 3), 2),
+        )
+        self.assertEqual(
+            right_associated.shape,
+            TensorShape(2, TensorShape(3, 2)),
+        )
+        self.assertNotEqual(left_associated.shape, right_associated.shape)
+
+    def test_associator_and_inverse_preserve_all_coordinates(self):
+        a = Vector((Q(1), Q(2)))
+        b = Vector((Q(3), Q(4), Q(5)))
+        c = Vector((Q(6), Q(7)))
+        source = TensorVector.from_factors(
+            TensorVector.from_factors(a, b), c
+        )
+        associator = TensorSpaceMap.associator(2, 3, 2)
+        target = associator.apply(source)
+        self.assertEqual(
+            target.shape,
+            TensorShape(2, TensorShape(3, 2)),
+        )
+        self.assertEqual(target.entries, source.entries)
+        self.assertEqual(associator.inverse().apply(target), source)
+        self.assertEqual(
+            associator.inverse().compose(associator),
+            TensorSpaceMap.identity(source.shape),
+        )
+
+    def test_swap_uses_exact_rectangular_index_permutation(self):
+        source = TensorVector(2, 3, (Q(0), Q(1), Q(2), Q(3), Q(4), Q(5)))
+        swap = TensorSpaceMap.swap(2, 3)
+        target = swap.apply(source)
+        self.assertEqual(target.shape, TensorShape(3, 2))
+        self.assertEqual(target.entries, (Q(0), Q(3), Q(1), Q(4), Q(2), Q(5)))
+        self.assertEqual(swap.inverse().apply(target), source)
+        self.assertEqual(swap.inverse().compose(swap), TensorSpaceMap.identity(source.shape))
+
+    def test_swap_matrix_is_exact_permutation_matrix(self):
+        swap = TensorSpaceMap.swap(2, 3)
+        self.assertEqual(
+            swap.matrix(Q(1)),
+            Matrix((
+                (Q(1), Q(0), Q(0), Q(0), Q(0), Q(0)),
+                (Q(0), Q(0), Q(0), Q(1), Q(0), Q(0)),
+                (Q(0), Q(1), Q(0), Q(0), Q(0), Q(0)),
+                (Q(0), Q(0), Q(0), Q(0), Q(1), Q(0)),
+                (Q(0), Q(0), Q(1), Q(0), Q(0), Q(0)),
+                (Q(0), Q(0), Q(0), Q(0), Q(0), Q(1)),
+            )),
+        )
+
+    def test_structural_tensor_map_preserves_nested_factor_trees(self):
+        associator = TensorSpaceMap.associator(
+            TensorShape(2, 3), 2, 4
+        )
+        self.assertEqual(
+            associator.domain_shape,
+            TensorShape(TensorShape(TensorShape(2, 3), 2), 4),
+        )
+        self.assertEqual(
+            associator.codomain_shape,
+            TensorShape(TensorShape(2, 3), TensorShape(2, 4)),
+        )
+
+    def test_recursive_tensor_linear_map_and_identity(self):
+        a = LinearMap(Matrix(((Q(1), Q(2)), (Q(0), Q(1)))))
+        b = LinearMap(Matrix(((Q(3),), (Q(4),))))
+        c = LinearMap(Matrix(((Q(2), Q(1)),)))
+        nested = TensorLinearMap(TensorLinearMap(a, b), c)
+        value = TensorVector.from_factors(
+            TensorVector.from_factors(
+                Vector((Q(1), Q(2))),
+                Vector((Q(3),)),
+            ),
+            Vector((Q(4), Q(5))),
+        )
+        result = nested.apply(value)
+        self.assertEqual(result.shape, TensorShape(TensorShape(2, 2), 1))
+        self.assertEqual(result.dimension, 4)
+        identity = TensorLinearMap.identity(TensorShape(2, 3), 2, Q(1))
+        self.assertEqual(identity.matrix, Matrix.identity(12, Q(1)))
+        arbitrary = TensorVector(
+            TensorShape(2, 3), 2, tuple(Q(i) for i in range(12))
+        )
+        self.assertEqual(identity.apply(arbitrary), arbitrary)
+
+    def test_recursive_tensor_map_rejects_different_factor_tree(self):
+        a = LinearMap(Matrix.identity(2, Q(1)))
+        b = LinearMap(Matrix.identity(3, Q(1)))
+        c = LinearMap(Matrix.identity(6, Q(1)))
+        nested = TensorLinearMap(a, b)
+        wrong = TensorVector(6, 1, tuple(Q(i) for i in range(6)))
+        with self.assertRaisesRegex(ValueError, "factor trees"):
+            nested.apply(wrong)
+
+    def test_recursive_tensor_map_composition_preserves_factor_tree(self):
+        outer_a = LinearMap(Matrix(((Q(1), Q(2)),)))
+        outer_b = LinearMap(Matrix(((Q(3), Q(4)),)))
+        outer_c = LinearMap(Matrix(((Q(5), Q(6), Q(7)),)))
+        inner_a = LinearMap(Matrix(((Q(1), Q(0)), (Q(0), Q(1)))))
+        inner_b = LinearMap(Matrix(((Q(2),), (Q(3),))))
+        inner_c = LinearMap(Matrix(((Q(1), Q(0), Q(0)), (Q(0), Q(1), Q(0)), (Q(0), Q(0), Q(1)))))
+
+        outer = TensorLinearMap(TensorLinearMap(outer_a, outer_b), outer_c)
+        inner = TensorLinearMap(TensorLinearMap(inner_a, inner_b), inner_c)
+        composed = outer.compose(inner)
+        self.assertEqual(composed.matrix, outer.matrix @ inner.matrix)
+        self.assertEqual(
+            composed,
+            TensorLinearMap(
+                TensorLinearMap(outer_a.compose(inner_a), outer_b.compose(inner_b)),
+                outer_c.compose(inner_c),
+            ),
+        )
+
+
+class TensorCoherenceTests(unittest.TestCase):
+    def test_pentagon_commutes_as_exact_basis_permutations(self):
+        a, b, c, d = 2, 3, 2, 2
+        alpha_abc = TensorSpaceMap.associator(a, b, c)
+        alpha_a_bc_d = TensorSpaceMap.associator(a, TensorShape(b, c), d)
+        alpha_bcd = TensorSpaceMap.associator(b, c, d)
+        alpha_ab_cd = TensorSpaceMap.associator(TensorShape(a, b), c, d)
+        alpha_a_b_cd = TensorSpaceMap.associator(a, b, TensorShape(c, d))
+
+        path_left = alpha_abc.tensor(TensorSpaceMap.identity(d))
+        path_left = alpha_a_bc_d.compose(path_left)
+        path_left = TensorSpaceMap.identity(a).tensor(alpha_bcd).compose(path_left)
+
+        path_right = alpha_ab_cd
+        path_right = alpha_a_b_cd.compose(path_right)
+        self.assertEqual(path_left.domain_shape, path_right.domain_shape)
+        self.assertEqual(path_left.codomain_shape, path_right.codomain_shape)
+        self.assertEqual(path_left.index_map, path_right.index_map)
+        self.assertEqual(path_left, path_right)
+
+    def test_first_hexagon_commutes(self):
+        a, b, c = 2, 3, 2
+        alpha_abc = TensorSpaceMap.associator(a, b, c)
+        alpha_bac = TensorSpaceMap.associator(b, a, c)
+        alpha_bca = TensorSpaceMap.associator(b, c, a)
+        swap_ab = TensorSpaceMap.swap(a, b)
+        swap_ac = TensorSpaceMap.swap(a, c)
+        identity_b = TensorSpaceMap.identity(b)
+        identity_c = TensorSpaceMap.identity(c)
+
+        path = alpha_abc.inverse()
+        path = swap_ab.tensor(identity_c).compose(path)
+        path = alpha_bac.compose(path)
+        path = identity_b.tensor(swap_ac).compose(path)
+        path = alpha_bca.inverse().compose(path)
+
+        direct = TensorSpaceMap.swap(a, TensorShape(b, c))
+        self.assertEqual(path.domain_shape, direct.domain_shape)
+        self.assertEqual(path.codomain_shape, direct.codomain_shape)
+        self.assertEqual(path.index_map, direct.index_map)
+
+    def test_second_hexagon_commutes(self):
+        a, b, c = 2, 3, 2
+        alpha_abc = TensorSpaceMap.associator(a, b, c)
+        alpha_acb = TensorSpaceMap.associator(a, c, b)
+        alpha_cab = TensorSpaceMap.associator(c, a, b)
+        swap_bc = TensorSpaceMap.swap(b, c)
+        swap_ac = TensorSpaceMap.swap(a, c)
+        identity_a = TensorSpaceMap.identity(a)
+        identity_b = TensorSpaceMap.identity(b)
+
+        path = alpha_abc
+        path = identity_a.tensor(swap_bc).compose(path)
+        path = alpha_acb.inverse().compose(path)
+        path = swap_ac.tensor(identity_b).compose(path)
+        path = alpha_cab.compose(path)
+
+        direct = TensorSpaceMap.swap(TensorShape(a, b), c)
+        self.assertEqual(path.domain_shape, direct.domain_shape)
+        self.assertEqual(path.codomain_shape, direct.codomain_shape)
+        self.assertEqual(path.index_map, direct.index_map)
+
+    def test_naturality_of_swap_for_factor_maps(self):
+        # Both swaps are non-trivial: A : Q^2 -> Q^3, B : Q^3 -> Q^2.
+        a = LinearMap(Matrix((
+            (Q(1), Q(2)),
+            (Q(0), Q(1)),
+            (Q(1), Q(0)),
+        )))
+        b = LinearMap(Matrix((
+            (Q(2), Q(1), Q(0)),
+            (Q(0), Q(1), Q(3)),
+        )))
+        swap_codomain = TensorSpaceMap.swap(3, 2)
+        swap_domain = TensorSpaceMap.swap(2, 3)
+        tensor_ab = TensorLinearMap(a, b).matrix
+        tensor_ba = TensorLinearMap(b, a).matrix
+        lhs = swap_codomain.matrix(Q(1)) @ tensor_ab
+        rhs = tensor_ba @ swap_domain.matrix(Q(1))
+        self.assertEqual(lhs.shape, (6, 6))
+        self.assertEqual(rhs.shape, (6, 6))
+        self.assertEqual(lhs, rhs)
+
+
+class TensorCoherenceTypedIRTests(unittest.TestCase):
+    def test_associator_is_type_checked_and_evaluated(self):
+        a = VectorType(2, RAT)
+        b = VectorType(3, RAT)
+        c = VectorType(2, RAT)
+        associator = tensor_associator(a, b, c)
+        source = TensorProductVectors(
+            TensorProductVectors(
+                vector(Vector((Q(1), Q(2))), RAT),
+                vector(Vector((Q(3), Q(4), Q(5))), RAT),
+            ),
+            vector(Vector((Q(6), Q(7))), RAT),
+        )
+        application = ApplyTensorSpaceMap(associator, source)
+        self.assertEqual(infer(application), TensorVectorType(a, TensorVectorType(b, c)))
+        value = evaluate(application)
+        self.assertEqual(value.shape, TensorShape(2, TensorShape(3, 2)))
+        self.assertEqual(value.entries, evaluate(source).entries)
+
+    def test_swap_is_type_checked_and_evaluated(self):
+        a = VectorType(2, RAT)
+        b = VectorType(3, RAT)
+        swap = tensor_swap(a, b)
+        source = TensorProductVectors(
+            vector(Vector((Q(1), Q(2))), RAT),
+            vector(Vector((Q(3), Q(4), Q(5))), RAT),
+        )
+        application = ApplyTensorSpaceMap(swap, source)
+        self.assertEqual(infer(application), TensorVectorType(b, a))
+        self.assertEqual(
+            evaluate(application).entries,
+            (Q(3), Q(6), Q(4), Q(8), Q(5), Q(10)),
+        )
+
+    def test_structural_map_type_rejects_wrong_tree_with_same_dimension(self):
+        a = VectorType(2, RAT)
+        b = VectorType(3, RAT)
+        c = VectorType(6, RAT)
+        associator = tensor_associator(a, b, a)
+        wrong = TensorProductVectors(
+            vector(Vector(tuple(Q(i) for i in range(6))), RAT),
+            vector(Vector((Q(1), Q(2))), RAT),
+        )
+        with self.assertRaisesRegex(TypeCheckError, "domain does not match"):
+            infer(ApplyTensorSpaceMap(associator, wrong))
+
+    def test_structural_map_composition_has_exact_endpoints(self):
+        a = VectorType(2, RAT)
+        b = VectorType(3, RAT)
+        c = VectorType(2, RAT)
+        assoc = tensor_associator(a, b, c)
+        reverse = Const(
+            evaluate(assoc).inverse(),
+            TensorSpaceMapType(infer(assoc).codomain, infer(assoc).domain),
+        )
+        composite = ComposeTensorSpaceMaps(reverse, assoc)
+        self.assertEqual(infer(composite), TensorSpaceMapType(infer(assoc).domain, infer(assoc).domain))
+        self.assertEqual(evaluate(composite), TensorSpaceMap.identity(TensorShape(TensorShape(2, 3), 2)))
+
+    def test_recursive_typed_tensor_map_and_composition(self):
+        identity_2 = LinearMap(Matrix.identity(2, Q(1)))
+        identity_3 = LinearMap(Matrix.identity(3, Q(1)))
+        map_2_to_1 = LinearMap(Matrix(((Q(1), Q(2)),)))
+        map_1_to_2 = LinearMap(Matrix(((Q(3),), (Q(4),))))
+        inner_left = TensorProductMaps(
+            linear_map(identity_2, RAT),
+            linear_map(map_1_to_2, RAT),
+        )
+        outer_left = TensorProductMaps(
+            linear_map(map_2_to_1, RAT),
+            linear_map(identity_2, RAT),
+        )
+        inner = TensorProductMaps(inner_left, linear_map(identity_3, RAT))
+        outer = TensorProductMaps(outer_left, linear_map(identity_3, RAT))
+        composed = ComposeTensorMaps(outer, inner)
+        inferred = infer(composed)
+        self.assertIsInstance(inferred, TensorLinearMapType)
+        self.assertIsInstance(inferred.left, TensorLinearMapType)
+        self.assertEqual(
+            evaluate(composed).matrix,
+            evaluate(outer).matrix @ evaluate(inner).matrix,
+        )
+
+    def test_recursive_typed_tensor_vectors_and_application(self):
+        a = LinearMap(Matrix(((Q(1), Q(2)), (Q(0), Q(1)))))
+        b = LinearMap(Matrix(((Q(3),), (Q(4),))))
+        c = LinearMap(Matrix(((Q(2),),)))
+        map_term = TensorProductMaps(
+            TensorProductMaps(linear_map(a, RAT), linear_map(b, RAT)),
+            linear_map(c, RAT),
+        )
+        vector_term = TensorProductVectors(
+            TensorProductVectors(
+                vector(Vector((Q(1), Q(2))), RAT),
+                vector(Vector((Q(3),)), RAT),
+            ),
+            vector(Vector((Q(5),)), RAT),
+        )
+        application = ApplyTensorMap(map_term, vector_term)
+        inferred = infer(application)
+        self.assertEqual(
+            inferred,
+            TensorVectorType(
+                TensorVectorType(VectorType(2, RAT), VectorType(2, RAT)),
+                VectorType(1, RAT),
+            ),
+        )
+        self.assertEqual(
+            evaluate(application),
+            evaluate(map_term).apply(evaluate(vector_term)),
+        )
+
 
 
 if __name__ == "__main__":
