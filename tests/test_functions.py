@@ -85,6 +85,24 @@ class ClosureSemanticsTests(unittest.TestCase):
             Q(10),
         )
 
+    def test_closure_rejects_a_non_term_body(self):
+        with self.assertRaisesRegex(TypeError, "closure body must be an Arithion term"):
+            Closure("x", RAT, object(), FunctionType(RAT, RAT), ())
+
+    def test_runtime_function_type_checks_body_and_exact_capture_set(self):
+        wrong_codomain = Closure(
+            "x", RAT, Var("x"), FunctionType(RAT, BOOL), ()
+        )
+        with self.assertRaisesRegex(TypeCheckError, "constant value does not inhabit"):
+            infer(Const(wrong_codomain, FunctionType(RAT, BOOL)))
+
+        extra_capture = Closure(
+            "x", RAT, Var("x"), FunctionType(RAT, RAT),
+            (("unused", Binding(RAT, Q(1))),),
+        )
+        with self.assertRaisesRegex(TypeCheckError, "constant value does not inhabit"):
+            infer(Const(extra_capture, FunctionType(RAT, RAT)))
+
     def test_nonrecursive_scope_cannot_reference_its_own_rhs_name(self):
         with self.assertRaisesRegex(TypeCheckError, "unbound variable 'f'"):
             infer(Let("f", Var("f"), Lambda("x", RAT, Var("x"))))

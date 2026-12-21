@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 from arithion.core.types import FunctionType, Type
 from arithion.core.names import validate_identifier
+from arithion.core.terms import Term
 @dataclass(frozen=True)
 class Binding:
     """A runtime value paired with its declared Arithion type."""
@@ -28,6 +29,8 @@ class Closure:
         validate_identifier(self.parameter)
         if not isinstance(self.parameter_type, Type):
             raise TypeError("closure parameter type must be an Arithion Type")
+        if not isinstance(self.body, Term):
+            raise TypeError("closure body must be an Arithion term")
         if not isinstance(self.function_type, FunctionType):
             raise TypeError("closure function_type must be a FunctionType")
         if self.function_type.domain != self.parameter_type:
