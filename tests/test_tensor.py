@@ -16,6 +16,7 @@ from arithion.core import (
     TypeCheckError,
     VectorType,
     evaluate,
+    gaussian,
     infer,
     linear_map,
     rational,
