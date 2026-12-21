@@ -172,6 +172,21 @@ class ProofObjectRejectionTests(unittest.TestCase):
             with self.subTest(value=value[:12]), self.assertRaises(ProofObjectError):
                 loads_proof(canonical_document(body))
 
+    def test_rejects_escaped_lone_surrogate_as_invalid_utf8_text(self):
+        # JSON permits the escape syntactically, but it cannot be represented
+        # in the format's canonical UTF-8 encoding.
+        with self.assertRaisesRegex(ProofObjectError, "canonically encoded"):
+            loads_proof(b'{"format":"\\ud800"}')
+
+    def test_rejects_extreme_json_integer_without_leaking_runtime_error(self):
+        payload = b'{"version":' + b"9" * 5000 + b"}"
+        with self.assertRaises(ProofObjectError):
+            loads_proof(payload)
+
+    def test_rejects_unsupported_input_type_with_format_error(self):
+        with self.assertRaisesRegex(ProofObjectError, "must be bytes or str"):
+            loads_proof(123)
+
     def test_rejects_too_large_documents(self):
         with self.assertRaisesRegex(ProofObjectError, "exceeds"):
             loads_proof(b" " * (MAX_PROOF_BYTES + 1))

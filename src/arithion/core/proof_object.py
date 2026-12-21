@@ -59,7 +59,7 @@ def _canonical_bytes(value: Any) -> bytes:
             value, ensure_ascii=False, allow_nan=False,
             sort_keys=True, separators=(",", ":"),
         ).encode("utf-8")
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, UnicodeEncodeError) as exc:
         raise ProofObjectError(f"document cannot be canonically encoded: {exc}") from exc
 
 
@@ -305,7 +305,7 @@ def _parse_document(data: bytes | str) -> dict[str, Any]:
     elif isinstance(data, bytes):
         raw = data
     else:
-        raise TypeError("proof object must be bytes or str")
+        raise ProofObjectError("proof object must be bytes or str")
     if len(raw) > MAX_PROOF_BYTES:
         raise ProofObjectError(f"proof object exceeds {MAX_PROOF_BYTES} bytes")
     try:
@@ -317,7 +317,7 @@ def _parse_document(data: bytes | str) -> dict[str, Any]:
         )
     except ProofObjectError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise ProofObjectError(f"invalid proof-object JSON: {exc}") from exc
     if not isinstance(document, dict):
         raise ProofObjectError("proof-object envelope must be an object")

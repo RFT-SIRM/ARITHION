@@ -36,6 +36,10 @@ Files:
 
 Run one feature-branch CI after implementation commit. Inspect test count, compilation, all six old exact examples and the new proof-object example. Do not claim local tests ran without a local clone. Do not merge to default branch automatically or modify research source repositories. Update this handoff only with actual final SHA and run ID.
 
+## Latest audit follow-up
+
+The proof-object parser now normalizes malformed UTF-8-surrogate escapes, extreme JSON integer conversion failures, and unsupported input types into the public ProofObjectError boundary. The exact rational kernel already has a deterministic independent Fraction oracle test (seed 20261221, 128 generated expression pairs); that is differential regression evidence, not a proof of the Python kernel's own soundness. See the kernel and proof-object tests.
+
 ## Next milestone
 
-Independently review the Python kernel and arithmetic boundary. Prefer a second implementation or verified kernel over widening the logic. Preserve distinctions between ASSUMED, FINITE_TESTED, EXACT-COMPUTATION and KERNEL-CHECKED.
+Continue independent review of the Python kernel and arithmetic boundary. Prefer a second implementation or verified kernel over widening the logic. Preserve distinctions between ASSUMED, FINITE_TESTED, EXACT-COMPUTATION and KERNEL-CHECKED.

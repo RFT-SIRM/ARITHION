@@ -46,7 +46,7 @@ The individual examples are:
 - \`examples/\` — exact mathematical examples.
 - \`tests/\` — regression and semantic tests.
 
-The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, proof-object wire format, and a verified checker remain future work.
+The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, and a machine-verified checker remain future work. The Q-equality proof-object wire format v1 is implemented, but its Python checker remains in the trusted computing base.
 
 The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See \`docs/NEXT_SESSION.md\` for the next planned milestone.
 

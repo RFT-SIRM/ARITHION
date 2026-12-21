@@ -41,7 +41,7 @@ The tags map one-to-one to the constructors in proof-kernel v0.1. No variables, 
 ## 4. Verification algorithm
 
 1. Enforce the byte limit and decode strict UTF-8.
-2. Reject duplicate keys, floats, non-standard constants, unknown fields, and noncanonical byte encoding.
+2. Reject duplicate keys, floats, non-standard constants, unsupported JSON integer conversions, unknown fields, and noncanonical byte encoding. Malformed surrogate escapes that cannot be re-encoded as canonical UTF-8 are rejected as ProofObjectError.
 3. Check the format, version, and exact kernel identifier.
 4. Recompute and constant-time compare the SHA-256 digest.
 5. Decode only allow-listed tags, enforcing depth, node-count, and integer limits.
