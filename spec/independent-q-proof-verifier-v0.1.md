@@ -23,7 +23,7 @@ The verifier independently enforces:
 
 ## Evidence
 
-The test suite compares both implementations on all seven proof constructors and a deterministic corpus of 160 generated rational equalities. It also submits recomputed-digest forgeries and malformed documents to the independent verifier and primary verifier.
+The test suite compares both implementations on all seven proof constructors and a deterministic corpus of 160 generated rational equalities. It compares the independently derived expression trees, and feeds both verifiers the same table-driven negative corpus covering format/version/kernel, unknown fields/rules, false normalization, malformed fractions, statement mismatch, invalid transitivity, and excessive depth.
 
 This is independent implementation cross-checking, not formal verification: both programs execute on CPython and rely on the Python runtime. The verifier is an audit oracle and is not silently substituted for the designated v0.1 kernel. Evidence label: DIFFERENTIALLY-CHECKED (Q-EQUALITY v0.1).
 

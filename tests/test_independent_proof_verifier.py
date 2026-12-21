@@ -18,6 +18,22 @@ def q(n, d=1):
     return QConst(Rational(n, d))
 
 
+
+
+def expression_key(expr):
+    """Independent test projection of the primary AST into the verifier's tuple syntax."""
+    from arithion.core.proof_kernel import QConst
+    if type(expr) is QConst:
+        return ("q", expr.value.numerator, expr.value.denominator)
+    if type(expr) is QAdd:
+        return ("add", expression_key(expr.left), expression_key(expr.right))
+    if type(expr) is QMul:
+        return ("mul", expression_key(expr.left), expression_key(expr.right))
+    if type(expr) is QNeg:
+        return ("neg", expression_key(expr.value))
+    raise AssertionError(f"unexpected expression node: {type(expr).__name__}")
+
+
 def canonical(body):
     body_bytes = json.dumps(
         body, ensure_ascii=False, allow_nan=False,
@@ -48,6 +64,8 @@ class IndependentVerifierTests(unittest.TestCase):
                 primary = loads_proof(raw)
                 self.assertEqual(independent.kernel, primary.kernel_id)
                 self.assertEqual(independent.digest_sha256, primary.digest_sha256)
+                self.assertEqual(independent.left, expression_key(primary.statement.left))
+                self.assertEqual(independent.right, expression_key(primary.statement.right))
 
     def test_deterministic_fraction_differential_corpus(self):
         rng = random.Random(20261222)
@@ -162,6 +180,95 @@ class IndependentVerifierTests(unittest.TestCase):
             verify_proof_bytes(oversized)
         with self.assertRaises(ProofObjectError):
             loads_proof(oversized)
+
+    def test_primary_and_independent_verifiers_reject_same_negative_corpus(self):
+        valid = json.loads(dumps_proof(Normalize(q(2), QAdd(q(1), q(1)), Rational(2))))
+
+        def body_copy():
+            return json.loads(json.dumps(valid))
+
+        invalid_bodies = []
+
+        changed = body_copy()
+        changed["format"] = "other-format"
+        invalid_bodies.append(("format", changed))
+
+        changed = body_copy()
+        changed["version"] = 2
+        invalid_bodies.append(("version", changed))
+
+        changed = body_copy()
+        changed["kernel"] = "other-kernel"
+        invalid_bodies.append(("kernel", changed))
+
+        changed = body_copy()
+        changed["proof"] = {"tag": "execute", "source": "not permitted"}
+        invalid_bodies.append(("unknown-rule", changed))
+
+        changed = body_copy()
+        changed["unexpected"] = True
+        invalid_bodies.append(("unknown-envelope-field", changed))
+
+        changed = body_copy()
+        changed["proof"]["left"]["value"]["numerator"] = "4"
+        changed["proof"]["left"]["value"]["denominator"] = "2"
+        invalid_bodies.append(("unreduced-rational", changed))
+
+        changed = body_copy()
+        changed["proof"]["left"]["value"]["denominator"] = "0"
+        invalid_bodies.append(("zero-denominator", changed))
+
+        changed = body_copy()
+        changed["statement"]["left"]["value"]["numerator"] = "3"
+        invalid_bodies.append(("statement-mismatch", changed))
+
+        changed = body_copy()
+        changed["proof"] = {
+            "tag": "normalize",
+            "left": {"tag": "q-const", "value": {"tag": "q", "numerator": "2", "denominator": "1"}},
+            "right": {"tag": "q-const", "value": {"tag": "q", "numerator": "9", "denominator": "1"}},
+            "normal_form": {"tag": "q", "numerator": "2", "denominator": "1"},
+        }
+        invalid_bodies.append(("false-normalization", changed))
+
+        changed = body_copy()
+        changed["proof"] = {
+            "tag": "trans",
+            "first": {
+                "tag": "refl",
+                "expression": {"tag": "q-const", "value": {"tag": "q", "numerator": "1", "denominator": "1"}},
+            },
+            "second": {
+                "tag": "refl",
+                "expression": {"tag": "q-const", "value": {"tag": "q", "numerator": "2", "denominator": "1"}},
+            },
+        }
+        invalid_bodies.append(("transitivity-middle-mismatch", changed))
+
+        for label, body in invalid_bodies:
+            raw = canonical(body)
+            with self.subTest(case=label):
+                with self.assertRaises(IndependentVerificationError):
+                    verify_proof_bytes(raw)
+                with self.assertRaises(ProofObjectError):
+                    loads_proof(raw)
+
+    def test_both_verifiers_reject_overdepth_expression(self):
+        nested = {"tag": "q-const", "value": {"tag": "q", "numerator": "1", "denominator": "1"}}
+        for _ in range(100):
+            nested = {"tag": "q-neg", "value": nested}
+        body = {
+            "format": "arithion-proof-object",
+            "version": 1,
+            "kernel": "arithion-q-equality/0.1",
+            "statement": {"tag": "q-equality", "left": nested, "right": nested},
+            "proof": {"tag": "refl", "expression": nested},
+        }
+        raw = canonical(body)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(raw)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(raw)
 
     def test_rejects_noncanonical_rational_and_input_type(self):
         raw = dumps_proof(Refl(q(1)))
