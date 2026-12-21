@@ -44,9 +44,15 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M2 — source language and elaboration
 
-- Select stable surface syntax only after core types and IR settle.
-- Add modules, declarations, functions, local bindings, and structured diagnostics.
-- Elaborate source programs into typed core terms.
+The current IR contains only closed terms. Before designing module or function syntax, the core needs explicit name and binding semantics.
+
+- [ ] Specify identifier identity, lexical scope, shadowing, and unresolved-name errors.
+- [ ] Add variable and local-binding term forms with environment-aware type inference and evaluation.
+- [ ] Decide function types, function values, application, and recursion separately; these are not present in the current type/term algebra.
+- [ ] Decide how new type/term tags interact with strict canonical serialization v1; do not silently broaden the v1 grammar.
+- [ ] Specify module/declaration structure and structured diagnostics, including source spans.
+- [ ] Define a small surface grammar only after the binding and module contracts are stable.
+- [ ] Elaborate parsed source into the existing and extended typed core IR, then re-run type checking before evaluation.
 
 ## M3 — proof objects and checker
 

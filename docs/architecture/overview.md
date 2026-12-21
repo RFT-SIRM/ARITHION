@@ -9,7 +9,7 @@ Arithion separates mathematical meaning from execution strategy. A source progra
 1. **Surface language** — readable declarations, functions, modules, and theorem statements. Syntax remains independent of backend details.
 2. **Mathematical type layer** — exact scalar domains and compositional algebraic structures with explicit law evidence.
 3. **Typed IR** — explicit scalar domains, finite-index cardinalities, vector dimensions, matrix shapes, recursive tensor-factor trees, linear-map domains/codomains, a distinguished tensor-unit object, and structural isomorphism endpoints. Implemented operations include matrix adjoint, vector indexing, scalar scaling, map application/composition, tensor construction, tensor-map application/composition, tensor-vector scaling, associator/symmetry/unitor application, and structural-map composition.
-4. **Verification layer** — a small certificate checker is planned but not implemented. Optimizers and code generators must not be trusted to assert theorems.
+4. **Verification layer** — the closed Q-equality kernel v0.1, canonical proof-object v1 reader, independent Fraction-based audit verifier, and Lean 4 formalization are implemented. The Lean development proves soundness of the specified Q-equality rules and rational-pair operation correspondence. The Python checker and wire-format readers are not themselves machine-verified and remain in the executable trusted boundary. This proof fragment does not certify the general typed IR, Q(i), matrices, tensor coherence, or physical claims.
 5. **Execution layer** — the current exact interpreter validates terms before evaluation. Approximate execution will be a distinct interpretation with explicit error semantics.
 
 ## Mathematical abstractions
@@ -26,4 +26,4 @@ Recursive graphs, simplicial complexes, SU(2) connections, Schur complements, an
 
 The executable prototype currently supports exact Q and Q(i), Fin(n) for positive n, finite vectors, finite matrices and block matrices, matrix-backed linear maps, recursive two-branch tensor trees, tensor Kronecker maps, a distinguished tensor unit, structural associator/symmetry/unitor maps, a typed expression IR, algebraic law profiles, finite regression checkers, and type checking before exact evaluation.
 
-No parser, generic dependent type system, optimizer, native compiler, proof kernel, or GPU backend is implemented yet.
+No source parser, generic dependent type system, optimizer, native compiler, or GPU backend is implemented yet. The current term IR is closed: it has no variable or local-binding nodes, scoped typing/evaluation environments, function type, or function application. Module and function declarations therefore have no defined elaboration target yet.

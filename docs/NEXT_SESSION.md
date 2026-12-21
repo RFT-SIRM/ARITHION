@@ -50,4 +50,11 @@ Use this single active branch for dependent proof-kernel work. Do not create ano
 
 ## Next step
 
-With M3 provenance captured, inspect the source-language and elaboration layer before choosing surface syntax. Confirm whether the current typed core IR and type checker are stable enough for a minimal module/declaration grammar. Do not add parser syntax until it has a precise mapping into existing typed terms and rejection diagnostics. Keep proof-language scope closed to Q-equality until a separate soundness argument is designed.
+M3 is complete at the documented evidence boundary. The next milestone is M2, but the source-language review found that the core is not yet ready for module/function syntax:
+
+- `terms.py` defines a closed sum of `Const` and operation nodes; it has no variable or local-binding term.
+- `infer(term)` and `evaluate(term)` take no typing/runtime environment, so open terms cannot be checked or evaluated.
+- `types.py` has no function type; there are no lambda or function-application nodes.
+- `serialization.py` uses a strict allow-list for v1 term tags and rejects unknown nodes; new binding nodes require an explicit compatibility/versioning decision.
+
+Do not add a parser for declarations against an IR with no binding semantics. First specify identifier identity, lexical scope, shadowing, typing/evaluation environments, and failure behavior for unresolved names. Then decide function semantics and the v1 serialization compatibility boundary. Only after those contracts are precise should the next code change add variable/local-binding nodes and tests. The proof language remains limited to closed Q equalities.

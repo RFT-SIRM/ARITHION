@@ -128,7 +128,7 @@ with both sides represented as exact structural basis maps. The unitor of the un
 
 The regression suite compares both paths of the pentagon and both hexagon diagrams as exact finite basis permutations. It also checks swap naturality, associator and symmetry inverses, left and right unitor inverses and naturality, and the triangle identity. Tests include a nontrivial one-dimensional-vector-versus-unit rejection and exact Q/Q(i) unit bases.
 
-These are finite executable checks (FINITE_TESTED). They are not formal proofs of the universal pentagon, hexagon, naturality, or triangle laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. No trusted proof kernel is currently implemented.
+These are finite executable checks (FINITE_TESTED). They are not formal proofs of the universal pentagon, hexagon, naturality, or triangle laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. The repository has a separate closed-Q-equality proof kernel and Lean formalization, but neither accepts tensor-coherence propositions; these tensor results therefore remain FINITE_TESTED.
 
 ## 6. Matrices and adjoints
 
@@ -142,4 +142,4 @@ Ill-typed terms raise TypeCheckError before evaluation. Invalid indices, dimensi
 
 ## 8. Excluded from v0.1
 
-Zero-dimensional spaces, inner products, dual-space conventions, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.
+Zero-dimensional spaces, inner products, dual-space conventions, general modules over arbitrary rings, user-defined scalar fields in the expression checker, source parser, compiler, and optimizer are not part of Core Semantics v0.1. The closed-Q-equality proof kernel and proof-object verifier are implemented as a separate subsystem with their own specifications and Lean formalization; they are not expression constructors in this core IR.
