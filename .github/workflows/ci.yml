@@ -1,0 +1,30 @@
+name: Arithion core checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install package
+        run: python -m pip install --editable .
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Compile source and examples
+        run: python -m compileall -q src examples tests
+      - name: Run exact examples
+        run: |
+          python examples/su2_exact.py
+          python examples/block_flattening.py

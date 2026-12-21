@@ -1,0 +1,34 @@
+"""Exact interpreter for well-typed Arithion core terms."""
+
+from __future__ import annotations
+from arithion.core.checker import infer
+from arithion.core.terms import Add, Conjugate, Const, Equal, Mul, Term, Trace
+
+def _conjugate(value):
+    if hasattr(value, "conjugate"):
+        return value.conjugate()
+    raise TypeError(f"value {type(value).__name__} has no conjugation operation")
+
+def _evaluate_unchecked(term: Term):
+    if isinstance(term, Const):
+        return term.value
+    if isinstance(term, Add):
+        return _evaluate_unchecked(term.left) + _evaluate_unchecked(term.right)
+    if isinstance(term, Mul):
+        left = _evaluate_unchecked(term.left)
+        right = _evaluate_unchecked(term.right)
+        if hasattr(left, "__matmul__") and hasattr(right, "shape"):
+            return left @ right
+        return left * right
+    if isinstance(term, Equal):
+        return _evaluate_unchecked(term.left) == _evaluate_unchecked(term.right)
+    if isinstance(term, Trace):
+        return _evaluate_unchecked(term.matrix).trace()
+    if isinstance(term, Conjugate):
+        return _conjugate(_evaluate_unchecked(term.value))
+    raise TypeError(f"unknown term node: {type(term).__name__}")
+
+def evaluate(term: Term):
+    """Type-check before evaluation; ill-typed terms are never executed."""
+    infer(term)
+    return _evaluate_unchecked(term)
