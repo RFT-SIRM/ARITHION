@@ -116,6 +116,16 @@ def _rational(value: Any) -> Fraction:
     return result
 
 
+def _bounded_fraction(value: Fraction) -> Fraction:
+    # Bound every intermediate result, not only the serialized leaves. This
+    # mirrors the primary kernel's resource contract without sharing its code.
+    if len(str(abs(value.numerator))) > MAX_INTEGER_DIGITS:
+        raise IndependentVerificationError("computed numerator digit limit exceeded")
+    if len(str(value.denominator)) > MAX_INTEGER_DIGITS:
+        raise IndependentVerificationError("computed denominator digit limit exceeded")
+    return value
+
+
 def _expression(node: Any, budget: _Budget, depth: int = 0) -> tuple[tuple, Fraction]:
     budget.visit(depth, "expression")
     if not isinstance(node, dict) or not isinstance(node.get("tag"), str):
@@ -130,12 +140,12 @@ def _expression(node: Any, budget: _Budget, depth: int = 0) -> tuple[tuple, Frac
         left_ast, left_value = _expression(obj["left"], budget, depth + 1)
         right_ast, right_value = _expression(obj["right"], budget, depth + 1)
         if tag == "q-add":
-            return ("add", left_ast, right_ast), left_value + right_value
-        return ("mul", left_ast, right_ast), left_value * right_value
+            return ("add", left_ast, right_ast), _bounded_fraction(left_value + right_value)
+        return ("mul", left_ast, right_ast), _bounded_fraction(left_value * right_value)
     if tag == "q-neg":
         obj = _tagged(node, tag, {"value"})
         child_ast, child_value = _expression(obj["value"], budget, depth + 1)
-        return ("neg", child_ast), -child_value
+        return ("neg", child_ast), _bounded_fraction(-child_value)
     raise IndependentVerificationError(f"unknown expression tag: {tag}")
 
 

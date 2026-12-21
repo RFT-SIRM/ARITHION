@@ -18,7 +18,8 @@ The verifier independently enforces:
 - canonical reduced rational strings with positive denominators;
 - depth, total-node, integer-digit and document-byte limits;
 - syntactic transitivity and exact proof/statement correspondence;
-- exact normalization via Fraction.
+- exact normalization via Fraction;
+- intermediate numerator and denominator digit limits after every arithmetic operation.
 
 ## Evidence
 
