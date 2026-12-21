@@ -1,6 +1,6 @@
-# Canonical Serialization v1
+# Canonical Serialization v1 and Term Bindings v2
 
-**Status:** Version 1 data-interchange specification. This format is not a proof certificate and does not establish a trusted verification boundary.
+**Status:** Version 1 data-interchange specification plus the additive term-only version 2 extension in §7. The original v1 types, values, and closed-term wire representations remain immutable. This format is not a proof certificate and does not establish a trusted verification boundary.
 
 ## 1. Envelope and canonical bytes
 
@@ -87,7 +87,35 @@ The public API is:
 
 Malformed or unsupported input raises SerializationError. The decoder does not import modules, resolve arbitrary names, execute payloads, use pickle, or silently coerce scalar domains. Type-check failures prevent term decoding.
 
-## 7. Compatibility policy
+## 7. Additive term-binding extension (term documents only)
+
+The v1 grammar above remains immutable. Type and value documents continue to use version 1. Binding-free terms continue to be written as v1 documents.
+
+A term document containing `Var` or `Let` uses the same `arithion-core` envelope with integer `version: 2` and `kind: "term"`. Version 2 adds exactly these tags:
+
+| Tag | Fields | Meaning |
+|---|---|---|
+| var | name | Lexical variable lookup |
+| let | name, value, body | Non-recursive local binding |
+
+Identifiers are case-sensitive ASCII strings matching `[A-Za-z_][A-Za-z0-9_]{0,127}`. The v1 decoder rejects both tags; v2 accepts existing v1 term constructors and these two tags. Type and value decoders remain v1-only.
+
+A let binding is non-recursive. Its value is checked and evaluated in the outer environment; its name is available only in the body, where it may shadow an outer binding. A variable must resolve in the current type/runtime environment.
+
+`dumps_term` emits v2 only when the tree contains `Var` or `Let`; otherwise it preserves v1 bytes. It serializes closed terms only. Free variables are rejected instead of being serialized without their context. A v2 envelope without a binding node is noncanonical and is rejected. The proof-object v1 format is unchanged.
+
+## 8. Function type and term extensions
+
+The v1 type and term tag sets above remain immutable. Function support uses two additive versions:
+
+- Type v2 adds exactly `function(domain, codomain)`. Function types are structural and may be nested in domain/codomain. Type v1 rejects this tag; type v2 documents must contain a function-type tag.
+- Term v3 adds exactly `lambda(parameter, parameter_type, body)` and `apply-function(function, argument)`. It accepts existing v1/v2 term tags plus the function tags. Term v1/v2 reject function tags; term v3 documents must contain a function node.
+
+Canonical term versions: v1 for terms without binding/function nodes; v2 for terms with `Var`/`Let` and no function nodes; v3 when `Lambda`/`ApplyFunction` occurs. Readers check the version against the decoded tags. Lambda parameter types use the function-aware type grammar in term v3.
+
+Runtime closure values and captured environments are not serializable. `dumps_value` rejects function-typed runtime values. Closed lambda terms can be serialized; free identifiers are rejected by type checking. Proof-object v1 remains independent and unchanged.
+
+## 9. Compatibility policy
 
 Version 1 is immutable once released. Incompatible changes require a new format version; they must not reinterpret existing tags. New optional data cannot be added silently to v1 because unknown fields are rejected. Implementations must document the exact supported tag set.
 

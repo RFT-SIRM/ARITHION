@@ -33,3 +33,22 @@ jobs:
           python examples/tensor_coherence.py
           python examples/tensor_unit.py
           python examples/proof_object.py
+
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+      - name: Build formalization
+        run: lake build Arithion
+
+      - name: Audit formal theorem axioms
+        run: lake env lean formalization/Arithion/AxiomAudit.lean

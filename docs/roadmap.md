@@ -44,9 +44,14 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M2 — source language and elaboration
 
-- Select stable surface syntax only after core types and IR settle.
-- Add modules, declarations, functions, local bindings, and structured diagnostics.
-- Elaborate source programs into typed core terms.
+- [x] Specify case-sensitive identifiers, lexical scope, non-recursive `let`, shadowing, and unresolved-name errors.
+- [x] Add `Var`/`Let` with explicit typing/runtime environments; preserve term v1 and add strict term-only v2.
+- [x] Add structural first-class function types, lambda abstractions, and call-by-value application.
+- [x] Implement immutable lexical closures that capture exactly free variables excluding the parameter.
+- [x] Reject function extensional equality; exclude recursive bindings and general recursion.
+- [x] Add type-only v2 and term-only v3 serialization; preserve v1/v2 and reject runtime closure serialization.
+- [ ] Specify named declarations, modules, imports, and source spans.
+- [ ] Define a minimal source grammar and elaborate it into typed IR with mandatory re-checking.
 
 ## M3 — proof objects and checker
 
@@ -56,12 +61,17 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add a separate canonical proof-object v1 format bound to the exact Q-equality kernel identifier.
 - [x] Add an independent Fraction-based audit verifier and cross-implementation conformance tests.
 - [x] Bound intermediate arithmetic and make decimal wire conversion independent of the process-wide integer-string limit.
-- [ ] Complete an independent review of the checker's full arithmetic and parser boundary.
-- [ ] Formalize the Q-equality semantics and proof constructors in Lean 4; prove soundness of the specified rules.
-- [ ] Record source revision and checker implementation provenance in a signed or externally anchored attestation.
+- [x] Formalize the closed Q-equality semantics and seven proof constructors in Lean 4; prove soundness of the formal derivation relation.
+- [x] Specify and test the finite correspondence cases for Python rational-pair arithmetic and the four expression constructors against an independent Fraction oracle; this is regression evidence, not formal refinement.
+- [x] Prove in Lean that the canonical-pair addition, cross-cancelled multiplication, negation, and recursive expression mapping preserve rational denotation.
+- [x] Complete an independent review of the checker's arithmetic and proof-object parser boundary, including shared node-budget rejection in both verifiers.
+- [x] Record the source revision and checker provenance in a public, content-addressed GitHub record linked to successful CI; the record is explicitly unsigned.
 - [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
 
 **Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). Until a formal proof is accepted by a designated formal kernel, the Python checker remains in the trusted computing base. The proof-object digest detects corruption but is not a signature. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
+
+
+The provenance JSON records the exact code revision, relevant Git blob identifiers, CI run, toolchains, build commands, outcomes, and axiom dependencies. It is a public external anchor, not a cryptographic signature.
 
 ## M4 — exact and approximate execution
 

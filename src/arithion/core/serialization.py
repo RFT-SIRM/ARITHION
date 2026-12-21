@@ -14,11 +14,11 @@ from arithion.core.checker import infer
 from arithion.core.terms import (
     Add, Adjoint, ApplyLinearMap, ApplyTensorMap, ApplyTensorSpaceMap,
     ComposeLinearMaps, ComposeTensorMaps, ComposeTensorSpaceMaps,
-    Conjugate, Const, Equal, Mul, ScaleTensorVector, ScaleVector,
+    Conjugate, Const, Equal, Let, Lambda, ApplyFunction, Mul, ScaleTensorVector, ScaleVector, Var,
     TensorProductMaps, TensorProductVectors, Trace, VectorIndex,
 )
 from arithion.core.types import (
-    RAT, GAUSSIAN_RAT, BoolType, FiniteIndexType, GaussianRatType,
+    RAT, GAUSSIAN_RAT, BoolType, FiniteIndexType, FunctionType, GaussianRatType,
     LinearMapType, MatrixType, RatType, TensorLinearMapType,
     TensorSpaceMapType, TensorUnitType, TensorVectorType, Type, VectorType,
 )
@@ -33,6 +33,9 @@ from arithion.domains.vector import FiniteIndex, Vector
 
 FORMAT = "arithion-core"
 VERSION = 1
+TERM_BINDING_VERSION = 2
+TYPE_FUNCTION_VERSION = 2
+TERM_FUNCTION_VERSION = 3
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 MAX_INTEGER_DIGITS = 4096
 _MAX_INTEGER_ABS = 10 ** MAX_INTEGER_DIGITS
@@ -135,7 +138,9 @@ def _reject_constant(value: str) -> None:
     raise SerializationError(f"non-standard JSON constant {value!r} is not permitted")
 
 
-def _parse_document(data: bytes | str, expected_kind: str) -> Any:
+def _parse_document(data: bytes | str, expected_kind: str, *,
+                    allowed_versions: tuple[int, ...] = (VERSION,),
+                    with_version: bool = False) -> Any:
     if isinstance(data, str):
         try:
             raw = data.encode("utf-8")
@@ -163,18 +168,20 @@ def _parse_document(data: bytes | str, expected_kind: str) -> Any:
     )
     if envelope["format"] != FORMAT:
         raise SerializationError(f"unsupported format identifier {envelope['format']!r}")
-    if type(envelope["version"]) is not int or envelope["version"] != VERSION:
-        raise SerializationError(f"unsupported serialization version {envelope['version']!r}")
+    version = envelope["version"]
+    if type(version) is not int or version not in allowed_versions:
+        raise SerializationError(f"unsupported serialization version {version!r}")
     if envelope["kind"] != expected_kind:
         raise SerializationError(f"expected document kind {expected_kind!r}")
     if _canonical_bytes(document) != raw:
         raise SerializationError("document is valid JSON but not in canonical byte form")
-    return envelope["payload"]
+    payload = envelope["payload"]
+    return (payload, version) if with_version else payload
 
 
-def _document(kind: str, payload: Any) -> bytes:
+def _document(kind: str, payload: Any, *, version: int = VERSION) -> bytes:
     return _canonical_bytes({
-        "format": FORMAT, "version": VERSION, "kind": kind, "payload": payload,
+        "format": FORMAT, "version": version, "kind": kind, "payload": payload,
     })
 
 
@@ -229,6 +236,9 @@ def _encode_type(type_: Type) -> dict[str, Any]:
         return {"tag": "rat"}
     if cls is GaussianRatType:
         return {"tag": "gaussian-rat"}
+    if cls is FunctionType:
+        return {"tag": "function", "domain": _encode_type(type_.domain),
+                "codomain": _encode_type(type_.codomain)}
     if cls is FiniteIndexType:
         return {"tag": "finite-index", "size": _int_text(type_.size, "index size")}
     if cls is VectorType:
@@ -251,7 +261,7 @@ def _encode_type(type_: Type) -> dict[str, Any]:
     raise SerializationError(f"unsupported type object {cls.__name__}")
 
 
-def _decode_type(value: Any) -> Type:
+def _decode_type(value: Any, allow_functions: bool = False) -> Type:
     if not isinstance(value, dict) or not isinstance(value.get("tag"), str):
         raise SerializationError("type descriptor must be a tagged object")
     tag = value["tag"]
@@ -262,34 +272,42 @@ def _decode_type(value: Any) -> Type:
         if tag == "rat":
             return RAT
         return GAUSSIAN_RAT
+    if tag == "function":
+        if not allow_functions:
+            raise SerializationError("function type requires type serialization version 2")
+        obj = _expect_tag(value, tag, {"domain", "codomain"})
+        return FunctionType(
+            _decode_type(obj["domain"], allow_functions),
+            _decode_type(obj["codomain"], allow_functions),
+        )
     if tag == "finite-index":
         obj = _expect_tag(value, tag, {"size"})
         return FiniteIndexType(_read_int(obj["size"], "finite index size", minimum=1))
     if tag == "vector":
         obj = _expect_tag(value, tag, {"size", "element"})
-        return VectorType(_read_int(obj["size"], "vector size", minimum=1), _decode_type(obj["element"]))
+        return VectorType(_read_int(obj["size"], "vector size", minimum=1), _decode_type(obj["element"], allow_functions))
     if tag == "matrix":
         obj = _expect_tag(value, tag, {"rows", "cols", "element"})
         return MatrixType(
             _read_int(obj["rows"], "matrix rows", minimum=1),
             _read_int(obj["cols"], "matrix columns", minimum=1),
-            _decode_type(obj["element"]),
+            _decode_type(obj["element"], allow_functions),
         )
     if tag == "linear-map":
         obj = _expect_tag(value, tag, {"domain", "codomain"})
-        return LinearMapType(_decode_type(obj["domain"]), _decode_type(obj["codomain"]))
+        return LinearMapType(_decode_type(obj["domain"], allow_functions), _decode_type(obj["codomain"], allow_functions))
     if tag == "tensor-unit":
         obj = _expect_tag(value, tag, {"element"})
-        return TensorUnitType(_decode_type(obj["element"]))
+        return TensorUnitType(_decode_type(obj["element"], allow_functions))
     if tag == "tensor-vector":
         obj = _expect_tag(value, tag, {"left", "right"})
-        return TensorVectorType(_decode_type(obj["left"]), _decode_type(obj["right"]))
+        return TensorVectorType(_decode_type(obj["left"], allow_functions), _decode_type(obj["right"], allow_functions))
     if tag == "tensor-space-map":
         obj = _expect_tag(value, tag, {"domain", "codomain"})
-        return TensorSpaceMapType(_decode_type(obj["domain"]), _decode_type(obj["codomain"]))
+        return TensorSpaceMapType(_decode_type(obj["domain"], allow_functions), _decode_type(obj["codomain"], allow_functions))
     if tag == "tensor-linear-map":
         obj = _expect_tag(value, tag, {"left", "right"})
-        return TensorLinearMapType(_decode_type(obj["left"]), _decode_type(obj["right"]))
+        return TensorLinearMapType(_decode_type(obj["left"], allow_functions), _decode_type(obj["right"], allow_functions))
     raise SerializationError(f"unknown type tag {tag!r}")
 
 
@@ -392,6 +410,8 @@ def _decode_map_factor(value: Any, type_: Any) -> Any:
 
 
 def _encode_value(value: Any, type_: Type) -> dict[str, Any]:
+    if isinstance(type_, FunctionType):
+        raise SerializationError("runtime function closures are not serializable")
     if isinstance(type_, (RatType, GaussianRatType)):
         return _encode_scalar(value, type_)
     if isinstance(type_, BoolType):
@@ -520,6 +540,23 @@ _TERM_CLASSES = {tag: (cls, fields) for cls, (tag, fields) in _TERM_LAYOUT.items
 
 
 def _encode_term(term: Any) -> dict[str, Any]:
+    if type(term) is Lambda:
+        return {
+            "tag": "lambda", "parameter": term.parameter,
+            "parameter_type": _encode_type(term.parameter_type),
+            "body": _encode_term(term.body),
+        }
+    if type(term) is ApplyFunction:
+        return {
+            "tag": "apply-function",
+            "function": _encode_term(term.function),
+            "argument": _encode_term(term.argument),
+        }
+    if type(term) is Var:
+        return {"tag": "var", "name": term.name}
+    if type(term) is Let:
+        return {"tag": "let", "name": term.name, "value": _encode_term(term.value),
+                "body": _encode_term(term.body)}
     if type(term) is Const:
         return {"tag": "const", "type": _encode_type(term.type), "value": _encode_value(term.value, term.type)}
     layout = _TERM_LAYOUT.get(type(term))
@@ -529,10 +566,34 @@ def _encode_term(term: Any) -> dict[str, Any]:
     return {"tag": tag, **{field: _encode_term(getattr(term, field)) for field in fields}}
 
 
-def _decode_term(value: Any) -> Any:
+def _decode_term(value: Any, allow_bindings: bool = False, allow_functions: bool = False) -> Any:
     if not isinstance(value, dict) or not isinstance(value.get("tag"), str):
         raise SerializationError("term node must be a tagged object")
     tag = value["tag"]
+    if tag in ("lambda", "apply-function"):
+        if not allow_functions:
+            raise SerializationError(f"term tag {tag!r} requires term serialization version 3")
+        if tag == "lambda":
+            obj = _expect_tag(value, tag, {"parameter", "parameter_type", "body"})
+            return Lambda(
+                obj["parameter"],
+                _decode_type(obj["parameter_type"], allow_functions),
+                _decode_term(obj["body"], allow_bindings, allow_functions),
+            )
+        obj = _expect_tag(value, tag, {"function", "argument"})
+        return ApplyFunction(
+            _decode_term(obj["function"], allow_bindings, allow_functions),
+            _decode_term(obj["argument"], allow_bindings, allow_functions),
+        )
+    if tag in ("var", "let"):
+        if not allow_bindings:
+            raise SerializationError(f"term tag {tag!r} requires term serialization version 2")
+        if tag == "var":
+            obj = _expect_tag(value, tag, {"name"})
+            return Var(obj["name"])
+        obj = _expect_tag(value, tag, {"name", "value", "body"})
+        return Let(obj["name"], _decode_term(obj["value"], allow_bindings, allow_functions),
+                   _decode_term(obj["body"], allow_bindings, allow_functions))
     if tag == "const":
         obj = _expect_tag(value, tag, {"type", "value"})
         type_ = _decode_type(obj["type"])
@@ -541,7 +602,38 @@ def _decode_term(value: Any) -> Any:
         raise SerializationError(f"unknown term tag {tag!r}")
     cls, fields = _TERM_CLASSES[tag]
     obj = _expect_tag(value, tag, set(fields))
-    return cls(**{field: _decode_term(obj[field]) for field in fields})
+    return cls(**{field: _decode_term(obj[field], allow_bindings, allow_functions) for field in fields})
+
+
+def _term_features(term: Any) -> tuple[bool, bool]:
+    """Return whether a term contains binding nodes and/or function nodes."""
+    if type(term) is Const:
+        return False, False
+    if type(term) is Var:
+        return True, False
+    if type(term) is Let:
+        left, right = _term_features(term.value), _term_features(term.body)
+        return True, left[1] or right[1]
+    if type(term) is Lambda:
+        features = _term_features(term.body)
+        return features[0], True
+    if type(term) is ApplyFunction:
+        left, right = _term_features(term.function), _term_features(term.argument)
+        return left[0] or right[0], True
+    layout = _TERM_LAYOUT.get(type(term))
+    if layout is None:
+        raise SerializationError(f"unsupported term node {type(term).__name__}")
+    _, fields = layout
+    features = [_term_features(getattr(term, field)) for field in fields]
+    return any(x[0] for x in features), any(x[1] for x in features)
+
+
+def _contains_binding_term(term: Any) -> bool:
+    return _term_features(term)[0]
+
+
+def _contains_function_type(type_: Type) -> bool:
+    return isinstance(type_, FunctionType)
 
 
 def _safe_decode(operation, *args):
@@ -554,13 +646,20 @@ def _safe_decode(operation, *args):
 
 
 def dumps_type(type_: Type) -> bytes:
-    """Serialize one core type into canonical version-1 bytes."""
-    return _document("type", _encode_type(type_))
+    """Serialize one core type using v1 or the function-type-only v2 extension."""
+    version = TYPE_FUNCTION_VERSION if _contains_function_type(type_) else VERSION
+    return _document("type", _encode_type(type_), version=version)
 
 
 def loads_type(data: bytes | str) -> Type:
-    """Decode a canonical version-1 core type."""
-    return _safe_decode(_decode_type, _parse_document(data, "type"))
+    """Decode canonical type documents v1/v2 and enforce tag/version agreement."""
+    payload, version = _parse_document(
+        data, "type", allowed_versions=(VERSION, TYPE_FUNCTION_VERSION), with_version=True
+    )
+    type_ = _safe_decode(_decode_type, payload, version == TYPE_FUNCTION_VERSION)
+    if (version == TYPE_FUNCTION_VERSION) != _contains_function_type(type_):
+        raise SerializationError("type serialization version does not match its tags")
+    return type_
 
 
 def dumps_value(value: Any, type_: Type) -> bytes:
@@ -579,13 +678,28 @@ def loads_value(data: bytes | str) -> tuple[Any, Type]:
 
 
 def dumps_term(term: Any) -> bytes:
-    """Serialize a well-typed core term; unsupported or ill-typed nodes are rejected."""
+    """Serialize a well-typed closed term with its canonical format version."""
     _safe_decode(infer, term)
-    return _document("term", _encode_term(term))
+    has_bindings, has_functions = _term_features(term)
+    version = TERM_FUNCTION_VERSION if has_functions else TERM_BINDING_VERSION if has_bindings else VERSION
+    return _document("term", _encode_term(term), version=version)
 
 
 def loads_term(data: bytes | str) -> Any:
-    """Decode a core term and re-run the type checker before returning it."""
-    term = _safe_decode(_decode_term, _parse_document(data, "term"))
+    """Decode v1/v2/v3 terms and enforce tag/version agreement."""
+    payload, version = _parse_document(
+        data, "term",
+        allowed_versions=(VERSION, TERM_BINDING_VERSION, TERM_FUNCTION_VERSION),
+        with_version=True,
+    )
+    term = _safe_decode(
+        _decode_term, payload,
+        version >= TERM_BINDING_VERSION,
+        version >= TERM_FUNCTION_VERSION,
+    )
+    has_bindings, has_functions = _term_features(term)
+    expected_version = TERM_FUNCTION_VERSION if has_functions else TERM_BINDING_VERSION if has_bindings else VERSION
+    if expected_version != version:
+        raise SerializationError("term serialization version does not match its node tags")
     _safe_decode(infer, term)
     return term

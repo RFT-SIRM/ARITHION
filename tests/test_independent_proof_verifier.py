@@ -290,6 +290,42 @@ class IndependentVerifierTests(unittest.TestCase):
         with self.assertRaises(ProofObjectError):
             loads_proof(raw)
 
+    def test_both_verifiers_enforce_total_node_budget_below_depth_limit(self):
+        atom = {
+            "tag": "q-const",
+            "value": {"tag": "q", "numerator": "1", "denominator": "1"},
+        }
+
+        def balanced_expression(depth):
+            if depth == 0:
+                return atom
+            return {
+                "tag": "q-add",
+                "left": balanced_expression(depth - 1),
+                "right": balanced_expression(depth - 1),
+            }
+
+        # Three depth-12 expression trees exceed the shared 20,000-node
+        # budget while remaining far below the independent depth limit.
+        expression = balanced_expression(12)
+        body = {
+            "format": "arithion-proof-object",
+            "version": 1,
+            "kernel": "arithion-q-equality/0.1",
+            "statement": {
+                "tag": "q-equality",
+                "left": expression,
+                "right": expression,
+            },
+            "proof": {"tag": "refl", "expression": expression},
+        }
+        raw = canonical(body)
+        self.assertLess(len(raw), 2 * 1024 * 1024)
+        with self.assertRaisesRegex(IndependentVerificationError, "node budget"):
+            verify_proof_bytes(raw)
+        with self.assertRaisesRegex(ProofObjectError, "node budget"):
+            loads_proof(raw)
+
     def test_rejects_noncanonical_rational_and_input_type(self):
         raw = dumps_proof(Refl(q(1)))
         body = json.loads(raw)

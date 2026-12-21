@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from arithion.core.checker import infer
+from collections.abc import Mapping
+
+from arithion.core.checker import TypeCheckError, infer
+from arithion.core.environment import Binding, Closure
+from arithion.core.names import validate_identifier
 from arithion.core.terms import (
     Add,
     Adjoint,
@@ -15,6 +19,10 @@ from arithion.core.terms import (
     Conjugate,
     Const,
     Equal,
+    Let,
+    Lambda,
+    ApplyFunction,
+    free_variables,
     Mul,
     ScaleTensorVector,
     ScaleVector,
@@ -23,8 +31,13 @@ from arithion.core.terms import (
     TensorProductVectors,
     Trace,
     VectorIndex,
+    Var,
 )
 from arithion.domains.tensor import TensorLinearMap, TensorSpaceMap, TensorVector
+
+
+class EvaluationError(TypeError):
+    """Raised when a typed term violates a runtime evaluation contract."""
 
 
 def _conjugate(value):
@@ -33,73 +46,123 @@ def _conjugate(value):
     raise TypeError(f"value {type(value).__name__} has no conjugation operation")
 
 
-def _evaluate_unchecked(term: Term):
+def _evaluate_unchecked(term: Term, environment: Mapping[str, Binding]):
+    if isinstance(term, Var):
+        return environment[term.name].value
+    if isinstance(term, Let):
+        outer_types = {name: binding.type for name, binding in environment.items()}
+        value_type = infer(term.value, outer_types)
+        value = _evaluate_unchecked(term.value, environment)
+        inner_environment = dict(environment)
+        inner_environment[term.name] = Binding(value_type, value)
+        return _evaluate_unchecked(term.body, inner_environment)
+    if isinstance(term, Lambda):
+        outer_types = {name: binding.type for name, binding in environment.items()}
+        function_type = infer(term, outer_types)
+        captured_names = free_variables(term.body) - {term.parameter}
+        missing = captured_names - environment.keys()
+        if missing:
+            raise EvaluationError(f"missing closure captures: {sorted(missing)}")
+        captured = tuple((name, environment[name]) for name in sorted(captured_names))
+        return Closure(term.parameter, term.parameter_type, term.body, function_type, captured)
+    if isinstance(term, ApplyFunction):
+        function_value = _evaluate_unchecked(term.function, environment)
+        if not isinstance(function_value, Closure):
+            raise EvaluationError("function application expected a closure value")
+        argument_value = _evaluate_unchecked(term.argument, environment)
+        try:
+            infer(Const(argument_value, function_value.parameter_type))
+        except TypeCheckError as exc:
+            raise EvaluationError(
+                "runtime function argument does not inhabit its parameter type"
+            ) from exc
+        call_environment = dict(function_value.captured)
+        call_environment[function_value.parameter] = Binding(
+            function_value.parameter_type, argument_value
+        )
+        return _evaluate_unchecked(function_value.body, call_environment)
     if isinstance(term, Const):
         return term.value
     if isinstance(term, Add):
-        return _evaluate_unchecked(term.left) + _evaluate_unchecked(term.right)
+        return _evaluate_unchecked(term.left, environment) + _evaluate_unchecked(term.right, environment)
     if isinstance(term, Mul):
-        left = _evaluate_unchecked(term.left)
-        right = _evaluate_unchecked(term.right)
+        left = _evaluate_unchecked(term.left, environment)
+        right = _evaluate_unchecked(term.right, environment)
         if hasattr(left, "__matmul__") and hasattr(right, "shape"):
             return left @ right
         return left * right
     if isinstance(term, Equal):
-        return _evaluate_unchecked(term.left) == _evaluate_unchecked(term.right)
+        return _evaluate_unchecked(term.left, environment) == _evaluate_unchecked(term.right, environment)
     if isinstance(term, Trace):
-        return _evaluate_unchecked(term.matrix).trace()
+        return _evaluate_unchecked(term.matrix, environment).trace()
     if isinstance(term, Conjugate):
-        return _conjugate(_evaluate_unchecked(term.value))
+        return _conjugate(_evaluate_unchecked(term.value, environment))
     if isinstance(term, Adjoint):
-        return _evaluate_unchecked(term.matrix).conjugate_transpose()
+        return _evaluate_unchecked(term.matrix, environment).conjugate_transpose()
     if isinstance(term, VectorIndex):
-        vector_value = _evaluate_unchecked(term.vector)
-        index_value = _evaluate_unchecked(term.index)
+        vector_value = _evaluate_unchecked(term.vector, environment)
+        index_value = _evaluate_unchecked(term.index, environment)
         return vector_value[index_value]
     if isinstance(term, ApplyLinearMap):
-        map_value = _evaluate_unchecked(term.linear_map)
-        vector_value = _evaluate_unchecked(term.vector)
+        map_value = _evaluate_unchecked(term.linear_map, environment)
+        vector_value = _evaluate_unchecked(term.vector, environment)
         return map_value.apply(vector_value)
     if isinstance(term, ComposeLinearMaps):
-        outer = _evaluate_unchecked(term.outer)
-        inner = _evaluate_unchecked(term.inner)
+        outer = _evaluate_unchecked(term.outer, environment)
+        inner = _evaluate_unchecked(term.inner, environment)
         return outer.compose(inner)
     if isinstance(term, ScaleVector):
-        vector_value = _evaluate_unchecked(term.vector)
-        scalar_value = _evaluate_unchecked(term.scalar)
+        vector_value = _evaluate_unchecked(term.vector, environment)
+        scalar_value = _evaluate_unchecked(term.scalar, environment)
         return vector_value.scale(scalar_value)
     if isinstance(term, TensorProductVectors):
-        left = _evaluate_unchecked(term.left)
-        right = _evaluate_unchecked(term.right)
+        left = _evaluate_unchecked(term.left, environment)
+        right = _evaluate_unchecked(term.right, environment)
         return TensorVector.from_factors(left, right)
     if isinstance(term, TensorProductMaps):
-        left = _evaluate_unchecked(term.left)
-        right = _evaluate_unchecked(term.right)
+        left = _evaluate_unchecked(term.left, environment)
+        right = _evaluate_unchecked(term.right, environment)
         return TensorLinearMap(left, right)
     if isinstance(term, ApplyTensorMap):
-        tensor_map = _evaluate_unchecked(term.tensor_map)
-        vector_value = _evaluate_unchecked(term.vector)
+        tensor_map = _evaluate_unchecked(term.tensor_map, environment)
+        vector_value = _evaluate_unchecked(term.vector, environment)
         return tensor_map.apply(vector_value)
     if isinstance(term, ComposeTensorMaps):
-        outer = _evaluate_unchecked(term.outer)
-        inner = _evaluate_unchecked(term.inner)
+        outer = _evaluate_unchecked(term.outer, environment)
+        inner = _evaluate_unchecked(term.inner, environment)
         return outer.compose(inner)
     if isinstance(term, ApplyTensorSpaceMap):
-        structural_map = _evaluate_unchecked(term.structural_map)
-        vector_value = _evaluate_unchecked(term.vector)
+        structural_map = _evaluate_unchecked(term.structural_map, environment)
+        vector_value = _evaluate_unchecked(term.vector, environment)
         return structural_map.apply(vector_value)
     if isinstance(term, ComposeTensorSpaceMaps):
-        outer = _evaluate_unchecked(term.outer)
-        inner = _evaluate_unchecked(term.inner)
+        outer = _evaluate_unchecked(term.outer, environment)
+        inner = _evaluate_unchecked(term.inner, environment)
         return outer.compose(inner)
     if isinstance(term, ScaleTensorVector):
-        vector_value = _evaluate_unchecked(term.vector)
-        scalar_value = _evaluate_unchecked(term.scalar)
+        vector_value = _evaluate_unchecked(term.vector, environment)
+        scalar_value = _evaluate_unchecked(term.scalar, environment)
         return vector_value.scale(scalar_value)
     raise TypeError(f"unknown term node: {type(term).__name__}")
 
 
-def evaluate(term: Term):
-    """Type-check before evaluation; ill-typed terms are never executed."""
-    infer(term)
-    return _evaluate_unchecked(term)
+def evaluate(term: Term, environment: Mapping[str, Binding] | None = None):
+    """Type-check under a typed runtime environment before evaluation."""
+    if environment is None:
+        bindings: dict[str, Binding] = {}
+    elif not isinstance(environment, Mapping):
+        raise TypeError("runtime environment must be a mapping from names to Binding values")
+    else:
+        bindings = {}
+        for name, binding in environment.items():
+            try:
+                validate_identifier(name)
+            except ValueError as exc:
+                raise TypeCheckError(f"invalid runtime binding identifier: {name!r}") from exc
+            if not isinstance(binding, Binding):
+                raise TypeError(f"runtime binding {name!r} must be a Binding")
+            infer(Const(binding.value, binding.type))
+            bindings[name] = binding
+    context = {name: binding.type for name, binding in bindings.items()}
+    infer(term, context)
+    return _evaluate_unchecked(term, bindings)

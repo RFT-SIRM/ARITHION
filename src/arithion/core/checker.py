@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from fractions import Fraction
 from typing import Any
 
@@ -17,6 +18,10 @@ from arithion.core.terms import (
     Conjugate,
     Const,
     Equal,
+    Let,
+    Lambda,
+    ApplyFunction,
+    free_variables,
     Mul,
     ScaleTensorVector,
     ScaleVector,
@@ -25,10 +30,12 @@ from arithion.core.terms import (
     TensorProductVectors,
     Trace,
     VectorIndex,
+    Var,
 )
 from arithion.core.types import (
     BOOL,
     GAUSSIAN_RAT,
+    FunctionType,
     BoolType,
     FiniteIndexType,
     GaussianRatType,
@@ -44,6 +51,8 @@ from arithion.core.types import (
     VectorType,
     is_numeric_type,
 )
+from arithion.core.names import validate_identifier
+from arithion.core.environment import Closure
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
@@ -90,6 +99,21 @@ def _compose_map_types(
 
 
 def _matches(value: Any, type_: Type) -> bool:
+    if isinstance(type_, FunctionType):
+        if not isinstance(value, Closure) or value.function_type != type_:
+            return False
+        captured = dict(value.captured)
+        expected_names = free_variables(value.body) - {value.parameter}
+        if set(captured) != expected_names:
+            return False
+        if any(not _matches(binding.value, binding.type) for binding in captured.values()):
+            return False
+        context = {name: binding.type for name, binding in value.captured}
+        context[value.parameter] = value.parameter_type
+        try:
+            return _infer(value.body, context) == value.function_type.codomain
+        except TypeCheckError:
+            return False
     if isinstance(type_, TensorUnitType):
         if not isinstance(value, TensorUnitValue):
             return False
@@ -154,7 +178,54 @@ def _matches(value: Any, type_: Type) -> bool:
     return False
 
 
-def infer(term: Term) -> Type:
+def infer(term: Term, context: Mapping[str, Type] | None = None) -> Type:
+    """Infer a term's type in an explicit lexical typing context."""
+    if context is None:
+        bindings: dict[str, Type] = {}
+    elif not isinstance(context, Mapping):
+        raise TypeError("typing context must be a mapping from names to types")
+    else:
+        bindings = {}
+        for name, type_ in context.items():
+            try:
+                validate_identifier(name)
+            except ValueError as exc:
+                raise TypeCheckError(f"invalid typing-context identifier: {name!r}") from exc
+            if not isinstance(type_, Type):
+                raise TypeCheckError(f"type context entry {name!r} is not an Arithion Type")
+            bindings[name] = type_
+    return _infer(term, bindings)
+
+
+def _infer(term: Term, context: Mapping[str, Type]) -> Type:
+    if isinstance(term, Var):
+        try:
+            return context[term.name]
+        except KeyError:
+            raise TypeCheckError(f"unbound variable {term.name!r}") from None
+    if isinstance(term, Let):
+        value_type = _infer(term.value, context)
+        inner_context = dict(context)
+        inner_context[term.name] = value_type
+        return _infer(term.body, inner_context)
+
+    if isinstance(term, Lambda):
+        inner_context = dict(context)
+        inner_context[term.parameter] = term.parameter_type
+        body_type = _infer(term.body, inner_context)
+        return FunctionType(term.parameter_type, body_type)
+
+    if isinstance(term, ApplyFunction):
+        function_type = _infer(term.function, context)
+        if not isinstance(function_type, FunctionType):
+            raise TypeCheckError("function application requires a function-typed expression")
+        argument_type = _infer(term.argument, context)
+        if argument_type != function_type.domain:
+            raise TypeCheckError(
+                f"function argument type {argument_type!r} does not match domain {function_type.domain!r}"
+            )
+        return function_type.codomain
+
     if isinstance(term, Const):
         if not _matches(term.value, term.type):
             raise TypeCheckError(
@@ -163,8 +234,8 @@ def infer(term: Term) -> Type:
         return term.type
 
     if isinstance(term, (Add, Mul)):
-        left_type = infer(term.left)
-        right_type = infer(term.right)
+        left_type = _infer(term.left, context)
+        right_type = _infer(term.right, context)
 
         if isinstance(term, Add):
             if left_type != right_type:
@@ -190,22 +261,24 @@ def infer(term: Term) -> Type:
         )
 
     if isinstance(term, Equal):
-        left_type = infer(term.left)
-        right_type = infer(term.right)
+        left_type = _infer(term.left, context)
+        right_type = _infer(term.right, context)
         if left_type != right_type:
             raise TypeCheckError(
                 f"equality operands have different types: {left_type!r} and {right_type!r}"
             )
+        if isinstance(left_type, FunctionType):
+            raise TypeCheckError("function extensional equality is not defined")
         return BOOL
 
     if isinstance(term, Trace):
-        matrix_type = infer(term.matrix)
+        matrix_type = _infer(term.matrix, context)
         if not isinstance(matrix_type, MatrixType) or matrix_type.rows != matrix_type.cols:
             raise TypeCheckError("trace requires a square matrix")
         return matrix_type.element
 
     if isinstance(term, Conjugate):
-        value_type = infer(term.value)
+        value_type = _infer(term.value, context)
         if isinstance(value_type, GaussianRatType):
             return GAUSSIAN_RAT
         if isinstance(value_type, MatrixType) and isinstance(value_type.element, GaussianRatType):
@@ -213,14 +286,14 @@ def infer(term: Term) -> Type:
         raise TypeCheckError(f"conjugation is not defined for type {value_type!r}")
 
     if isinstance(term, Adjoint):
-        matrix_type = infer(term.matrix)
+        matrix_type = _infer(term.matrix, context)
         if not isinstance(matrix_type, MatrixType):
             raise TypeCheckError("adjoint requires a matrix")
         return MatrixType(matrix_type.cols, matrix_type.rows, matrix_type.element)
 
     if isinstance(term, VectorIndex):
-        vector_type = infer(term.vector)
-        index_type = infer(term.index)
+        vector_type = _infer(term.vector, context)
+        index_type = _infer(term.index, context)
         if not isinstance(vector_type, VectorType):
             raise TypeCheckError("vector indexing requires a vector")
         if not isinstance(index_type, FiniteIndexType):
@@ -232,8 +305,8 @@ def infer(term: Term) -> Type:
         return vector_type.element
 
     if isinstance(term, ApplyLinearMap):
-        map_type = infer(term.linear_map)
-        vector_type = infer(term.vector)
+        map_type = _infer(term.linear_map, context)
+        vector_type = _infer(term.vector, context)
         if not isinstance(map_type, LinearMapType):
             raise TypeCheckError("application requires a linear map")
         if not isinstance(vector_type, VectorType):
@@ -245,8 +318,8 @@ def infer(term: Term) -> Type:
         return map_type.codomain
 
     if isinstance(term, ComposeLinearMaps):
-        outer_type = infer(term.outer)
-        inner_type = infer(term.inner)
+        outer_type = _infer(term.outer, context)
+        inner_type = _infer(term.inner, context)
         if not isinstance(outer_type, LinearMapType) or not isinstance(inner_type, LinearMapType):
             raise TypeCheckError("composition requires two linear maps")
         if inner_type.codomain != outer_type.domain:
@@ -257,8 +330,8 @@ def infer(term: Term) -> Type:
         return LinearMapType(inner_type.domain, outer_type.codomain)
 
     if isinstance(term, ScaleVector):
-        vector_type = infer(term.vector)
-        scalar_type = infer(term.scalar)
+        vector_type = _infer(term.vector, context)
+        scalar_type = _infer(term.scalar, context)
         if not isinstance(vector_type, VectorType):
             raise TypeCheckError("scalar multiplication requires a vector")
         if scalar_type != vector_type.element:
@@ -268,8 +341,8 @@ def infer(term: Term) -> Type:
         return vector_type
 
     if isinstance(term, TensorProductVectors):
-        left_type = infer(term.left)
-        right_type = infer(term.right)
+        left_type = _infer(term.left, context)
+        right_type = _infer(term.right, context)
         valid_vector_types = (VectorType, TensorVectorType, TensorUnitType)
         if not isinstance(left_type, valid_vector_types) or not isinstance(right_type, valid_vector_types):
             raise TypeCheckError("tensor product of vectors requires two vector operands")
@@ -278,8 +351,8 @@ def infer(term: Term) -> Type:
         return TensorVectorType(left_type, right_type)
 
     if isinstance(term, TensorProductMaps):
-        left_type = infer(term.left)
-        right_type = infer(term.right)
+        left_type = _infer(term.left, context)
+        right_type = _infer(term.right, context)
         valid_map_types = (LinearMapType, TensorLinearMapType)
         if not isinstance(left_type, valid_map_types) or not isinstance(right_type, valid_map_types):
             raise TypeCheckError("tensor product of maps requires two linear-map operands")
@@ -288,8 +361,8 @@ def infer(term: Term) -> Type:
         return TensorLinearMapType(left_type, right_type)
 
     if isinstance(term, ApplyTensorMap):
-        map_type = infer(term.tensor_map)
-        vector_type = infer(term.vector)
+        map_type = _infer(term.tensor_map, context)
+        vector_type = _infer(term.vector, context)
         if not isinstance(map_type, TensorLinearMapType):
             raise TypeCheckError("tensor-map application requires a tensor linear map")
         if not isinstance(vector_type, TensorVectorType):
@@ -301,8 +374,8 @@ def infer(term: Term) -> Type:
         return map_type.codomain
 
     if isinstance(term, ComposeTensorMaps):
-        outer_type = infer(term.outer)
-        inner_type = infer(term.inner)
+        outer_type = _infer(term.outer, context)
+        inner_type = _infer(term.inner, context)
         if not isinstance(outer_type, TensorLinearMapType) or not isinstance(
             inner_type, TensorLinearMapType
         ):
@@ -318,8 +391,8 @@ def infer(term: Term) -> Type:
         )
 
     if isinstance(term, ApplyTensorSpaceMap):
-        structural_type = infer(term.structural_map)
-        vector_type = infer(term.vector)
+        structural_type = _infer(term.structural_map, context)
+        vector_type = _infer(term.vector, context)
         if not isinstance(structural_type, TensorSpaceMapType):
             raise TypeCheckError("structural tensor-map application requires a structural map")
         if not isinstance(vector_type, TensorVectorType):
@@ -329,8 +402,8 @@ def infer(term: Term) -> Type:
         return structural_type.codomain
 
     if isinstance(term, ComposeTensorSpaceMaps):
-        outer_type = infer(term.outer)
-        inner_type = infer(term.inner)
+        outer_type = _infer(term.outer, context)
+        inner_type = _infer(term.inner, context)
         if not isinstance(outer_type, TensorSpaceMapType) or not isinstance(
             inner_type, TensorSpaceMapType
         ):
@@ -340,8 +413,8 @@ def infer(term: Term) -> Type:
         return TensorSpaceMapType(inner_type.domain, outer_type.codomain)
 
     if isinstance(term, ScaleTensorVector):
-        vector_type = infer(term.vector)
-        scalar_type = infer(term.scalar)
+        vector_type = _infer(term.vector, context)
+        scalar_type = _infer(term.scalar, context)
         if not isinstance(vector_type, TensorVectorType):
             raise TypeCheckError("tensor scalar multiplication requires a tensor vector")
         if scalar_type != vector_type.element:
