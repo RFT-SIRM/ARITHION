@@ -6,7 +6,8 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
-- Current default HEAD: `c508ff0c68ddb81a7f9f5df5f6e785093485c214`.
+- Verified squash-integration commit: `c508ff0c68ddb81a7f9f5df5f6e785093485c214`.
+- Handoff metadata was refreshed after the merge; its verification run is [50917623132](https://github.com/RFT-SIRM/ARITHION/actions/runs/50917623132).
 - Integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash on 2026-12-21.
 - Squash source revision: `6af5854232f01a7b6db16249dac3e03796a199ab`.
 - The squash commit tree is identical to the verified source-branch tree: `696336a5e2343dc0b824e6abb375705aeef00858`.
