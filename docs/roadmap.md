@@ -56,8 +56,10 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add a separate canonical proof-object v1 format bound to the exact Q-equality kernel identifier.
 - [x] Add an independent Fraction-based audit verifier and cross-implementation conformance tests.
 - [x] Bound intermediate arithmetic and make decimal wire conversion independent of the process-wide integer-string limit.
+- [x] Formalize the closed Q-equality semantics and seven proof constructors in Lean 4; prove soundness of the formal derivation relation.
+- [x] Specify and test the finite correspondence cases for Python rational-pair arithmetic and the four expression constructors against an independent Fraction oracle; this is regression evidence, not formal refinement.
+- [ ] Prove in Lean that the Python pair addition, cross-cancelled multiplication, negation, and recursive expression mapping preserve rational denotation.
 - [ ] Complete an independent review of the checker's full arithmetic and parser boundary.
-- [ ] Formalize the Q-equality semantics and proof constructors in Lean 4; prove soundness of the specified rules.
 - [ ] Record source revision and checker implementation provenance in a signed or externally anchored attestation.
 - [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
 

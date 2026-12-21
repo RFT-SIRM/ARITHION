@@ -46,6 +46,14 @@ Use this single active branch for dependent Lean work. Do not create another bra
 - `CanonicalRational` is now represented by a signed numerator, positive natural denominator, and coprimality proof. `toRat` constructs Lean's core `Rat` from exactly those fields, and `canonical_normalization_sound` connects the pair to the existing exact normalization predicate.
 - This is only a mathematical representation bridge. It does not prove refinement of Python arithmetic, parsing, or JSON proof objects.
 
+## Current correspondence milestone
+
+- The narrow refinement specification is `spec/python-kernel-refinement-v0.1.md`.
+- The focused tests are in `tests/test_proof_kernel_refinement.py`. They cover canonical pair normalization, addition, cross-cancelled multiplication, negation, four expression constructors, preserved syntax order, seeded arithmetic corpora, and 4096-digit cancellation cases.
+- The checked source module is byte-identical to Git blob `2b5b2c13f0d2b19e5b70e09cc7bb3d7db2b1dafb` at the previously verified baseline.
+- The isolated sandbox audit ran 33 focused tests and compile checks successfully; an additional 10,000-pair differential run checked add, multiply, and negate against `fractions.Fraction`.
+- This remains finite regression evidence. It is not a formal refinement proof of the Python implementation. Read the latest CI for the exact current branch head before continuing.
+
 ## Next step
 
-Inspect the new commit and its CI. If green, the next necessary task is a narrow refinement specification for the Python kernel's four expression constructors and integer-pair operations. First state and test the correspondence cases; do not claim implementation verification until a formal proof covers them.
+Formalize the pair-operation correspondence in Lean: prove semantic preservation for the gcd-reduced addition formula, cross-cancelled multiplication formula, negation, and recursive expression mapping. Use the current canonical pair bridge and core `Rat`; do not expand the expression language or introduce unrelated dependencies. Keep the Python source and parser inside the stated trusted boundary until an actual implementation-refinement proof exists.
