@@ -7,6 +7,7 @@ Read the live default branch, this file, the active branch, and the latest Actio
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
 - Active branch: `research/lean-q-equality-v0.1`.
+- Previous CI `50893770108` compiled both Lean modules but its axiom-audit step could not see `canonical_normalization_sound`; the audit file omitted the direct `CanonicalRational` module import. This commit fixes that import.
 - Base revision: `419581373eaae04a70ecbdddfcca0d05e7600d46`.
 - Lean soundness model commit: `4db7f67442ae1dd089f00ea7751036f5e6743d45`.
 - Reproducible Lake manifest commit: `07f5c7830a2fd0e4d4a111e44be539339ddceab7`.
