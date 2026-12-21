@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 from arithion.core.types import Type
+from arithion.domains.gaussian import GaussianRational
 from arithion.domains.matrix import Matrix
 
 @dataclass(frozen=True)
@@ -35,7 +36,12 @@ class Trace:
 class Conjugate:
     value: "Term"
 
-Term = Const | Add | Mul | Equal | Trace | Conjugate
+@dataclass(frozen=True)
+class Adjoint:
+    """Conjugate transpose of a matrix expression."""
+    matrix: "Term"
+
+Term = Const | Add | Mul | Equal | Trace | Conjugate | Adjoint
 
 def rational(value: int | Fraction) -> Const:
     from arithion.core.types import RAT
@@ -43,7 +49,7 @@ def rational(value: int | Fraction) -> Const:
         raise TypeError("rational constants require an int or Fraction; floats are not accepted")
     return Const(Fraction(value), RAT)
 
-def gaussian(value) -> Const:
+def gaussian(value: GaussianRational) -> Const:
     from arithion.core.types import GAUSSIAN_RAT
     return Const(value, GAUSSIAN_RAT)
 

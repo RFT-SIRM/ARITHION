@@ -3,7 +3,7 @@
 from __future__ import annotations
 from fractions import Fraction
 from typing import Any
-from arithion.core.terms import Add, Conjugate, Const, Equal, Mul, Term, Trace
+from arithion.core.terms import Add, Adjoint, Conjugate, Const, Equal, Mul, Term, Trace
 from arithion.core.types import BOOL, GAUSSIAN_RAT, RAT, BoolType, GaussianRatType, MatrixType, RatType, Type, is_numeric_type
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.matrix import Matrix
@@ -63,4 +63,9 @@ def infer(term: Term) -> Type:
         if isinstance(value_type, MatrixType) and isinstance(value_type.element, GaussianRatType):
             return value_type
         raise TypeCheckError(f"conjugation is not defined for type {value_type!r}")
+    if isinstance(term, Adjoint):
+        matrix_type = infer(term.matrix)
+        if not isinstance(matrix_type, MatrixType):
+            raise TypeCheckError("adjoint requires a matrix")
+        return MatrixType(matrix_type.cols, matrix_type.rows, matrix_type.element)
     raise TypeCheckError(f"unknown term node: {type(term).__name__}")

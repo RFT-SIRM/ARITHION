@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from arithion.core.checker import infer
-from arithion.core.terms import Add, Conjugate, Const, Equal, Mul, Term, Trace
+from arithion.core.terms import Add, Adjoint, Conjugate, Const, Equal, Mul, Term, Trace
 
 def _conjugate(value):
     if hasattr(value, "conjugate"):
@@ -26,6 +26,8 @@ def _evaluate_unchecked(term: Term):
         return _evaluate_unchecked(term.matrix).trace()
     if isinstance(term, Conjugate):
         return _conjugate(_evaluate_unchecked(term.value))
+    if isinstance(term, Adjoint):
+        return _evaluate_unchecked(term.matrix).conjugate_transpose()
     raise TypeError(f"unknown term node: {type(term).__name__}")
 
 def evaluate(term: Term):
