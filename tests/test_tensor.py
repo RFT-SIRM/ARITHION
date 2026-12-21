@@ -18,6 +18,7 @@ from arithion.core import (
     evaluate,
     infer,
     linear_map,
+    rational,
     vector,
 )
 from arithion.core.types import GAUSSIAN_RAT
