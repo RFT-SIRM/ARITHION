@@ -1,2 +1,3 @@
 import Arithion.QEquality
 import Arithion.QEquality.CanonicalRational
+import Arithion.QEquality.PairRefinement
