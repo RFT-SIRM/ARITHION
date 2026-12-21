@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Generic, TypeVar
 
+from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
 from arithion.domains.vector import Vector
@@ -19,11 +21,23 @@ def _positive_dimension(value: int, label: str) -> None:
 
 
 @dataclass(frozen=True)
+class TensorUnitShape:
+    """The distinguished one-dimensional tensor-unit leaf."""
+
+    @property
+    def dimension(self) -> int:
+        return 1
+
+
+UNIT_SHAPE = TensorUnitShape()
+
+
+@dataclass(frozen=True)
 class TensorShape:
     """A binary tensor-factor tree; integer leaves denote ordinary vector spaces."""
 
-    left: int | TensorShape
-    right: int | TensorShape
+    left: int | TensorShape | TensorUnitShape
+    right: int | TensorShape | TensorUnitShape
 
     def __post_init__(self) -> None:
         _validate_factor_shape(self.left, "left tensor factor")
@@ -34,33 +48,70 @@ class TensorShape:
         return factor_dimension(self.left) * factor_dimension(self.right)
 
 
-def _validate_factor_shape(shape: int | TensorShape, label: str) -> None:
-    if isinstance(shape, TensorShape):
+def _validate_factor_shape(shape: int | TensorShape | TensorUnitShape, label: str) -> None:
+    if isinstance(shape, (TensorShape, TensorUnitShape)):
         return
     _positive_dimension(shape, label)
 
 
-def factor_dimension(shape: int | TensorShape) -> int:
+def factor_dimension(shape: int | TensorShape | TensorUnitShape) -> int:
     if isinstance(shape, TensorShape):
         return shape.dimension
+    if isinstance(shape, TensorUnitShape):
+        return 1
     _positive_dimension(shape, "tensor factor dimension")
     return shape
 
 
-def _tensor_factor(value: Vector | TensorVector) -> tuple[int | TensorShape, tuple]:
+@dataclass(frozen=True)
+class TensorUnitValue(Generic[T]):
+    """The canonical basis value 1 of the distinguished tensor unit object."""
+
+    value: T
+
+    def __post_init__(self) -> None:
+        if isinstance(self.value, Fraction):
+            valid = self.value == 1
+        elif isinstance(self.value, GaussianRational):
+            valid = self.value == GaussianRational(1)
+        else:
+            valid = False
+        if not valid:
+            raise ValueError("tensor-unit basis value must be the exact scalar one in Q or Q(i)")
+
+    @property
+    def dimension(self) -> int:
+        return 1
+
+    @property
+    def shape(self) -> TensorUnitShape:
+        return UNIT_SHAPE
+
+    @property
+    def entries(self) -> tuple[T, ...]:
+        return (self.value,)
+
+
+def _tensor_factor(
+    value: Vector | TensorVector | TensorUnitValue,
+) -> tuple[int | TensorShape | TensorUnitShape, tuple]:
     if isinstance(value, Vector):
         return value.dimension, value.entries
     if isinstance(value, TensorVector):
         return value.shape, value.entries
-    raise TypeError("tensor factors must be Vector or TensorVector values")
+    if isinstance(value, TensorUnitValue):
+        return UNIT_SHAPE, value.entries
+    raise TypeError("tensor factors must be Vector, TensorVector, or TensorUnitValue values")
 
 
-def _value_shape(value: Vector | TensorVector) -> int | TensorShape:
+def _value_shape(value: Vector | TensorVector | TensorUnitValue) -> int | TensorShape | TensorUnitShape:
     if isinstance(value, Vector):
         return value.dimension
     if isinstance(value, TensorVector):
         return value.shape
-    raise TypeError("expected Vector or TensorVector")
+    if isinstance(value, TensorUnitValue):
+        return UNIT_SHAPE
+    raise TypeError("expected Vector, TensorVector, or TensorUnitValue")
 
 
 @dataclass(frozen=True)
@@ -71,14 +122,14 @@ class TensorVector(Generic[T]):
     Recursive left-major flattening gives lexicographic order on all basis leaves.
     """
 
-    left_dimension: int | TensorShape
-    right_dimension: int | TensorShape
+    left_dimension: int | TensorShape | TensorUnitShape
+    right_dimension: int | TensorShape | TensorUnitShape
     entries: tuple[T, ...]
 
     def __init__(
         self,
-        left_dimension: int | TensorShape,
-        right_dimension: int | TensorShape,
+        left_dimension: int | TensorShape | TensorUnitShape,
+        right_dimension: int | TensorShape | TensorUnitShape,
         entries: tuple[T, ...] | list[T],
     ) -> None:
         _validate_factor_shape(left_dimension, "left tensor factor")
@@ -123,8 +174,8 @@ class TensorVector(Generic[T]):
     @classmethod
     def from_factors(
         cls,
-        left: Vector[T] | TensorVector[T],
-        right: Vector[T] | TensorVector[T],
+        left: Vector[T] | TensorVector[T] | TensorUnitValue[T],
+        right: Vector[T] | TensorVector[T] | TensorUnitValue[T],
     ) -> "TensorVector[T]":
         left_shape, left_entries = _tensor_factor(left)
         right_shape, right_entries = _tensor_factor(right)
@@ -232,8 +283,8 @@ class TensorLinearMap(Generic[T]):
     @classmethod
     def identity(
         cls,
-        left_dimension: int | TensorShape,
-        right_dimension: int | TensorShape,
+        left_dimension: int | TensorShape | TensorUnitShape,
+        right_dimension: int | TensorShape | TensorUnitShape,
         one: T,
     ) -> "TensorLinearMap[T]":
         return cls(
@@ -262,13 +313,13 @@ class TensorLinearMap(Generic[T]):
         )
 
 
-def _identity_map_factor(shape: int | TensorShape, one: T):
+def _identity_map_factor(shape: int | TensorShape | TensorUnitShape, one: T):
     if isinstance(shape, TensorShape):
         return TensorLinearMap(
             _identity_map_factor(shape.left, one),
             _identity_map_factor(shape.right, one),
         )
-    return LinearMap.identity(shape, one)
+    return LinearMap.identity(factor_dimension(shape), one)
 
 
 @dataclass(frozen=True)
@@ -278,8 +329,8 @@ class TensorSpaceMap:
     index_map[source_index] is the target coordinate receiving that basis vector.
     """
 
-    domain_shape: int | TensorShape
-    codomain_shape: int | TensorShape
+    domain_shape: int | TensorShape | TensorUnitShape
+    codomain_shape: int | TensorShape | TensorUnitShape
     index_map: tuple[int, ...]
 
     def __post_init__(self) -> None:
@@ -297,16 +348,28 @@ class TensorSpaceMap:
         return factor_dimension(self.domain_shape)
 
     @classmethod
-    def identity(cls, shape: int | TensorShape) -> "TensorSpaceMap":
+    def identity(cls, shape: int | TensorShape | TensorUnitShape) -> "TensorSpaceMap":
         size = factor_dimension(shape)
         return cls(shape, shape, tuple(range(size)))
 
     @classmethod
+    def left_unitor(cls, right: int | TensorShape | TensorUnitShape) -> "TensorSpaceMap":
+        """lambda_V : I tensor V -> V in canonical unit-basis coordinates."""
+        domain = TensorShape(UNIT_SHAPE, right)
+        return cls(domain, right, tuple(range(domain.dimension)))
+
+    @classmethod
+    def right_unitor(cls, left: int | TensorShape | TensorUnitShape) -> "TensorSpaceMap":
+        """rho_V : V tensor I -> V in canonical unit-basis coordinates."""
+        domain = TensorShape(left, UNIT_SHAPE)
+        return cls(domain, left, tuple(range(domain.dimension)))
+
+    @classmethod
     def associator(
         cls,
-        left: int | TensorShape,
-        middle: int | TensorShape,
-        right: int | TensorShape,
+        left: int | TensorShape | TensorUnitShape,
+        middle: int | TensorShape | TensorUnitShape,
+        right: int | TensorShape | TensorUnitShape,
     ) -> "TensorSpaceMap":
         """Canonical alpha: (A⊗B)⊗C -> A⊗(B⊗C).
 
@@ -321,8 +384,8 @@ class TensorSpaceMap:
     @classmethod
     def swap(
         cls,
-        left: int | TensorShape,
-        right: int | TensorShape,
+        left: int | TensorShape | TensorUnitShape,
+        right: int | TensorShape | TensorUnitShape,
     ) -> "TensorSpaceMap":
         """Symmetry A⊗B -> B⊗A with (i,j) mapped to (j,i)."""
         left_size = factor_dimension(left)
@@ -375,22 +438,25 @@ class TensorSpaceMap:
             tuple(inverse),
         )
 
-    def apply(self, value: Vector[T] | TensorVector[T]) -> Vector[T] | TensorVector[T]:
+    def apply(
+        self,
+        value: Vector[T] | TensorVector[T] | TensorUnitValue[T],
+    ) -> Vector[T] | TensorVector[T] | TensorUnitValue[T]:
         if _value_shape(value) != self.domain_shape:
             raise ValueError("structural-map domain does not match value factor tree")
-        if isinstance(value, Vector):
-            output = [None] * self.dimension
-            for source, target in enumerate(self.index_map):
-                output[target] = value.entries[source]
-            return Vector(tuple(output))
         output = [None] * self.dimension
         for source, target in enumerate(self.index_map):
             output[target] = value.entries[source]
-        return TensorVector(
-            self.codomain_shape.left,
-            self.codomain_shape.right,
-            tuple(output),
-        )
+        coordinates = tuple(output)
+        if isinstance(self.codomain_shape, TensorShape):
+            return TensorVector(
+                self.codomain_shape.left,
+                self.codomain_shape.right,
+                coordinates,
+            )
+        if isinstance(self.codomain_shape, TensorUnitShape):
+            return TensorUnitValue(coordinates[0])
+        return Vector(coordinates)
 
     def matrix(self, one: T) -> Matrix[T]:
         """Return the exact permutation matrix in codomain-by-domain convention."""

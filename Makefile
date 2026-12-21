@@ -9,6 +9,7 @@ examples:
 	python examples/linear_maps.py
 	python examples/tensor_products.py
 	python examples/tensor_coherence.py
+	python examples/tensor_unit.py
 
 check:
 	python -m compileall -q src examples tests

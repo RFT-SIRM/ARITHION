@@ -38,6 +38,8 @@ from arithion.core.types import (
     TensorLinearMapType,
     TensorVectorType,
     TensorSpaceMapType,
+    TensorUnitType,
+    TensorSpaceType,
     Type,
     VectorType,
     is_numeric_type,
@@ -45,7 +47,10 @@ from arithion.core.types import (
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
-from arithion.domains.tensor import TensorLinearMap, TensorShape, TensorSpaceMap, TensorVector
+from arithion.domains.tensor import (
+    TensorLinearMap, TensorShape, TensorSpaceMap, TensorUnitShape,
+    TensorUnitValue, TensorVector, UNIT_SHAPE,
+)
 from arithion.domains.vector import FiniteIndex, Vector
 
 
@@ -53,7 +58,9 @@ class TypeCheckError(TypeError):
     pass
 
 
-def _shape_from_type(type_: VectorType | TensorVectorType) -> int | TensorShape:
+def _shape_from_type(type_: TensorSpaceType) -> int | TensorShape | TensorUnitShape:
+    if isinstance(type_, TensorUnitType):
+        return UNIT_SHAPE
     if isinstance(type_, VectorType):
         return type_.size
     if isinstance(type_, TensorVectorType):
@@ -83,6 +90,14 @@ def _compose_map_types(
 
 
 def _matches(value: Any, type_: Type) -> bool:
+    if isinstance(type_, TensorUnitType):
+        if not isinstance(value, TensorUnitValue):
+            return False
+        if isinstance(type_.element, RatType):
+            return isinstance(value.value, Fraction)
+        if isinstance(type_.element, GaussianRatType):
+            return isinstance(value.value, GaussianRational)
+        return False
     if isinstance(type_, BoolType):
         return isinstance(value, bool)
     if isinstance(type_, RatType):
@@ -255,7 +270,7 @@ def infer(term: Term) -> Type:
     if isinstance(term, TensorProductVectors):
         left_type = infer(term.left)
         right_type = infer(term.right)
-        valid_vector_types = (VectorType, TensorVectorType)
+        valid_vector_types = (VectorType, TensorVectorType, TensorUnitType)
         if not isinstance(left_type, valid_vector_types) or not isinstance(right_type, valid_vector_types):
             raise TypeCheckError("tensor product of vectors requires two vector operands")
         if left_type.element != right_type.element:

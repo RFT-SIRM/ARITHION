@@ -23,13 +23,16 @@
 | Vector(n,T) | Length-n vector over T | Implemented for Q and Q(i) |
 | Matrix(m,n,T) | m-by-n matrix over T | Implemented for Q and Q(i) |
 | LinearMap(V,W) | Finite-dimensional linear map | Implemented for ordinary vector types over the same field |
-| TensorVector(V,W) | A coordinate vector retaining the recursive factors V and W | Implemented recursively |
-| TensorLinearMap(A,B) | Tensor of two recursively factored linear maps | Implemented recursively |
-| TensorSpaceMap(V,W) | Structural basis isomorphism between tensor-factor trees | Implemented for associator and symmetry maps |
+| TensorUnit(T) | Distinguished one-dimensional tensor unit object over T | Implemented for Q and Q(i) |
+| TensorVector(V,W) | Coordinate value retaining recursive factors V and W | Implemented recursively |
+| TensorLinearMap(A,B) | Tensor of recursively factored linear maps | Implemented recursively |
+| TensorSpaceMap(V,W) | Structural isomorphism between tensor-space objects | Implemented for associator, symmetry, and unitors |
 | Nat, Int, Real, Complex | Further scalar domains | Not implemented |
 | Product, Sum, Function | Structured types | Not implemented |
 
-All finite dimensions are currently positive. Empty finite sets and zero-dimensional vector spaces are deferred. Tensor leaves are ordinary VectorType values over Q or Q(i); internal nodes preserve their exact binary parenthesization.
+All finite dimensions are positive. Tensor leaves are ordinary VectorType values over Q or Q(i), or the distinguished TensorUnitType; internal nodes preserve exact binary parenthesization.
+
+TensorUnitType(T) is not interchangeable with VectorType(1,T). Both have dimension one, but only the former is the designated tensor unit object and carries the canonical unit basis value 1.
 
 ## 3. Finite indices and vectors
 
@@ -47,7 +50,7 @@ Composition order is fixed: ComposeLinearMaps(A,B) means A after B, so B acts fi
 
 ### 5.1 Recursive factor types
 
-For vector types V and W, each of which may itself be a tensor type, TensorVectorType(V,W) represents V tensor W. The type retains both subtrees. It is not interchangeable with a flat VectorType of the same total dimension, or with a differently parenthesized tree.
+For vector-space objects V and W, each of which may be an ordinary vector type, a tensor unit, or a recursively factored tensor type, TensorVectorType(V,W) represents V tensor W. The type retains both subtrees. It is not interchangeable with a flat VectorType of the same total dimension, or with a differently parenthesized tree.
 
 For maps A and B, each of which may itself be a tensor map, TensorLinearMapType(A,B) retains both component map trees. Its domain is the tensor of the component domains, and its codomain is the tensor of the component codomains. Every leaf must use the same exact scalar field.
 
@@ -95,15 +98,37 @@ The symmetry has type
 
     c(V,W) : V tensor W -> W tensor V
 
-and maps the pair coordinate (i,j) to (j,i). Its matrix is the corresponding exact permutation matrix. Both maps have explicit inverses.
+and maps pair coordinate (i,j) to (j,i). Its matrix is the corresponding exact permutation matrix. Associator and symmetry have explicit inverses.
 
-The typed IR provides TensorProductVectors, TensorProductMaps, ApplyTensorMap, ComposeTensorMaps, ScaleTensorVector, ApplyTensorSpaceMap, and ComposeTensorSpaceMaps. The public factories tensor_associator and tensor_swap create typed structural maps.
+### 5.5 Tensor unit and unitors
 
-### 5.5 Coherence checks
+For each supported scalar field T, TensorUnitType(T) is a distinguished one-dimensional object with canonical basis value 1. Its runtime representation is TensorUnitValue(1), separate from an ordinary vector with one coordinate. Tensoring the unit with V retains a TensorVectorType node whose unit factor is explicit.
 
-The regression suite compares both paths of the pentagon and both hexagon diagrams as exact finite basis permutations. It also checks swap naturality for concrete finite linear maps, associator and swap inverses, exact rectangular swap matrices, nested factor preservation, and type rejection when equal total dimensions hide different factor trees.
+The left and right unitors are
 
-These are finite executable checks (FINITE_TESTED). They are not formal proofs of the universal pentagon or hexagon laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. No trusted proof kernel is currently implemented.
+    lambda_V : I tensor V -> V
+    rho_V    : V tensor I -> V
+
+With the selected left-major order and unit basis index zero, both have identity coordinate arrays. They remain explicit maps because their source trees contain the designated unit object and their codomain is V; the equal coordinate array does not collapse their types.
+
+The unitors have inverses. Their finite naturality checks are
+
+    lambda_W o (id_I tensor f) = f o lambda_V
+    rho_W o (f tensor id_I) = f o rho_V
+
+for concrete finite linear maps f : V -> W.
+
+The triangle identity checked by the implementation is
+
+    (rho_A tensor id_B) = (id_A tensor lambda_B) o alpha_(A,I,B)
+
+with both sides represented as exact structural basis maps. The unitor of the unit itself is also checked.
+
+### 5.6 Coherence checks and evidence
+
+The regression suite compares both paths of the pentagon and both hexagon diagrams as exact finite basis permutations. It also checks swap naturality, associator and symmetry inverses, left and right unitor inverses and naturality, and the triangle identity. Tests include a nontrivial one-dimensional-vector-versus-unit rejection and exact Q/Q(i) unit bases.
+
+These are finite executable checks (FINITE_TESTED). They are not formal proofs of the universal pentagon, hexagon, naturality, or triangle laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. No trusted proof kernel is currently implemented.
 
 ## 6. Matrices and adjoints
 
@@ -117,4 +142,4 @@ Ill-typed terms raise TypeCheckError before evaluation. Invalid indices, dimensi
 
 ## 8. Excluded from v0.1
 
-Tensor unit objects and left/right unitor maps, zero-dimensional spaces, inner products, dual-space conventions, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.
+Zero-dimensional spaces, inner products, dual-space conventions, general modules over arbitrary rings, user-defined scalar fields in the expression checker, parser, compiler, optimizer, and trusted proof-certificate checker are not part of this implementation.

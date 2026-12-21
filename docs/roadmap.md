@@ -30,15 +30,18 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add typed tensor IR, exact examples, and Q/Q(i) regression coverage.
 - [x] Extend tensor-vector and tensor-map types to recursive binary factor trees.
 - [x] Add recursive tensor coordinates, Kronecker maps, identity maps, and factorwise composition.
-- [x] Add explicit associator and swap maps with inverse operations.
+- [x] Add explicit associator and symmetry maps with inverse operations.
 - [x] Add finite exact pentagon and both hexagon coherence checks.
-- [x] Add finite swap-naturality check and typed structural-map evaluation.
-- [ ] Add a dedicated tensor unit and left/right unitor maps with triangle-identity checks.
+- [x] Add finite symmetry-naturality check and typed structural-map evaluation.
+- [x] Add a distinguished tensor-unit object separate from Vector(1,T).
+- [x] Add exact canonical unit bases over Q and Q(i).
+- [x] Add left and right unitor maps and exact inverses.
+- [x] Add finite unitor-naturality and triangle-identity checks.
 - [ ] Add zero-dimensional finite spaces if required by later constructions.
 - [ ] Add canonical serialization for exact values and typed terms.
 - [ ] Add law witnesses backed by a trusted proof-certificate checker.
 
-**Acceptance:** tensor factor trees are preserved by types and runtime values; recursive left-major coordinate order is shared by tensor vectors and Kronecker matrices. Associators, swaps, inverse maps, pentagon, hexagon, and swap naturality are finite exact regression checks, not universal formal theorems. Tensor unit/unitor maps and triangle coherence remain open.
+**Acceptance:** tensor factor trees and the distinguished unit object are preserved by types and runtime values; recursive left-major coordinate order is shared by tensor vectors and Kronecker matrices. Associators, symmetries, unitors, their inverses, pentagon, hexagon, naturality, and triangle checks are finite exact regression evidence, not universal formal theorems. Finite regressions remain separate from the planned proof-certificate checker.
 
 ## M2 — source language and elaboration
 

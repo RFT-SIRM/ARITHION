@@ -6,11 +6,17 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from arithion.core.types import Type, LinearMapType, TensorLinearMapType, TensorVectorType, VectorType
+from arithion.core.types import (
+    Type, LinearMapType, TensorLinearMapType, TensorVectorType,
+    TensorUnitType, TensorSpaceType, VectorType, RatType, GaussianRatType,
+)
 from arithion.domains.gaussian import GaussianRational
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
-from arithion.domains.tensor import TensorLinearMap, TensorSpaceMap, TensorShape, TensorVector
+from arithion.domains.tensor import (
+    TensorLinearMap, TensorSpaceMap, TensorShape, TensorUnitShape,
+    TensorUnitValue, TensorVector, UNIT_SHAPE,
+)
 from arithion.domains.vector import FiniteIndex, Vector
 
 
@@ -199,8 +205,8 @@ def linear_map(value: LinearMap, element_type: Type) -> Const:
 
 def tensor_vector(
     value: TensorVector,
-    left_type: VectorType | TensorVectorType,
-    right_type: VectorType | TensorVectorType,
+    left_type: TensorSpaceType,
+    right_type: TensorSpaceType,
 ) -> Const:
     from arithion.core.types import TensorVectorType
 
@@ -229,7 +235,9 @@ def matrix(value: Matrix, element_type: Type) -> Const:
     rows, cols = value.shape
     return Const(value, MatrixType(rows, cols, element_type))
 
-def _shape_from_vector_type(type_: VectorType | TensorVectorType) -> int | TensorShape:
+def _shape_from_vector_type(type_: TensorSpaceType) -> int | TensorShape | TensorUnitShape:
+    if isinstance(type_, TensorUnitType):
+        return UNIT_SHAPE
     if isinstance(type_, VectorType):
         return type_.size
     if isinstance(type_, TensorVectorType):
@@ -242,8 +250,8 @@ def _shape_from_vector_type(type_: VectorType | TensorVectorType) -> int | Tenso
 
 def structural_tensor_map(
     value: TensorSpaceMap,
-    domain_type: TensorVectorType,
-    codomain_type: TensorVectorType,
+    domain_type: TensorSpaceType,
+    codomain_type: TensorSpaceType,
 ) -> Const:
     from arithion.core.types import TensorSpaceMapType
 
@@ -256,10 +264,49 @@ def structural_tensor_map(
     return Const(value, TensorSpaceMapType(domain_type, codomain_type))
 
 
+def tensor_unit(element_type: Type) -> Const:
+    """Construct the distinguished tensor unit with its canonical scalar 1."""
+    if isinstance(element_type, RatType):
+        one = Fraction(1)
+    elif isinstance(element_type, GaussianRatType):
+        one = GaussianRational(1)
+    else:
+        raise TypeError("tensor unit requires an exact scalar field")
+    return Const(TensorUnitValue(one), TensorUnitType(element_type))
+
+
+def tensor_left_unitor(value_type: TensorSpaceType) -> Const:
+    """lambda_V : I tensor V -> V."""
+    from arithion.core.types import TensorSpaceMapType, TensorVectorType as TensorType
+
+    if isinstance(value_type, TensorUnitType):
+        domain = TensorType(value_type, value_type)
+        codomain = value_type
+    else:
+        domain = TensorType(TensorUnitType(value_type.element), value_type)
+        codomain = value_type
+    value = TensorSpaceMap.left_unitor(_shape_from_vector_type(value_type))
+    return Const(value, TensorSpaceMapType(domain, codomain))
+
+
+def tensor_right_unitor(value_type: TensorSpaceType) -> Const:
+    """rho_V : V tensor I -> V."""
+    from arithion.core.types import TensorSpaceMapType, TensorVectorType as TensorType
+
+    if isinstance(value_type, TensorUnitType):
+        domain = TensorType(value_type, value_type)
+        codomain = value_type
+    else:
+        domain = TensorType(value_type, TensorUnitType(value_type.element))
+        codomain = value_type
+    value = TensorSpaceMap.right_unitor(_shape_from_vector_type(value_type))
+    return Const(value, TensorSpaceMapType(domain, codomain))
+
+
 def tensor_associator(
-    left: VectorType | TensorVectorType,
-    middle: VectorType | TensorVectorType,
-    right: VectorType | TensorVectorType,
+    left: TensorSpaceType,
+    middle: TensorSpaceType,
+    right: TensorSpaceType,
 ) -> Const:
     from arithion.core.types import TensorSpaceMapType, TensorVectorType as TensorType
 
@@ -274,8 +321,8 @@ def tensor_associator(
 
 
 def tensor_swap(
-    left: VectorType | TensorVectorType,
-    right: VectorType | TensorVectorType,
+    left: TensorSpaceType,
+    right: TensorSpaceType,
 ) -> Const:
     from arithion.core.types import TensorSpaceMapType, TensorVectorType as TensorType
 

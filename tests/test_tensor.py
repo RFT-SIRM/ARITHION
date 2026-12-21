@@ -23,14 +23,22 @@ from arithion.core import (
     linear_map,
     tensor_associator,
     tensor_swap,
+    tensor_unit,
+    tensor_left_unitor,
+    tensor_right_unitor,
     rational,
     vector,
 )
-from arithion.core.types import GAUSSIAN_RAT, TensorSpaceMapType
+from arithion.core.types import (
+    GAUSSIAN_RAT, TensorSpaceMapType, TensorUnitType,
+)
 from arithion.domains.gaussian import GaussianRational as QI
 from arithion.domains.linear import LinearMap
 from arithion.domains.matrix import Matrix
-from arithion.domains.tensor import TensorLinearMap, TensorShape, TensorSpaceMap, TensorVector
+from arithion.domains.tensor import (
+    TensorLinearMap, TensorShape, TensorSpaceMap, TensorUnitShape,
+    TensorUnitValue, TensorVector, UNIT_SHAPE,
+)
 from arithion.domains.vector import Vector
 
 
@@ -686,6 +694,168 @@ class TensorCoherenceTypedIRTests(unittest.TestCase):
             evaluate(map_term).apply(evaluate(vector_term)),
         )
 
+
+
+
+class TensorUnitRuntimeTests(unittest.TestCase):
+    def test_unit_is_not_an_arbitrary_one_dimensional_vector_space(self):
+        unit_term = tensor_unit(RAT)
+        ordinary_line = vector(Vector((Q(1),)), RAT)
+        self.assertEqual(infer(unit_term), TensorUnitType(RAT))
+        self.assertEqual(infer(ordinary_line), VectorType(1, RAT))
+        self.assertNotEqual(infer(unit_term), infer(ordinary_line))
+        self.assertIsInstance(evaluate(unit_term), TensorUnitValue)
+
+    def test_tensor_unit_has_exact_canonical_basis_in_both_fields(self):
+        q_unit = evaluate(tensor_unit(RAT))
+        qi_unit = evaluate(tensor_unit(GAUSSIAN_RAT))
+        self.assertEqual(q_unit, TensorUnitValue(Q(1)))
+        self.assertEqual(qi_unit, TensorUnitValue(QI(1, 0)))
+        with self.assertRaisesRegex(ValueError, "exact scalar one"):
+            TensorUnitValue(Q(0))
+        with self.assertRaisesRegex(ValueError, "exact scalar one"):
+            TensorUnitValue(QI(0, 1))
+
+    def test_unit_shape_is_a_distinguished_leaf(self):
+        self.assertEqual(TensorUnitShape(), UNIT_SHAPE)
+        self.assertEqual(TensorUnitShape().dimension, 1)
+        self.assertNotEqual(UNIT_SHAPE, 1)
+
+    def test_left_unitor_removes_unit_factor_without_changing_coordinates(self):
+        unit = evaluate(tensor_unit(RAT))
+        value = Vector((Q(2), Q(3), Q(5)))
+        tensor = TensorVector.from_factors(unit, value)
+        unitor = TensorSpaceMap.left_unitor(3)
+        self.assertEqual(tensor.shape, TensorShape(UNIT_SHAPE, 3))
+        self.assertEqual(unitor.apply(tensor), value)
+        self.assertEqual(unitor.index_map, (0, 1, 2))
+
+    def test_right_unitor_removes_unit_factor_without_changing_coordinates(self):
+        unit = evaluate(tensor_unit(RAT))
+        value = Vector((Q(2), Q(3), Q(5)))
+        tensor = TensorVector.from_factors(value, unit)
+        unitor = TensorSpaceMap.right_unitor(3)
+        self.assertEqual(tensor.shape, TensorShape(3, UNIT_SHAPE))
+        self.assertEqual(unitor.apply(tensor), value)
+        self.assertEqual(unitor.index_map, (0, 1, 2))
+
+    def test_left_and_right_unitor_inverses(self):
+        for unitor in (
+            TensorSpaceMap.left_unitor(TensorShape(2, 3)),
+            TensorSpaceMap.right_unitor(TensorShape(2, 3)),
+        ):
+            self.assertEqual(
+                unitor.inverse().compose(unitor),
+                TensorSpaceMap.identity(unitor.domain_shape),
+            )
+            self.assertEqual(
+                unitor.compose(unitor.inverse()),
+                TensorSpaceMap.identity(unitor.codomain_shape),
+            )
+
+    def test_left_unitor_naturality_for_rectangular_linear_map(self):
+        linear = LinearMap(Matrix((
+            (Q(1), Q(2)),
+            (Q(0), Q(1)),
+            (Q(3), Q(4)),
+        )))
+        identity_unit = Matrix.identity(1, Q(1))
+        lambda_domain = TensorSpaceMap.left_unitor(2).matrix(Q(1))
+        lambda_codomain = TensorSpaceMap.left_unitor(3).matrix(Q(1))
+        lhs = lambda_codomain @ (identity_unit.kronecker(linear.matrix))
+        rhs = linear.matrix @ lambda_domain
+        self.assertEqual(lhs, rhs)
+
+    def test_right_unitor_naturality_for_rectangular_linear_map(self):
+        linear = LinearMap(Matrix((
+            (Q(1), Q(2)),
+            (Q(0), Q(1)),
+            (Q(3), Q(4)),
+        )))
+        identity_unit = Matrix.identity(1, Q(1))
+        rho_domain = TensorSpaceMap.right_unitor(2).matrix(Q(1))
+        rho_codomain = TensorSpaceMap.right_unitor(3).matrix(Q(1))
+        lhs = rho_codomain @ (linear.matrix.kronecker(identity_unit))
+        rhs = linear.matrix @ rho_domain
+        self.assertEqual(lhs, rhs)
+
+    def test_triangle_identity(self):
+        unit = UNIT_SHAPE
+        identity_left = TensorSpaceMap.identity(2)
+        identity_right = TensorSpaceMap.identity(3)
+        associator = TensorSpaceMap.associator(2, unit, 3)
+
+        left_path = TensorSpaceMap.right_unitor(2).tensor(identity_right)
+        right_path = identity_left.tensor(TensorSpaceMap.left_unitor(3)).compose(
+            associator
+        )
+        self.assertEqual(left_path.domain_shape, right_path.domain_shape)
+        self.assertEqual(left_path.codomain_shape, right_path.codomain_shape)
+        self.assertEqual(left_path.index_map, right_path.index_map)
+        self.assertEqual(left_path, right_path)
+
+    def test_unitor_of_the_tensor_unit(self):
+        unit_value = evaluate(tensor_unit(RAT))
+        unit_tensor = TensorVector.from_factors(unit_value, unit_value)
+        left = TensorSpaceMap.left_unitor(UNIT_SHAPE)
+        right = TensorSpaceMap.right_unitor(UNIT_SHAPE)
+        self.assertEqual(left.apply(unit_tensor), unit_value)
+        self.assertEqual(right.apply(unit_tensor), unit_value)
+
+
+class TensorUnitTypedIRTests(unittest.TestCase):
+    def test_typed_left_unitor_application_returns_original_space_type(self):
+        source_vector = vector(Vector((Q(2), Q(3), Q(5))), RAT)
+        unit = tensor_unit(RAT)
+        source = TensorProductVectors(unit, source_vector)
+        apply = ApplyTensorSpaceMap(tensor_left_unitor(VectorType(3, RAT)), source)
+        self.assertEqual(infer(apply), VectorType(3, RAT))
+        self.assertEqual(evaluate(apply), Vector((Q(2), Q(3), Q(5))))
+
+    def test_typed_right_unitor_application_returns_original_space_type(self):
+        source_vector = vector(Vector((Q(2), Q(3), Q(5))), RAT)
+        unit = tensor_unit(RAT)
+        source = TensorProductVectors(source_vector, unit)
+        apply = ApplyTensorSpaceMap(tensor_right_unitor(VectorType(3, RAT)), source)
+        self.assertEqual(infer(apply), VectorType(3, RAT))
+        self.assertEqual(evaluate(apply), Vector((Q(2), Q(3), Q(5))))
+
+    def test_unit_type_rejects_an_ordinary_line_as_its_value(self):
+        false_unit = Const(Vector((Q(1),)), TensorUnitType(RAT))
+        with self.assertRaises(TypeCheckError):
+            infer(false_unit)
+
+    def test_one_dimensional_vector_cannot_replace_unit_in_unitor_domain(self):
+        source = TensorProductVectors(
+            vector(Vector((Q(1),)), RAT),
+            vector(Vector((Q(2), Q(3))), RAT),
+        )
+        unitor = tensor_left_unitor(VectorType(2, RAT))
+        with self.assertRaisesRegex(TypeCheckError, "domain does not match"):
+            infer(ApplyTensorSpaceMap(unitor, source))
+
+    def test_tensor_unit_scalar_field_is_checked_in_tensor_product(self):
+        q_unit = tensor_unit(RAT)
+        qi_vector = vector(Vector((QI(1, 0),)), GAUSSIAN_RAT)
+        with self.assertRaisesRegex(TypeCheckError, "same scalar field"):
+            infer(TensorProductVectors(q_unit, qi_vector))
+
+    def test_gaussian_left_and_right_unitors_preserve_exact_entries(self):
+        value = Vector((QI(1, 2), QI(-3, 4)))
+        unit = evaluate(tensor_unit(GAUSSIAN_RAT))
+        left = TensorSpaceMap.left_unitor(2).apply(TensorVector.from_factors(unit, value))
+        right = TensorSpaceMap.right_unitor(2).apply(TensorVector.from_factors(value, unit))
+        self.assertEqual(left, value)
+        self.assertEqual(right, value)
+
+    def test_unitors_preserve_nested_factor_tree(self):
+        nested_type = TensorVectorType(VectorType(2, RAT), VectorType(3, RAT))
+        for unit_map in (
+            evaluate(tensor_left_unitor(nested_type)),
+            evaluate(tensor_right_unitor(nested_type)),
+        ):
+            self.assertEqual(unit_map.dimension, 6)
+            self.assertEqual(unit_map.index_map, tuple(range(6)))
 
 
 if __name__ == "__main__":

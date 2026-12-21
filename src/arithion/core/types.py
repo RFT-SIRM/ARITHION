@@ -86,16 +86,31 @@ class LinearMapType(Type):
 
 
 @dataclass(frozen=True)
+class TensorUnitType(Type):
+    """The distinguished tensor unit object over an exact scalar field."""
+
+    element: Type
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.element, (RatType, GaussianRatType)):
+            raise TypeError("tensor-unit scalar domain must be Rat or GaussianRat")
+
+    @property
+    def size(self) -> int:
+        return 1
+
+
+@dataclass(frozen=True)
 class TensorVectorType(Type):
     """A recursively parenthesized tensor product, retaining every factor."""
 
-    left: VectorType | TensorVectorType
-    right: VectorType | TensorVectorType
+    left: VectorType | TensorVectorType | TensorUnitType
+    right: VectorType | TensorVectorType | TensorUnitType
 
     def __post_init__(self) -> None:
-        valid = (VectorType, TensorVectorType)
+        valid = (VectorType, TensorVectorType, TensorUnitType)
         if not isinstance(self.left, valid) or not isinstance(self.right, valid):
-            raise TypeError("tensor-vector factors must be vector or tensor-vector types")
+            raise TypeError("tensor factors must be vector, tensor-vector, or tensor-unit types")
         if self.left.element != self.right.element:
             raise TypeError("tensor-vector factors must use the same scalar field")
 
@@ -108,18 +123,20 @@ class TensorVectorType(Type):
         return self.left.element
 
 
+TensorSpaceType = VectorType | TensorVectorType | TensorUnitType
+
+
 @dataclass(frozen=True)
 class TensorSpaceMapType(Type):
-    """A structural isomorphism between recursively factored tensor spaces."""
+    """A structural isomorphism between recursively factored tensor-space objects."""
 
-    domain: TensorVectorType
-    codomain: TensorVectorType
+    domain: TensorSpaceType
+    codomain: TensorSpaceType
 
     def __post_init__(self) -> None:
-        if not isinstance(self.domain, TensorVectorType) or not isinstance(
-            self.codomain, TensorVectorType
-        ):
-            raise TypeError("structural tensor-map endpoints must be tensor-vector types")
+        valid = (VectorType, TensorVectorType, TensorUnitType)
+        if not isinstance(self.domain, valid) or not isinstance(self.codomain, valid):
+            raise TypeError("structural map endpoints must be tensor-space types")
         if self.domain.size != self.codomain.size:
             raise TypeError("structural tensor maps must preserve total dimension")
         if self.domain.element != self.codomain.element:

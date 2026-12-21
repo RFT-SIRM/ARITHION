@@ -1,80 +1,61 @@
 # Arithion — continuation handoff
 
-This file is the operational continuity record. Read it before changing code. Always fetch the actual latest branch head first; never reset the branch to a revision recorded in this file.
+Read this file before changing code. Always fetch the actual latest branch head first; do not assume the commit noted here is still current.
 
-## Verified repository state
+## Verified baseline before the tensor-unit extension
 
 - Repository: RFT-SIRM/ARITHION.
 - Default branch: Основной.
-- Latest verified implementation commit: 79df80494102d5b72e973e21ddbaaf20ccf4ddae.
-- GitHub Actions run: 50871410373 — SUCCESS.
-- The verified run executed 102 unit tests; all passed. Compilation and all exact examples passed.
-- The preceding green baseline was 2893a04dc96f72c005afa77463d4ce42a836fe77, with 84 tests.
+- Last verified commit before this extension: 2c0bf32cb15996bb8209b522218b75527b05992c.
+- That baseline had a successful GitHub Actions run with 102 unit tests and all exact examples passing.
+- Recursive tensor factor trees, Kronecker maps, associator/symmetry, pentagon, both hexagons, and symmetry naturality were already implemented.
 
-## Implemented foundation
+## Tensor-unit extension in this change set
 
-- Exact scalar domains Q and Q(i), with explicit law-evidence boundaries.
-- Finite positive-dimensional indices, vectors, matrices, and matrix-backed linear maps.
-- Typed expression IR with type-check-before-evaluate semantics.
-- Algebraic signatures and explicit assumed law profiles.
-- Recursive binary tensor factor trees preserved by types and runtime values.
-- Recursive Kronecker matrices, tensor-map application, composition, and identity maps.
-- Structural tensor-space maps for associator and symmetry/swap.
-- Typed IR for applying and composing structural tensor maps.
-- Exact example and regression coverage for tensor coherence.
+The extension adds:
 
-## Recursive tensor conventions
+1. TensorUnitType(T), a distinguished one-dimensional object over Q or Q(i), separate from VectorType(1,T).
+2. TensorUnitShape and TensorUnitValue(1) runtime representations.
+3. Exact checks that the unit basis value is precisely one in the selected scalar field.
+4. Tensor-vector construction and recursive shape matching that retain the unit factor.
+5. Explicit left and right unitors, I tensor V -> V and V tensor I -> V.
+6. Exact inverse maps for both unitors.
+7. Typed factories for the unit object and both unitor maps, and typed structural-map application.
+8. Regression tests for Q and Q(i) unit values, distinction from an arbitrary one-dimensional vector space, both unitor actions and inverses, naturality, the unitors on the unit object itself, and the triangle identity.
+9. A standalone exact example run by Makefile and CI.
+10. Specification, README, architecture, trust-boundary, roadmap, and this handoff updated.
 
-- Every tensor type and runtime value preserves its exact binary factor tree.
-- At a node with left factor dimension m and right factor dimension n, pair (i,j) maps to i*n+j.
-- Recursive left-major ordering is lexicographic in the leaf indices.
-- TensorShape(left,right) records each node and its factor dimensions/shapes.
-- The canonical associator maps ((V tensor W) tensor X) to (V tensor (W tensor X)). Its coordinate permutation is identity under the recursive left-major ordering; its source and target trees remain different types.
-- Swap exchanges the factors and maps coordinate (i,j) to (j,i).
-- Tensor-map composition is factorwise and requires exact agreement of factor-tree endpoints.
-- All leaves use one exact scalar field, Q or Q(i). All dimensions remain positive.
+## Fixed mathematical conventions
 
-## Latest verified tests
-
-The 102-test CI run included the old 28 two-factor tensor tests plus 18 new recursive/coherence tests. The exact tensor coherence example reported:
-
-- associator and inverse: PASS
-- swap and inverse: PASS
-- pentagon: FINITE CHECK PASS
-- first hexagon: FINITE CHECK PASS
-- second hexagon: FINITE CHECK PASS
-- swap naturality: FINITE CHECK PASS
-
-The CI log also confirms package installation, Python compilation, and all five exact examples succeeded.
+- The unit object has one distinguished basis element 1.
+- The unit object is a dedicated type, not inferred from dimension one.
+- The left unitor is lambda_V : I tensor V -> V.
+- The right unitor is rho_V : V tensor I -> V.
+- Under the recursive left-major ordering and the unit's zero basis index, both maps have identity coordinate arrays; source and target types remain different.
+- Naturality checks are lambda_W o (id_I tensor f) = f o lambda_V and rho_W o (f tensor id_I) = f o rho_V.
+- The triangle check is (rho_A tensor id_B) = (id_A tensor lambda_B) o alpha_(A,I,B).
+- All values remain exact over Q or Q(i). Positive finite dimensions are still required.
 
 ## Evidence boundary
 
-All results above are finite exact computations and regression tests. The pentagon, both hexagons, swap naturality, and inverse laws are FINITE_TESTED only. They are not formal proofs of universal coherence laws, a universal tensor-product property, or a general symmetric-monoidal-category theorem. Q and Q(i) retain ASSUMED field-law profiles. There is no trusted proof kernel or certificate checker. Do not label these tests FORMALLY-PROVED.
+All runtime calculations and regression checks are finite exact computations. Unitor inverse/naturality and triangle checks are classified as FINITE_TESTED, not universal formal proofs. The pentagon, both hexagons, and symmetry naturality also remain finite checks. Q and Q(i) retain ASSUMED field-law profiles. No trusted proof kernel or certificate checker exists yet. Do not label these results FORMALLY-PROVED.
 
-## Immediate next task: tensor unit and unitors
+## Immediate next task: canonical serialization
 
-Add a dedicated one-dimensional tensor unit and left/right unitor isomorphisms. Preserve the distinction between an arbitrary one-dimensional vector space and the tensor unit object.
+Stabilize a canonical, versioned serialization format for exact scalar values and typed core terms before adding more syntax or backends.
 
 Design constraints:
 
-- Introduce a dedicated tensor-unit type/object; do not identify every one-dimensional vector space with the tensor unit.
-- Define left and right unitors lambda_V : I tensor V -> V and rho_V : V tensor I -> V.
-- Specify the unit's basis and coordinate map explicitly.
-- Check unitor inverses and naturality for finite maps.
-- Check the triangle identity relating the associator, left unitor, and right unitor.
-- Extend the existing pentagon/hexagon suite so covered laws and remaining open laws are explicit.
-- Keep all checks exact and classify them as FINITE_TESTED, not formal proofs.
-- Update the specification and handoff with precise implementation boundaries.
+- Encode Q as a reduced numerator/positive denominator pair.
+- Encode Q(i) as two canonical rational pairs.
+- Encode types recursively, preserving tensor tree structure and distinguishing TensorUnitType from VectorType(1,T).
+- Encode matrix dimensions, row order, vector dimensions, and structural-map endpoints explicitly.
+- Encode term constructors with stable tags and version numbers; do not serialize Python class names as the only discriminator.
+- Reject floats, noncanonical fractions, unknown tags, malformed shapes, and inconsistent tensor trees.
+- Add round-trip and rejection tests with deterministic byte-for-byte fixtures.
+- Do not claim that serialization is a proof certificate. A future trusted checker must independently validate proof objects.
+- Update this handoff and the specification with the accepted format and compatibility policy.
 
-Do not start a parser, native compiler, GPU backend, or proof kernel in this milestone. Do not modify Evgeny-Theorem, Phi-Genesis, General-Field-Theory, or cosmology repositories as part of Arithion work. Continue on the established branch; do not open a PR by default. Run one CI workflow for a final commit and inspect its logs before starting another.
-
-## First actions next session
-
-1. Read this file, README.md, spec/core-v0.1.md, docs/architecture/overview.md, docs/architecture/trust-boundary.md, and docs/roadmap.md.
-2. Fetch the actual latest Основной HEAD and inspect source, tests, examples, and CI; do not assume the commit recorded here is still current.
-3. Inspect TensorShape, TensorVector, TensorLinearMap, TensorSpaceMap, recursive type matching, and structural-map IR.
-4. Design a distinct tensor-unit type and explicit unitor maps before implementation.
-5. Add exact tests for unitors, inverses, naturality, and the triangle identity.
-6. Update the specification, roadmap, README, and this handoff; run make check, publish one coherent commit, inspect one CI run, and record its exact identifiers.
+Do not start a parser, native compiler, GPU backend, or proof kernel in this milestone. Do not modify Evgeny-Theorem, Phi-Genesis, General-Field-Theory, or cosmology repositories as part of Arithion work. Continue on the established branch; do not open a PR by default. Run one CI workflow for the implementation commit and inspect its logs.
 
 The next session should continue from repository state and this file, not ask the user to reconstruct the design or repeat project context.

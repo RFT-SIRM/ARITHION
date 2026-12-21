@@ -13,9 +13,9 @@ Arithion distinguishes concrete computation from proof of a general mathematical
 
 Q and Q(i) field laws remain ASSUMED. The Boolean semiring, S3, and matrix-ring models carry explicit assumed profiles for test purposes.
 
-Finite indices, vectors, matrices, matrix-backed linear maps, recursive tensor values, and structural tensor maps carry exact dimensions, scalar domains, and factor trees. The checker rejects inconsistent index sizes, vector dimensions, map domains/codomains, tensor-factor trees, and scalar fields before evaluation.
+Finite indices, vectors, matrices, matrix-backed linear maps, recursive tensor values, the distinguished tensor unit, and structural tensor maps carry exact dimensions, scalar domains, and factor trees. The checker rejects inconsistent index sizes, vector dimensions, map domains/codomains, tensor-factor trees, and scalar fields before evaluation.
 
-The tensor implementation uses recursive left-major basis order and exact Kronecker matrices. The associator and symmetry are explicit structural maps with exact inverses. The suite checks the pentagon, both hexagons, and swap naturality for finite examples. These results are classified as FINITE_TESTED. They do not prove the universal tensor-product property or universal monoidal coherence laws.
+The tensor implementation uses recursive left-major basis order and exact Kronecker matrices. The associator, symmetry, and unitors are explicit structural maps with exact inverses. The suite checks the pentagon, both hexagons, symmetry naturality, unitor naturality, and the triangle identity for finite examples. These results are classified as FINITE_TESTED. They do not prove universal tensor-product or universal coherence laws.
 
 ## Evidence labels
 
