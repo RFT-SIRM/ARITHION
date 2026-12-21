@@ -95,7 +95,9 @@ theorem addPair_toRat (left right : CanonicalRational) :
   calc
     (addPair left right).toRat =
         Rat.normalize numerator denominator (Nat.ne_of_gt denominatorPos) := by
-          simp only [addPair, pairFromNormalForm_toRat]
+          change (pairFromNormalForm numerator denominator denominatorPos).toRat =
+            Rat.normalize numerator denominator (Nat.ne_of_gt denominatorPos)
+          exact pairFromNormalForm_toRat numerator denominator denominatorPos
     _ =
         Rat.normalize
           (left.numerator * (right.denominator : Int) +
@@ -219,16 +221,32 @@ theorem multiplyPair_toRat (left right : CanonicalRational) :
           ((left.numerator / (leftNumeratorGcd : Int)) *
             (right.numerator / (rightNumeratorGcd : Int)))
           (leftDenominator * rightDenominator) (Nat.ne_of_gt denominatorPos) := by
-            simp only [multiplyPair, pairFromNormalForm_toRat]
+            change (pairFromNormalForm
+              ((left.numerator / (leftNumeratorGcd : Int)) *
+                (right.numerator / (rightNumeratorGcd : Int)))
+              (leftDenominator * rightDenominator) denominatorPos).toRat =
+                Rat.normalize
+                  ((left.numerator / (leftNumeratorGcd : Int)) *
+                    (right.numerator / (rightNumeratorGcd : Int)))
+                  (leftDenominator * rightDenominator) (Nat.ne_of_gt denominatorPos)
+            exact pairFromNormalForm_toRat _ _ _
     _ =
         Rat.normalize (left.numerator * right.numerator)
           (left.denominator * right.denominator)
           (Nat.ne_of_gt rawDenominatorPos) := hNormalized
     _ = left.toRat * right.toRat := by
-      exact
-        (Rat.normalize_mul_normalize
-          left.toRat.num right.toRat.num
-          left.toRat.den_nz right.toRat.den_nz).symm
+      calc
+        Rat.normalize (left.numerator * right.numerator)
+            (left.denominator * right.denominator)
+            (Nat.ne_of_gt rawDenominatorPos) =
+          Rat.normalize left.toRat.num left.toRat.den left.toRat.den_nz *
+            Rat.normalize right.toRat.num right.toRat.den right.toRat.den_nz := by
+              exact
+                (Rat.normalize_mul_normalize
+                  left.toRat.num right.toRat.num
+                  left.toRat.den_nz right.toRat.den_nz).symm
+        _ = left.toRat * right.toRat := by
+          rw [Rat.normalize_self, Rat.normalize_self]
 
 /-- Negation leaves the positive denominator unchanged. -/
 def negatePair (value : CanonicalRational) : CanonicalRational where
