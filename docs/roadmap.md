@@ -60,10 +60,13 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Specify and test the finite correspondence cases for Python rational-pair arithmetic and the four expression constructors against an independent Fraction oracle; this is regression evidence, not formal refinement.
 - [x] Prove in Lean that the canonical-pair addition, cross-cancelled multiplication, negation, and recursive expression mapping preserve rational denotation.
 - [x] Complete an independent review of the checker's arithmetic and proof-object parser boundary, including shared node-budget rejection in both verifiers.
-- [ ] Record source revision and checker implementation provenance in a signed or externally anchored attestation.
+- [x] Record the source revision and checker provenance in a public, content-addressed GitHub record linked to successful CI; the record is explicitly unsigned.
 - [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
 
 **Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). Until a formal proof is accepted by a designated formal kernel, the Python checker remains in the trusted computing base. The proof-object digest detects corruption but is not a signature. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
+
+
+The provenance JSON records the exact code revision, relevant Git blob identifiers, CI run, toolchains, build commands, outcomes, and axiom dependencies. It is a public external anchor, not a cryptographic signature.
 
 ## M4 — exact and approximate execution
 
