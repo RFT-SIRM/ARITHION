@@ -21,12 +21,16 @@ class ProofCheckError(ValueError):
     """A proof object is malformed, out of bounds, or does not prove its claim."""
 
 
+_MAX_INTEGER_ABS = 10 ** MAX_INTEGER_DIGITS
+
+
 def _bounded_integer(value: int, label: str) -> None:
     if type(value) is not int:
         raise ProofCheckError(f"{label} must be an integer, not {type(value).__name__}")
-    if abs(value).bit_length() > MAX_INTEGER_DIGITS * 4:
-        raise ProofCheckError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
-    if len(str(abs(value))) > MAX_INTEGER_DIGITS:
+    # Compare directly with an integer bound. Converting an attacker-supplied
+    # large integer to decimal text is itself subject to Python's global
+    # int-to-string limit and can leak an unrelated ValueError.
+    if abs(value) >= _MAX_INTEGER_ABS:
         raise ProofCheckError(f"{label} exceeds the {MAX_INTEGER_DIGITS}-digit limit")
 
 

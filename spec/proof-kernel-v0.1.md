@@ -41,7 +41,7 @@ This document states the argument; it is not itself a machine-checked proof of i
 
 ## 4. Resource and input discipline
 
-The implementation imposes explicit maximum expression/proof depth, a total node budget, and a maximum decimal digit count for rational components. It accepts only exact known node classes. Unknown subclasses and malformed objects are rejected. It does not deserialize arbitrary objects, import names, execute input, or use pickle.
+The implementation imposes explicit maximum expression/proof depth, a total node budget, and a maximum decimal digit count for rational components. The integer-size check compares against the exact integer bound 10^4096; it does not convert untrusted integers to decimal text. It accepts only exact known node classes. Unknown subclasses and malformed objects are rejected. It does not deserialize arbitrary objects, import names, execute input, or use pickle.
 
 The v0.1 API accepts in-memory proof objects only. A canonical external proof-object wire format is deliberately deferred until the judgment and rule set have stabilized.
 

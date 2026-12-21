@@ -1,7 +1,9 @@
 import unittest
+import random
+from fractions import Fraction
 
 from arithion.core.proof_kernel import (
-    CongrAdd, CongrMul, CongrNeg, MAX_CHECK_NODES, Normalize, ProofCheckError,
+    CongrAdd, CongrMul, CongrNeg, MAX_CHECK_NODES, MAX_INTEGER_DIGITS, Normalize, ProofCheckError,
     QAdd, QConst, QMul, QNeg, Rational, Refl, Symm, Trans, check_proof,
 )
 
@@ -16,12 +18,49 @@ class RationalKernelTests(unittest.TestCase):
             with self.subTest(n=n, d=d), self.assertRaises(ProofCheckError):
                 Rational(n, d)
 
+    def test_integer_digit_limit_is_enforced_without_decimal_conversion(self):
+        with self.assertRaisesRegex(ProofCheckError, "digit limit"):
+            Rational(10 ** MAX_INTEGER_DIGITS, 1)
+
     def test_exact_normalization(self):
         left = QAdd(q(1, 6), QMul(q(2, 3), q(3, 4)))
         right = q(2, 3)
         proof = Normalize(left, right, Rational(2, 3))
         self.assertEqual(check_proof(proof).left, left)
         self.assertEqual(check_proof(proof).right, right)
+
+    def test_kernel_arithmetic_matches_independent_fraction_oracle(self):
+        rng = random.Random(20261221)
+
+        def build(depth):
+            if depth == 0 or rng.random() < 0.35:
+                denominator = rng.randint(1, 17)
+                numerator = rng.randint(-25, 25)
+                value = Fraction(numerator, denominator)
+                return q(value.numerator, value.denominator), value
+            choice = rng.choice(("add", "mul", "neg"))
+            if choice == "neg":
+                expr, value = build(depth - 1)
+                return QNeg(expr), -value
+            left_expr, left_value = build(depth - 1)
+            right_expr, right_value = build(depth - 1)
+            if choice == "add":
+                return QAdd(left_expr, right_expr), left_value + right_value
+            return QMul(left_expr, right_expr), left_value * right_value
+
+        for _ in range(128):
+            left_expr, left_value = build(4)
+            right_expr, right_value = build(4)
+            if left_value != right_value:
+                right_expr = q(left_value.numerator, left_value.denominator)
+            proof = Normalize(
+                left_expr,
+                right_expr,
+                Rational(left_value.numerator, left_value.denominator),
+            )
+            checked = check_proof(proof)
+            self.assertEqual(checked.left, left_expr)
+            self.assertEqual(checked.right, right_expr)
 
     def test_rejects_false_normalization(self):
         proof = Normalize(QAdd(q(1), q(2)), q(4), Rational(4))
@@ -83,8 +122,8 @@ class RationalKernelTests(unittest.TestCase):
         self.assertEqual(equality.left, QAdd(QAdd(q(1), q(1)), q(5)))
         self.assertEqual(equality.right, QAdd(q(2), q(5)))
 
-    def test_noncommutative_order_is_not_rewritten(self):
-        # The kernel has no commutativity rule: 2*3 and 3*2 are distinct syntax.
+    def test_normalization_preserves_original_operand_order(self):
+        # The equality is checked numerically in Q; the proposition retains its syntax.
         proof = Normalize(QMul(q(2), q(3)), QMul(q(3), q(2)), Rational(6))
         self.assertEqual(check_proof(proof).left, QMul(q(2), q(3)))
 
