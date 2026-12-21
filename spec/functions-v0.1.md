@@ -1,6 +1,6 @@
 # Function core v0.1
 
-**Status:** Implementation candidate; CI verification is pending.
+**Status:** Implemented in the typed IR, checker, and exact interpreter; CI verified at commit `3c81436d1f123c985b67bd0f82ccf46ca2f1de2c` by run [50912339678](https://github.com/RFT-SIRM/ARITHION/actions/runs/50912339678). The function core is not part of the Lean Q-equality formalization.
 
 ## Scope and typing
 
