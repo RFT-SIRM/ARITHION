@@ -1,6 +1,6 @@
-# Canonical Serialization v1
+# Canonical Serialization v1 and Term Bindings v2
 
-**Status:** Version 1 data-interchange specification. This format is not a proof certificate and does not establish a trusted verification boundary.
+**Status:** Version 1 data-interchange specification plus the additive term-only version 2 extension in §7. The original v1 types, values, and closed-term wire representations remain immutable. This format is not a proof certificate and does not establish a trusted verification boundary.
 
 ## 1. Envelope and canonical bytes
 

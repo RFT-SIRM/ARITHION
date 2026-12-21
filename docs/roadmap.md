@@ -44,15 +44,15 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M2 — source language and elaboration
 
-The current IR contains only closed terms. Before designing module or function syntax, the core needs explicit name and binding semantics.
-
-- [ ] Specify identifier identity, lexical scope, shadowing, and unresolved-name errors.
-- [ ] Add variable and local-binding term forms with environment-aware type inference and evaluation.
-- [ ] Decide function types, function values, application, and recursion separately; these are not present in the current type/term algebra.
-- [ ] Decide how new type/term tags interact with strict canonical serialization v1; do not silently broaden the v1 grammar.
-- [ ] Specify module/declaration structure and structured diagnostics, including source spans.
-- [ ] Define a small surface grammar only after the binding and module contracts are stable.
-- [ ] Elaborate parsed source into the existing and extended typed core IR, then re-run type checking before evaluation.
+- [x] Specify case-sensitive ASCII identifiers, lexical scope, non-recursive `let`, shadowing, and unresolved-name errors.
+- [x] Add `Var` and non-recursive `Let` terms with explicit typing and typed runtime environments; type checking precedes evaluation.
+- [x] Preserve the closed-term serialization v1 wire format; add a strict term-only v2 extension for binding nodes. Type/value documents remain v1; open terms require an explicit runtime/type context and cannot be serialized without one.
+- [ ] Specify function types, function values, closures, application, and the treatment of recursion.
+- [ ] Define environment capture and shadowing for function values, including whether closures are immutable snapshots.
+- [ ] Specify function serialization or explicitly exclude open/function-valued terms from the canonical wire format.
+- [ ] Specify module/declaration structure, name resolution, import boundaries, and structured diagnostics with source spans.
+- [ ] Select a minimal surface grammar only after function and module semantics are fixed.
+- [ ] Elaborate source to typed IR and re-run the type checker before evaluation.
 
 ## M3 — proof objects and checker
 

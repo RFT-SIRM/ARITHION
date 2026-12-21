@@ -50,11 +50,29 @@ Use this single active branch for dependent proof-kernel work. Do not create ano
 
 ## Next step
 
-M3 is complete at the documented evidence boundary. The next milestone is M2, but the source-language review found that the core is not yet ready for module/function syntax:
+M2 lexical-binding foundation is published and verified:
 
-- `terms.py` defines a closed sum of `Const` and operation nodes; it has no variable or local-binding term.
-- `infer(term)` and `evaluate(term)` take no typing/runtime environment, so open terms cannot be checked or evaluated.
-- `types.py` has no function type; there are no lambda or function-application nodes.
-- `serialization.py` uses a strict allow-list for v1 term tags and rejects unknown nodes; new binding nodes require an explicit compatibility/versioning decision.
+- Code HEAD: `86f3947468e5f3c47847f82c5e055db24114bde0`.
+- Commit: [Add typed lexical variables and local bindings](https://github.com/RFT-SIRM/ARITHION/commit/86f3947468e5f3c47847f82c5e055db24114bde0).
+- CI run `50905883657`: both jobs passed.
+- Core job: 221 unit tests passed; `compileall` passed; all seven exact examples passed.
+- Lean job: `lake build Arithion` and explicit axiom audit passed.
+- Changed files: `names.py`, `environment.py`, `terms.py`, `checker.py`, `evaluator.py`, `serialization.py`, public exports, `tests/test_bindings.py`, and the two binding/serialization specifications.
+- `Var` resolves via an explicit typing/runtime environment. `Let(name, value, body)` is non-recursive; the RHS uses the outer scope, the body uses a copied extended scope, shadowing is local.
+- Identifiers are case-sensitive ASCII `[A-Za-z_][A-Za-z0-9_]{0,127}`.
+- Binding-free terms preserve the exact v1 wire representation. Terms containing `Var`/`Let` use a strict term-only v2 envelope. Type and value documents remain v1. A v2 document without binding tags and v1 documents containing new tags are rejected. Free/open terms are not serializable without their context.
+- The Lean proofs and axiom dependencies are unchanged by this Python IR extension. The new `Var`/`Let` semantics are covered by Python tests and have not yet been formalized in Lean.
+- CI confirms remote execution only; this session's local container cannot reach GitHub by DNS and has no Lean/Lake binary, so no local build claim is made.
 
-Do not add a parser for declarations against an IR with no binding semantics. First specify identifier identity, lexical scope, shadowing, typing/evaluation environments, and failure behavior for unresolved names. Then decide function semantics and the v1 serialization compatibility boundary. Only after those contracts are precise should the next code change add variable/local-binding nodes and tests. The proof language remains limited to closed Q equalities.
+## M2 function design gate
+
+Do not begin a parser or function implementation immediately. First decide and specify:
+
+1. Whether functions are first-class values, and whether function types carry domain/codomain types or an explicit parameter context.
+2. Whether lambdas are non-recursive closures that capture an immutable environment snapshot.
+3. Whether function application evaluates the function and argument call-by-value and type-checks the parameter before entering the closure.
+4. Whether recursion is excluded from v0.2 or introduced through an explicit typed recursive binding with a termination/evaluation policy.
+5. How closure values are serialized. A closure with captured environment is not a closed pure term under the current v2 format; either add a precise environment-bearing v3 format or exclude function-valued terms from serialization.
+6. Whether named functions/modules elaborate into lambdas or need a separate declaration-level IR.
+
+Keep the proof language limited to closed Q-equalities. Do not extend the Lean kernel to arbitrary open terms as a side effect of adding general IR variables.
