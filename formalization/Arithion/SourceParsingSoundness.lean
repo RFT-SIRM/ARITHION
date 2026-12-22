@@ -135,6 +135,38 @@ private theorem expectKeyword_success_shapes
                     simpa using valueMatches
                   simp [tokenShapes, tokenShape, tokenKindLabel, valueEquality]
 
+/-- A successful identifier parse returns the spelling of its consumed head token. -/
+private theorem parseIdentifier_success_shapes
+    {tokens : List SourceToken} {name : String}
+    {span : SourceLexSpan} {remaining : List SourceToken}
+    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
+    tokenShapes tokens = [("identifier", name)] ++ tokenShapes remaining := by
+  cases tokens with
+  | nil =>
+      simp [parseIdentifier] at accepted
+  | cons head tail =>
+      cases head with
+      | mk kind headValue headSpan =>
+          cases kind with
+          | number =>
+              simp [parseIdentifier] at accepted
+          | symbol =>
+              simp [parseIdentifier] at accepted
+          | eof =>
+              simp [parseIdentifier] at accepted
+          | identifier =>
+              simp [parseIdentifier] at accepted
+              split at accepted
+              · simp at accepted
+              · split at accepted
+                · simp at accepted
+                · simp [Pure.pure, Except.pure] at accepted
+                  have pairEquality :
+                      (headValue, headSpan, tail) = (name, span, remaining) := by
+                    injection accepted
+                  cases pairEquality
+                  simp [tokenShapes, tokenShape, tokenKindLabel]
+
 /--
 Every successful bounded source-type parse consumes exactly the token shape
 of the returned type and leaves the reported suffix unchanged. The input is
