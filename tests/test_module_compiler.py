@@ -25,6 +25,54 @@ class ModuleResolutionTests(unittest.TestCase):
         source = "module app.main; let answer: Rat=twice(10); fn twice(x: Rat)->Rat=x+x; run answer;"
         self.assertEqual(evaluate_program(compile_sources({"app.main": source}, "app.main")), Fraction(20))
 
+    def test_diamond_module_and_declaration_dependencies_are_ordered(self):
+        sources = {
+            "common.base": "module common.base; let seed: Rat=10;",
+            "left.math": (
+                "module left.math; import common.base; "
+                "let left: Rat=right+seed; let right: Rat=seed+1;"
+            ),
+            "right.math": (
+                "module right.math; import common.base; "
+                "let result: Rat=seed*2;"
+            ),
+            "app.main": (
+                "module app.main; import right.math; import left.math; "
+                "run left+result;"
+            ),
+        }
+        program = compile_sources(sources, "app.main")
+        self.assertEqual(
+            program.module_order,
+            ("common.base", "left.math", "right.math", "app.main"),
+        )
+        self.assertEqual(evaluate_program(program), Fraction(41))
+
+    def test_declaration_order_is_independent_of_source_order(self):
+        declarations = (
+            "let answer: Rat=left+right; "
+            "let right: Rat=seed+2; "
+            "let seed: Rat=10; "
+            "let left: Rat=seed+1; "
+        )
+        reordered = (
+            "let seed: Rat=10; "
+            "let left: Rat=seed+1; "
+            "let answer: Rat=left+right; "
+            "let right: Rat=seed+2; "
+        )
+        first = compile_sources(
+            {"app.main": "module app.main; " + declarations + "run answer;"},
+            "app.main",
+        )
+        second = compile_sources(
+            {"app.main": "module app.main; " + reordered + "run answer;"},
+            "app.main",
+        )
+        self.assertEqual(first.term, second.term)
+        self.assertEqual(evaluate_program(first), Fraction(23))
+        self.assertEqual(evaluate_program(second), Fraction(23))
+
     def test_direct_imports_do_not_reexport_transitively(self):
         sources = {
             "base.core": "module base.core; let base: Rat=4;",

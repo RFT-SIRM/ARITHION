@@ -10,6 +10,7 @@
 - [Typed lexical bindings v0.1](../spec/term-bindings-v0.1.md) — identifier, variable, local-binding, and environment semantics.
 - [Function core v0.1](../spec/functions-v0.1.md) — function typing, lexical closures, application, and serialization boundaries.
 - [Source language v0.1](../spec/language-v0.1.md) — module grammar, bounded parser, module resolution, typed lowering, diagnostics, and resource limits.
+- [Resolver-order certificate v2](../spec/resolver-order-certificate-v2.md) — Lean-checked source spelling, global-name, and lexical-binder ID consistency.
 - [Function-core provenance](../spec/provenance/function-core-v0.1-2026-12-22.json) — exact source revision and successful CI evidence; unsigned.
 - [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — closed rational equality judgment and proof rules.
 - [Proof object v1](../spec/proof-object-v1.md) — portable proof trees with kernel-bound verification.

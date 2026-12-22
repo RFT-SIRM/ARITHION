@@ -1,3 +1,6 @@
 import Arithion.QEquality
 import Arithion.QEquality.CanonicalRational
 import Arithion.QEquality.PairRefinement
+import Arithion.SourcePreservation
+import Arithion.ResolverCertificate
+import Arithion.ResolverCertificateJson
