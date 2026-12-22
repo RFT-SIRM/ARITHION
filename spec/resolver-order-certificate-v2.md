@@ -28,6 +28,25 @@ The identifier grammar is the language v0.1 ASCII form:
 [A-Za-z_][A-Za-z0-9_]{0,127}, excluding the reserved words
 module, import, let, fn, run, lambda, in, true, and false.
 
+## Canonical name-table ID allocation
+
+Global name-table entries are ordered by the tuple
+`(module path, declaration spelling)`. Their IDs are the initial contiguous
+range `0 .. global_count - 1`.
+
+Lexical binder entries follow all global entries. They are ordered by
+`(module path, declaration spelling, structural binder path)`; their IDs are
+the contiguous suffix `global_count .. name_table_length - 1`. Structural
+binder paths are compared lexicographically by path segment.
+
+The Lean decoder checks the canonical table ordering. The theorem
+`validNameTable_canonicalIdSequences` extracts the stronger ID allocation
+contract from an accepted name table: the sorted global entries map to
+`List.range global_count`, and the sorted binder entries map to the remainder
+of the contiguous ID range. This theorem characterizes the decoded Lean model;
+the separate Python regression checks that the exporter follows the same
+ordering for a multi-module source graph.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:

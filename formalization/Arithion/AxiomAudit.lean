@@ -34,5 +34,6 @@ import Arithion.ResolverCertificateJson
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_spelling
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_module
 #print axioms Arithion.ResolverCertificateJson.validNameTable_globalKeys_nodup
+#print axioms Arithion.ResolverCertificateJson.validNameTable_canonicalIdSequences
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_atMostOne
 #print axioms Arithion.ResolverCertificateJson.validModuleRecords_directImportProjection

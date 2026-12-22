@@ -882,14 +882,10 @@ private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   let binders := entries.filter fun entry => entry.kind == "binder"
   if !(globals.all fun entry => validSourceIdentifier entry.declarationName) then return false
   if !(binders.all fun entry => validSourceIdentifier entry.spelling) then return false
-  let binderKeys := binders.map fun entry =>
+  let binderKeys : List (String × String × List String) := binders.map fun entry =>
     (entry.moduleName, entry.declarationName, entry.binderPath)
   if !(decide binderKeys.Nodup) then return false
   let globalCount := globals.length
-  let canonicalTableIds :=
-    (sortGlobalEntriesByKey globals ++ sortBinderEntries binders).map fun entry => entry.id
-  if canonicalTableIds != ids then return false
-
   let totalDeclarations := declarationCount document.modules
   if globalCount != totalDeclarations then return false
   if !(globals.all fun entry => entry.id < globalCount) then return false
@@ -909,12 +905,67 @@ private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   if !(actualBinderKeys.all fun key => recordedBinderKeys.contains key) then return false
   return true
 
+/-- Global IDs in canonical (module path, declaration spelling) order. -/
+def canonicalGlobalNameIds (entries : List DecodedNameEntry) : List CertName :=
+  (sortGlobalEntriesByKey (globalNameEntries entries)).map fun entry => entry.id
+
+/-- Binder IDs in canonical (module path, declaration spelling, structural path) order. -/
+def canonicalBinderNameIds (entries : List DecodedNameEntry) : List CertName :=
+  (sortBinderEntries (entries.filter fun entry => entry.kind == "binder")).map
+    fun entry => entry.id
+
+def globalNameCount (entries : List DecodedNameEntry) : Nat :=
+  (globalNameEntries entries).length
+
 /--
-The name-table validator exposes global-key uniqueness as an explicit
-invariant, separate from its other structural and declaration checks.
+The canonical name-table ID allocation is contiguous: global declarations
+occupy the initial range and lexical binders occupy the immediately following
+range.
+-/
+def canonicalNameTableIdOrder (entries : List DecodedNameEntry) : Bool :=
+  decide (canonicalGlobalNameIds entries = List.range (globalNameCount entries)) &&
+  decide (canonicalBinderNameIds entries =
+    (List.range entries.length).drop (globalNameCount entries))
+
+/--
+The name-table validator exposes global-key uniqueness and canonical ID
+allocation as explicit invariants, in addition to structural checks.
 -/
 def validNameTable (document : DecodedDocument) : Bool :=
-  decide (globalNameKeys document.nameTable).Nodup && validNameTableBody document
+  decide (globalNameKeys document.nameTable).Nodup &&
+    (canonicalNameTableIdOrder document.nameTable && validNameTableBody document)
+
+theorem validNameTable_canonicalIdSequences
+    {document : DecodedDocument}
+    (checked : validNameTable document = true) :
+    canonicalGlobalNameIds document.nameTable =
+        List.range (globalNameCount document.nameTable) ∧
+      canonicalBinderNameIds document.nameTable =
+        (List.range document.nameTable.length).drop (globalNameCount document.nameTable) := by
+  have orderChecked : canonicalNameTableIdOrder document.nameTable = true := by
+    unfold validNameTable at checked
+    cases keyResult : decide (globalNameKeys document.nameTable).Nodup with
+    | false => simp [keyResult] at checked
+    | true =>
+      cases orderResult : canonicalNameTableIdOrder document.nameTable with
+      | false => simp [keyResult, orderResult] at checked
+      | true => rfl
+  have globalChecked :
+      decide (canonicalGlobalNameIds document.nameTable =
+        List.range (globalNameCount document.nameTable)) = true := by
+    unfold canonicalNameTableIdOrder at orderChecked
+    cases result : decide (canonicalGlobalNameIds document.nameTable =
+        List.range (globalNameCount document.nameTable)) with
+    | false => simp [result] at orderChecked
+    | true => rfl
+  have binderChecked :
+      decide (canonicalBinderNameIds document.nameTable =
+        (List.range document.nameTable.length).drop
+          (globalNameCount document.nameTable)) = true := by
+    unfold canonicalNameTableIdOrder at orderChecked
+    rw [globalChecked] at orderChecked
+    simpa using orderChecked
+  exact ⟨of_decide_eq_true globalChecked, of_decide_eq_true binderChecked⟩
 
 theorem validNameTable_globalKeys_nodup
     {document : DecodedDocument}

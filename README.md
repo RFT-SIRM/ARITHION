@@ -38,14 +38,14 @@ The source parser, module resolver, Python exporter, and runtime are executable 
 
 The Python exporter emits a deterministic v2 certificate that records:
 
-- Stable global and lexical-binder identifiers.
+- Stable global and lexical-binder identifiers. Global IDs follow lexicographic `(module path, declaration spelling)` order and occupy the initial contiguous range; binder IDs follow in `(module path, declaration spelling, structural binder path)` order.
 - Source spellings for variable occurrences and binder declarations.
 - Structural binder paths.
 - Direct imports, declaration dependencies, and deterministic declaration order.
 
 The bounded Lean JSON decoder checks canonical encoding and fields, identifier and binder-table consistency, module and dependency ordering, source spelling-to-ID agreement, direct-import visibility, and namespace ambiguity. It also requires each module's `external_names` sequence to equal the canonical projection of global IDs from its direct imports: imports are traversed in canonical module order and declarations within each imported module are sorted by source spelling. Transitive imports are not re-exported.
 
-The Lean model proves soundness and completeness of nearest-lexical-binder resolution and the abstract nearest-binder-or-unique-global resolver. It also proves that accepted name-table and namespace invariants give at most one visible global entry for a spelling, and that accepted module records expose exactly their expected direct-import ID sequence. These are theorems about the decoded certificate model. They do **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
+The Lean model proves soundness and completeness of nearest-lexical-binder resolution and the abstract nearest-binder-or-unique-global resolver. It also proves that accepted name-table and namespace invariants give at most one visible global entry for a spelling, that global IDs and binder IDs occupy their exact canonical contiguous ranges (`validNameTable_canonicalIdSequences`), and that accepted module records expose exactly their expected direct-import ID sequence. These are theorems about the decoded certificate model. They do **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 
