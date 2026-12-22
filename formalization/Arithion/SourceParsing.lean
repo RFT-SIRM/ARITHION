@@ -98,8 +98,12 @@ def parseIdentifier (tokens : List SourceToken) :
 The selected Except error instance implements the generic exception operation
 by the corresponding Except.error constructor.
 -/
+/--
+The selected Except error instance implements MonadExcept.throw by the
+corresponding Except.error constructor.
+-/
 private theorem sourceParserThrow_eq {α : Type} (error : SourceParserError) :
-    (MonadExceptOf.throw (ε := SourceParserError) error : Except SourceParserError α) =
+    (MonadExcept.throw (ε := SourceParserError) error : Except SourceParserError α) =
       Except.error error := by
   rfl
 
@@ -143,10 +147,7 @@ theorem parseIdentifier_success_shape
               have hKind :
                   (SourceTokenKind.identifier != SourceTokenKind.identifier) = false := by
                 decide
-              by_cases hReserved :
-                  value = "module" ∨ value = "import" ∨ value = "let" ∨
-                    value = "fn" ∨ value = "run" ∨ value = "lambda" ∨
-                    value = "in" ∨ value = "true" ∨ value = "false"
+              by_cases hReserved : value ∈ reservedWords
               · simp [parseIdentifier, hKind, hReserved, sourceParserThrow_eq,
                   Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
               · by_cases hTooLong : 128 < value.toList.length
