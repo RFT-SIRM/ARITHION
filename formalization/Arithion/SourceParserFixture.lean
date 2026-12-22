@@ -30,6 +30,16 @@ private def checkExpectedError (name : String) (caseJson : Json)
     throw s!"{name}: parser error code differs; expected {expectedCode}, got {actual.code}"
   if spanToJson actual.span != expectedSpan then
     throw s!"{name}: parser error source span differs"
+  match actual.previousSpan with
+  | none =>
+      if hasField errorJson "previous_span" then
+        let expectedPrevious ← jsonField errorJson "previous_span"
+        if expectedPrevious != Json.null then
+          throw s!"{name}: unexpected previous declaration span"
+  | some previous =>
+      let expectedPrevious ← jsonField errorJson "previous_span"
+      if spanToJson previous != expectedPrevious then
+        throw s!"{name}: previous declaration span differs"
 
 private def checkExpressionCase (caseJson : Json) : Except String Unit := do
   let name ← stringField caseJson "name"
@@ -63,6 +73,23 @@ private def checkTypeCase (caseJson : Json) : Except String Unit := do
         throw s!"{name}: Lean parser rejected a Python-accepted type with {error.code}"
       checkExpectedError name caseJson error
 
+
+private def checkModuleCase (caseJson : Json) : Except String Unit := do
+  let name ← stringField caseJson "name"
+  let source ← stringField caseJson "source"
+  let expectedError := hasField caseJson "error"
+  match parseModuleSource source (name ++ ".ar") with
+  | .ok module =>
+      if expectedError then
+        throw s!"{name}: Lean parser accepted a Python-rejected module"
+      let expected ← jsonField caseJson "module"
+      if parsedModuleToJson module != expected then
+        throw s!"{name}: parsed module AST or source spans differ"
+  | .error error =>
+      if !expectedError then
+        throw s!"{name}: Lean parser rejected a Python-accepted module with {error.code}"
+      checkExpectedError name caseJson error
+
 def main (args : List String) : IO Unit := do
   let some fixturePath := args.head? |
     throw <| IO.userError "expected a generated source parser fixture path"
@@ -85,6 +112,10 @@ def main (args : List String) : IO Unit := do
     match arrayField json "types" with
     | .ok values => pure values
     | .error error => throw <| IO.userError error
+  let modules ←
+    match arrayField json "modules" with
+    | .ok values => pure values
+    | .error error => throw <| IO.userError error
   for expressionCase in expressions do
     match checkExpressionCase expressionCase with
     | .ok _ => pure ()
@@ -93,4 +124,8 @@ def main (args : List String) : IO Unit := do
     match checkTypeCase typeCase with
     | .ok _ => pure ()
     | .error error => throw <| IO.userError error
-  IO.println s!"Lean source parser matched {expressions.size} Python expression cases and {types.size} Python type cases"
+  for moduleCase in modules do
+    match checkModuleCase moduleCase with
+    | .ok _ => pure ()
+    | .error error => throw <| IO.userError error
+  IO.println s!"Lean source parser matched {expressions.size} Python expression cases, {types.size} Python type cases, and {modules.size} Python module cases"
