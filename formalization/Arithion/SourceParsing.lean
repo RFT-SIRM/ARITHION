@@ -2698,67 +2698,70 @@ theorem parseDeclarationsFuel_success_suffix :
       let startsDeclaration :=
         match tokens with
         | token :: _ =>
-            token.kind == .identifier &&
+            token.kind == SourceTokenKind.identifier &&
               (token.value == "let" || token.value == "fn")
         | [] => false
-      by_cases starts : startsDeclaration = true
-      · cases declarationResult : parseDeclaration tokens with
-        | error declarationError =>
+      cases starts : startsDeclaration with
+      | false =>
+          have stopped :
+              parseDeclarationsFuel (Nat.succ fuel) reversedDeclarations
+                seenNames tokens = .ok (reversedDeclarations.reverse, tokens) := by
             simp [parseDeclarationsFuel, startsDeclaration, starts,
-              declarationResult, Bind.bind, Except.bind] at accepted
-        | ok declarationPair =>
-            obtain ⟨declaration, afterDeclaration⟩ := declarationPair
-            let name := declarationName declaration
-            let nextSeen := (name, declarationSpan declaration) :: seenNames
-            cases duplicateResult :
-                seenNames.find? (fun entry => entry.1 == name) with
-            | some duplicate =>
-                simp [parseDeclarationsFuel, startsDeclaration, starts,
-                  declarationResult, name, duplicateResult,
-                  Bind.bind, Except.bind] at accepted
-            | none =>
-                cases recursiveResult :
-                    parseDeclarationsFuel fuel
-                      (declaration :: reversedDeclarations) nextSeen afterDeclaration with
-                | error recursiveError =>
-                    simp [parseDeclarationsFuel, startsDeclaration, starts,
-                      declarationResult, name, nextSeen, duplicateResult,
-                      recursiveResult, Bind.bind, Except.bind] at accepted
-                | ok recursivePair =>
-                    obtain ⟨finalDeclarations, finalRemaining⟩ := recursivePair
-                    have parsed :
-                        parseDeclarationsFuel (Nat.succ fuel) reversedDeclarations
-                          seenNames tokens = .ok (finalDeclarations, finalRemaining) := by
+              Pure.pure, Except.pure]
+          rw [stopped] at accepted
+          have resultEquality :
+              (reversedDeclarations.reverse, tokens) = (declarations, remaining) := by
+            injection accepted
+          have remainingEquality : remaining = tokens :=
+            (congrArg Prod.snd resultEquality).symm
+          subst remaining
+          exact ⟨[], by simp⟩
+      | true =>
+          cases declarationResult : parseDeclaration tokens with
+          | error declarationError =>
+              simp [parseDeclarationsFuel, startsDeclaration, starts,
+                declarationResult, Bind.bind, Except.bind] at accepted
+          | ok declarationPair =>
+              obtain ⟨declaration, afterDeclaration⟩ := declarationPair
+              let name := declarationName declaration
+              let nextSeen := (name, declarationSpan declaration) :: seenNames
+              cases duplicateResult :
+                  seenNames.find? (fun entry => entry.1 == name) with
+              | some duplicate =>
+                  simp [parseDeclarationsFuel, startsDeclaration, starts,
+                    declarationResult, name, duplicateResult,
+                    Bind.bind, Except.bind] at accepted
+              | none =>
+                  cases recursiveResult :
+                      parseDeclarationsFuel fuel
+                        (declaration :: reversedDeclarations) nextSeen afterDeclaration with
+                  | error recursiveError =>
                       simp [parseDeclarationsFuel, startsDeclaration, starts,
                         declarationResult, name, nextSeen, duplicateResult,
-                        recursiveResult, Bind.bind, Except.bind,
-                        Pure.pure, Except.pure]
-                    rw [parsed] at accepted
-                    have resultEquality :
-                        (finalDeclarations, finalRemaining) =
-                          (declarations, remaining) := by
-                      injection accepted
-                    have remainingEquality : remaining = finalRemaining :=
-                      (congrArg Prod.snd resultEquality).symm
-                    subst remaining
-                    have declarationSuffix := parseDeclaration_success_suffix declarationResult
-                    have recursiveSuffix :=
-                      ih fuel (declaration :: reversedDeclarations) nextSeen
-                        afterDeclaration finalDeclarations finalRemaining recursiveResult
-                    exact sourceTokenSuffix_trans declarationSuffix recursiveSuffix
-      · have stopped :
-            parseDeclarationsFuel (Nat.succ fuel) reversedDeclarations
-              seenNames tokens = .ok (reversedDeclarations.reverse, tokens) := by
-          simp [parseDeclarationsFuel, startsDeclaration, starts,
-            Pure.pure, Except.pure]
-        rw [stopped] at accepted
-        have resultEquality :
-            (reversedDeclarations.reverse, tokens) = (declarations, remaining) := by
-          injection accepted
-        have remainingEquality : remaining = tokens :=
-          (congrArg Prod.snd resultEquality).symm
-        subst remaining
-        exact ⟨[], by simp⟩
+                        recursiveResult, Bind.bind, Except.bind] at accepted
+                  | ok recursivePair =>
+                      obtain ⟨finalDeclarations, finalRemaining⟩ := recursivePair
+                      have parsed :
+                          parseDeclarationsFuel (Nat.succ fuel) reversedDeclarations
+                            seenNames tokens = .ok (finalDeclarations, finalRemaining) := by
+                        simp [parseDeclarationsFuel, startsDeclaration, starts,
+                          declarationResult, name, nextSeen, duplicateResult,
+                          recursiveResult, Bind.bind, Except.bind,
+                          Pure.pure, Except.pure]
+                      rw [parsed] at accepted
+                      have resultEquality :
+                          (finalDeclarations, finalRemaining) =
+                            (declarations, remaining) := by
+                        injection accepted
+                      have remainingEquality : remaining = finalRemaining :=
+                        (congrArg Prod.snd resultEquality).symm
+                      subst remaining
+                      have declarationSuffix := parseDeclaration_success_suffix declarationResult
+                      have recursiveSuffix :=
+                        ih (declaration :: reversedDeclarations) nextSeen
+                          afterDeclaration finalDeclarations finalRemaining recursiveResult
+                      exact sourceTokenSuffix_trans declarationSuffix recursiveSuffix
+
 
 /-- Parse a complete v0.1 module, preserving source names and source spans. -/
 def parseModuleSource (source : String) (sourceName : String := "<source>") :
