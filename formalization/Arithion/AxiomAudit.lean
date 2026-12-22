@@ -70,6 +70,7 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_unrecognized_token
 #print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_end
 #print axioms Arithion.SourceParsing.parseExpressionRest_success_suffix_step
+#print axioms Arithion.SourceParsing.parseExpressionRest_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_number_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_true_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_false_success_suffix

@@ -528,7 +528,46 @@ mutual
                 parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
 
 
-  /-- Prefix worker used by the precedence-climbing expression parser. -/
+  /--
+A successful bounded rest parse always leaves an exact input suffix.
+The empty input returns the left expression unchanged; a nonempty input is
+handled by the already-proved one-step preservation lemma.
+-/
+theorem parseExpressionRest_success_suffix
+    {fuel : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (left : ParsedExpr)
+    (tokens : List SourceToken) (expression : ParsedExpr)
+    (remaining : List SourceToken)
+    (accepted :
+      parseExpressionRest (fuel + 1) depth minimumPrecedence left tokens =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      have parsed := parseExpressionRest_stops_at_end fuel depth minimumPrecedence left
+      rw [parsed] at accepted
+      have pairEquality : (left, []) = (expression, remaining) := by
+        injection accepted
+      have remainingEq : remaining = [] :=
+        (congrArg Prod.snd pairEquality).symm
+      subst remaining
+      exact ⟨[], by simp⟩
+  | cons token tail =>
+      exact parseExpressionRest_success_suffix_step
+        expressionSuffix restSuffix depth minimumPrecedence left
+        token tail expression remaining accepted
+
+/-- Prefix worker used by the precedence-climbing expression parser. -/
   private def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
       (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
