@@ -921,8 +921,8 @@ theorem parseImportsFuel_success_shapes :
                       have semicolonShapes := expectSymbol_success_shapes semicolonResult
                       obtain ⟨restPaths, restNames, restShapes⟩ :=
                         ih (reversedImports := imported :: reversedImports)
-                          (tokens := afterSemicolon) (imports := parsedImports)
-                          (remaining := parsedRemaining) recursiveResult
+                          (tokens := afterSemicolon) (imports := imports)
+                          (remaining := remaining) recursiveResult
                       refine ⟨parts :: restPaths, ?_, ?_⟩
                       · rw [restNames]
                         have reverseCons :
