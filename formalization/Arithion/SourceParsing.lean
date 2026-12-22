@@ -3016,11 +3016,6 @@ def parseModuleSource (source : String) (sourceName : String := "<source>") :
   | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
 
 /--
-A successfully parsed module leaves exactly one EOF token, and that token is
-the final suffix of the lexer output. Thus all preceding source tokens have
-been consumed by the header, imports, declarations, and optional run clause.
--/
-/--
 A successful source-module parse consumes every token except the single EOF
 token emitted by the lexer. The source header, import list, declaration list,
 and optional run clause each contribute a contiguous token suffix.
@@ -3030,47 +3025,52 @@ theorem parseModuleSource_success_eof_suffix
     (accepted : parseModuleSource source sourceName = .ok module) :
     ∃ tokens eof,
       lexSource source sourceName = .ok tokens ∧
+theorem parseModuleSource_success_eof_suffix
+    {source sourceName : String} {module : ParsedModule}
+    (accepted : parseModuleSource source sourceName = .ok module) :
+    ∃ tokens eof,
+      lexSource source sourceName = .ok tokens ∧
       eof.kind = .eof ∧ sourceTokenSuffix [eof] tokens := by
   cases lexResult : lexSource source sourceName with
   | error lexError =>
-      simp [parseModuleSource, sourceParserThrow_eq, lexResult,
-        Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+      simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
+        Bind.bind, Except.bind, Pure.pure, Except.pure]
   | ok tokens =>
       cases moduleResult : expectKeyword tokens "module" with
       | error moduleError =>
-          simp [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
-            Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+          simp_all [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
+            Bind.bind, Except.bind, Pure.pure, Except.pure]
       | ok modulePair =>
           obtain ⟨start, afterModule⟩ := modulePair
           cases pathResult :
               parseModulePath (tokens.length + 1) afterModule with
           | error pathError =>
-              simp [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
-                pathResult, Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+              simp_all [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
+                pathResult, Bind.bind, Except.bind, Pure.pure, Except.pure]
           | ok pathTriple =>
               obtain ⟨moduleName, modulePathSpan, afterModulePath⟩ := pathTriple
               cases headerResult : expectSymbol afterModulePath ";" with
               | error headerError =>
-                  simp [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
+                  simp_all [parseModuleSource, sourceParserThrow_eq, lexResult, moduleResult,
                     pathResult, headerResult, Bind.bind, Except.bind,
-                    Pure.pure, Except.pure] at accepted
+                    Pure.pure, Except.pure]
               | ok headerPair =>
                   obtain ⟨headerSemicolon, afterHeader⟩ := headerPair
                   cases importsResult :
                       parseImportsFuel (tokens.length + 1) [] afterHeader with
                   | error importsError =>
-                      simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                      simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                         moduleResult, pathResult, headerResult, importsResult,
-                        Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                        Bind.bind, Except.bind, Pure.pure, Except.pure]
                   | ok importsPair =>
                       obtain ⟨imports, afterImports⟩ := importsPair
                       cases declarationsResult :
                           parseDeclarationsFuel (tokens.length + 1) [] [] afterImports with
                       | error declarationsError =>
-                          simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                          simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                             moduleResult, pathResult, headerResult, importsResult,
                             declarationsResult, Bind.bind, Except.bind,
-                            Pure.pure, Except.pure] at accepted
+                            Pure.pure, Except.pure]
                       | ok declarationsPair =>
                           obtain ⟨declarations, afterDeclarations⟩ := declarationsPair
                           have h1 := expectKeyword_success_suffix moduleResult
@@ -3091,20 +3091,20 @@ theorem parseModuleSource_success_eof_suffix
                           | none =>
                               cases afterDeclarationsEq : afterDeclarations with
                               | nil =>
-                                  simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                  simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                     moduleResult, pathResult, headerResult, importsResult,
                                     declarationsResult, runResult, afterDeclarationsEq,
-                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                    Bind.bind, Except.bind, Pure.pure, Except.pure]
                               | cons eof tail =>
                                   cases tailEq : tail with
                                   | nil =>
                                       cases eofCheck : (eof.kind == .eof) with
                                       | false =>
-                                          simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                          simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                             moduleResult, pathResult, headerResult, importsResult,
                                             declarationsResult, runResult, afterDeclarationsEq,
                                             tailEq, eofCheck, Bind.bind, Except.bind,
-                                            Pure.pure, Except.pure] at accepted
+                                            Pure.pure, Except.pure]
                                       | true =>
                                           have eofKind : eof.kind = .eof := by
                                             simpa [sourceTokenKind_beq_eq] using eofCheck
@@ -3114,42 +3114,42 @@ theorem parseModuleSource_success_eof_suffix
                                           have eofSuffix : sourceTokenSuffix [eof] afterDeclarations := by
                                             rw [afterDeclarationsSingleton]
                                             exact ⟨[], by simp⟩
-                                          exact ⟨tokens, eof, lexResult, eofKind,
+                                          exact ⟨tokens, eof, (by simpa [lexResult]), eofKind,
                                             sourceTokenSuffix_trans prefixDeclarations eofSuffix⟩
                                   | cons extra rest =>
-                                      simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                      simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                         moduleResult, pathResult, headerResult, importsResult,
                                         declarationsResult, runResult, afterDeclarationsEq,
                                         tailEq, Bind.bind, Except.bind,
-                                        Pure.pure, Except.pure] at accepted
+                                        Pure.pure, Except.pure]
                           | some runPair =>
                               obtain ⟨runToken, afterRunKeyword⟩ := runPair
                               cases expressionResult :
                                   parseExpression (tokens.length * 4 + 1) 1 0 afterRunKeyword with
                               | error expressionError =>
-                                  simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                  simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                     moduleResult, pathResult, headerResult, importsResult,
                                     declarationsResult, runResult, expressionResult,
-                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                    Bind.bind, Except.bind, Pure.pure, Except.pure]
                               | ok expressionPair =>
                                   obtain ⟨expression, afterExpression⟩ := expressionPair
                                   cases depthResult :
                                       validateParsedExprDepth expression (tokens.length + 1) with
                                   | error depthError =>
-                                      simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                      simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                         moduleResult, pathResult, headerResult, importsResult,
                                         declarationsResult, runResult, expressionResult,
                                         depthResult, Bind.bind, Except.bind,
-                                        Pure.pure, Except.pure] at accepted
+                                        Pure.pure, Except.pure]
                                   | ok _ =>
                                       cases semicolonResult :
                                           expectSymbol afterExpression ";" with
                                       | error semicolonError =>
-                                          simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                          simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                             moduleResult, pathResult, headerResult, importsResult,
                                             declarationsResult, runResult, expressionResult,
                                             depthResult, semicolonResult, Bind.bind, Except.bind,
-                                            Pure.pure, Except.pure] at accepted
+                                            Pure.pure, Except.pure]
                                       | ok semicolonPair =>
                                           obtain ⟨runSemicolon, afterRun⟩ := semicolonPair
                                           have h6 := matchKeyword_success_suffix runResult
@@ -3160,22 +3160,22 @@ theorem parseModuleSource_success_eof_suffix
                                           have prefixAll := sourceTokenSuffix_trans prefix123456 h8
                                           cases afterRunEq : afterRun with
                                           | nil =>
-                                              simp [parseModuleSource, sourceParserThrow_eq, lexResult,
+                                              simp_all [parseModuleSource, sourceParserThrow_eq, lexResult,
                                                 moduleResult, pathResult, headerResult, importsResult,
                                                 declarationsResult, runResult, expressionResult,
                                                 depthResult, semicolonResult, afterRunEq,
-                                                Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                                Bind.bind, Except.bind, Pure.pure, Except.pure]
                                           | cons eof tail =>
                                               cases tailEq : tail with
                                               | nil =>
                                                   cases eofCheck : (eof.kind == .eof) with
                                                   | false =>
-                                                      simp [parseModuleSource, sourceParserThrow_eq,
+                                                      simp_all [parseModuleSource, sourceParserThrow_eq,
                                                         lexResult, moduleResult, pathResult, headerResult,
                                                         importsResult, declarationsResult, runResult,
                                                         expressionResult, depthResult, semicolonResult,
                                                         afterRunEq, tailEq, eofCheck,
-                                                        Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                                        Bind.bind, Except.bind, Pure.pure, Except.pure]
                                                   | true =>
                                                       have eofKind : eof.kind = .eof := by
                                                         simpa [sourceTokenKind_beq_eq] using eofCheck
@@ -3184,22 +3184,17 @@ theorem parseModuleSource_success_eof_suffix
                                                       have eofSuffix : sourceTokenSuffix [eof] afterRun := by
                                                         rw [afterRunSingleton]
                                                         exact ⟨[], by simp⟩
-                                                      exact ⟨tokens, eof, lexResult, eofKind,
+                                                      exact ⟨tokens, eof, (by simpa [lexResult]), eofKind,
                                                         sourceTokenSuffix_trans prefixAll eofSuffix⟩
                                               | cons extra rest =>
-                                                  simp [parseModuleSource, sourceParserThrow_eq,
+                                                  simp_all [parseModuleSource, sourceParserThrow_eq,
                                                     lexResult, moduleResult, pathResult, headerResult,
                                                     importsResult, declarationsResult, runResult,
                                                     expressionResult, depthResult, semicolonResult,
                                                     afterRunEq, tailEq, Bind.bind, Except.bind,
-                                                    Pure.pure, Except.pure] at accepted
+                                                    Pure.pure, Except.pure]
 
-/-- Source-span JSON projection used by independent parser/certificate fixtures. -/
-def spanToJson (span : SourceLexSpan) : Json :=
-  Json.mkObj [
-    ("source", Json.str span.sourceName),
-    ("start", toJson span.startOffset),
-    ("end", toJson span.endOffset),
+d", toJson span.endOffset),
     ("line", toJson span.startLine),
     ("column", toJson span.startColumn),
     ("end_line", toJson span.endLine),
