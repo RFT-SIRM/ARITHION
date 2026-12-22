@@ -43,6 +43,16 @@ After structural decoding, the Lean consumer checks each declaration expression:
 5. The ordered declaration copy must be identical to the declared copy,
    including source spelling records.
 
+For each module, `external_names` is the concatenation of the global IDs
+exported by its direct imports. Import paths are ordered lexicographically;
+within each imported module, global declarations are ordered by declaration
+spelling. The decoder checks exact sequence equality with this projection:
+`validModuleRecords_directImportProjection` exposes that accepted module
+records satisfy it. The projection does not traverse transitive imports, so a
+declaration exported only by an imported module's own dependency is not
+re-exported.
+
+
 The decoder also keeps the v1 checks for canonical IDs, exact import visibility,
 dependency edges, topological order, bounded canonical JSON, canonical rational
 values, and exact fields/tags.

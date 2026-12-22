@@ -341,11 +341,21 @@ private def insertGlobalByDeclarationName (entry : DecodedNameEntry) :
 private def sortGlobalEntries (entries : List DecodedNameEntry) : List DecodedNameEntry :=
   entries.foldl (fun sorted entry => insertGlobalByDeclarationName entry sorted) []
 
-private def expectedExternalIds (entries : List DecodedNameEntry) (imports : List String) :
-    List CertName :=
+/--
+Canonical global IDs exposed by a module's direct imports. Each imported
+module contributes its global declarations sorted by declaration spelling;
+the imports themselves are consumed in their validated canonical order.
+Transitive imports are not traversed.
+-/
+def expectedDirectImportIds
+    (entries : List DecodedNameEntry) (imports : List String) : List CertName :=
   imports.flatMap fun imported =>
     (sortGlobalEntries (entries.filter fun entry =>
       entry.kind == "global" && entry.moduleName == imported)).map fun entry => entry.id
+
+private def moduleExternalNamesMatch
+    (entries : List DecodedNameEntry) (module : DecodedModule) : Bool :=
+  decide (module.externalNames = expectedDirectImportIds entries module.imports)
 
 private def declarationCount (modules : List DecodedModule) : Nat :=
   modules.foldl (fun count module => count + module.declarations.length) 0
@@ -994,7 +1004,7 @@ private def sameDeclarationRecord
   left.kind == right.kind &&
   left.valueJson.compress == right.valueJson.compress
 
-private def validModuleRecords (document : DecodedDocument) : Bool := Id.run do
+private def validModuleRecordsBody (document : DecodedDocument) : Bool := Id.run do
   if document.moduleOrder.length > maxModules then return false
   if document.modules.length != document.moduleOrder.length then return false
   if !(decide document.moduleOrder.Nodup) then return false
@@ -1023,12 +1033,37 @@ private def validModuleRecords (document : DecodedDocument) : Bool := Id.run do
       | _, _ => false) then return false
     if !(module.imports.all fun imported => (moduleByName document.modules imported).isSome) then
       return false
-    if module.externalNames != expectedExternalIds document.nameTable module.imports then
-      return false
     if !(checkResolverOrderCertificate module.externalNames
         (module.declarations.map fun declaration => declaration.source)
         module.certificate) then return false
   return true
+
+/--
+All external IDs in a valid module record are exactly the canonical global-ID
+projection of that module's direct imports. This is a sequence equality, so it
+also fixes the grouping and order: imported module path first, declaration
+spelling second.
+-/
+def validModuleRecords (document : DecodedDocument) : Bool :=
+  (document.modules.all (moduleExternalNamesMatch document.nameTable)) &&
+    validModuleRecordsBody document
+
+theorem validModuleRecords_directImportProjection
+    {document : DecodedDocument}
+    (checked : validModuleRecords document = true) :
+    ∀ module, module ∈ document.modules →
+      module.externalNames = expectedDirectImportIds document.nameTable module.imports := by
+  have allChecked :
+      document.modules.all (moduleExternalNamesMatch document.nameTable) = true := by
+    unfold validModuleRecords at checked
+    cases result : document.modules.all (moduleExternalNamesMatch document.nameTable) with
+    | false => simp [result] at checked
+    | true => rfl
+  intro module member
+  have moduleChecked := listAllTrue_of_mem allChecked module member
+  unfold moduleExternalNamesMatch at moduleChecked
+  exact of_decide_eq_true moduleChecked
+
 
 def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument := do
   let json ← parseCanonicalJson raw
