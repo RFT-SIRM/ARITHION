@@ -790,6 +790,57 @@ theorem parseExpressionRest_success_suffix_step
           exact ⟨[], by simp⟩
 
 /--
+The numeric prefix branch consumes exactly its leading number token, then
+inherits suffix preservation from the precedence-climbing rest parser.
+-/
+theorem parseExpressionPrefix_number_success_suffix
+    {fuel : Nat}
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (token : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (isNumber : (token.kind == .number) = true)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (token :: tail) := by
+  cases numberResult : parseRationalToken token false with
+  | error numberError =>
+      simp [parseExpressionPrefix, isNumber, numberResult,
+        Bind.bind, Except.bind] at accepted
+  | ok numberValue =>
+      cases restResult :
+          parseExpressionRest fuel depth minimumPrecedence
+            (ParsedExpr.number numberValue token.span) tail with
+      | error restError =>
+          simp [parseExpressionPrefix, isNumber, numberResult, restResult,
+            Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+      | ok restPair =>
+          obtain ⟨finalExpression, finalRemaining⟩ := restPair
+          have parsed :
+              parseExpressionPrefix (fuel + 1) depth minimumPrecedence
+                (token :: tail) = .ok (finalExpression, finalRemaining) := by
+            simp [parseExpressionPrefix, isNumber, numberResult, restResult,
+              Bind.bind, Except.bind, Pure.pure, Except.pure]
+          rw [parsed] at accepted
+          have pairEquality :
+              (finalExpression, finalRemaining) = (expression, remaining) := by
+            injection accepted
+          have remainingEq : remaining = finalRemaining :=
+            (congrArg Prod.snd pairEquality).symm
+          subst remaining
+          have headSuffix : sourceTokenSuffix tail (token :: tail) := by
+            exact ⟨[token], by simp⟩
+          have restSuffix' :=
+            restSuffix depth minimumPrecedence
+              (ParsedExpr.number numberValue token.span) tail
+              finalExpression finalRemaining restResult
+          exact sourceTokenSuffix_trans headSuffix restSuffix'
+
+/--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long
 left-associative chains that do not require deep recursive descent.
