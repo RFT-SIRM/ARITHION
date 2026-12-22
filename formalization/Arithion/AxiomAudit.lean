@@ -1,8 +1,8 @@
 import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
-import Arithion.SourceCoreEvaluation
 import Arithion.ResolverCertificate
 import Arithion.ResolverCertificateJson
+import Arithion.SourceCoreEvaluation
 
 #print axioms Arithion.QEquality.normalizesTo_sound
 #print axioms Arithion.QEquality.sound

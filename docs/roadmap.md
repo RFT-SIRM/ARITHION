@@ -76,11 +76,12 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Independently derive the v2 certificate projection from parsed `ModuleAst` values and compare every serialized declaration, type, expression node, binder path/spelling, name ID, namespace, module order, and dependency edge against a deterministic four-module corpus covering the bounded AST grammar, a transitive import chain, precedence/associativity, nested calls, and repeated-name shadowing; assert direct-import-only visibility and send the generated fixture through the Lean decoder.
 - [x] Add a proof-carrying Lean typed-decoder entry point for resolver v2: infer expression types, check declaration annotations in certified dependency order with validated direct-import type contexts, return occurrence and typing evidence, and preserve the resolver-only APIs.
 - [x] Add a separately versioned source-program certificate v1 carrying the root `run` expression, canonical run-local binder IDs, exact variable-occurrence correspondence, and a Lean-checked root result type without changing resolver v2.
-- [x] Define big-step semantics for the resolved source/core fragment (Rat, GaussianRat, Bool, lexical closures, call-by-value application, non-recursive `let`) and prove that structural lowering simulates every source evaluation with a corresponding result value.
 - [x] Flatten all reachable module declarations in the Lean-checked canonical order; derive a complete prefix-typing proof from the empty context and retain a `CoreHasType` proof for the full nested-let program plus root `run`.
+- [x] Define big-step source/core evaluation for `Rat`, Gaussian rationals, `Bool`, lexical variables, arithmetic, equality, closures, application, and non-recursive `let`; prove that structural lowering simulates every source evaluation and preserves the result value relation.
 - [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text, including exact correspondence for every source string. The finite fixture is not a universal parser-refinement proof.
 - [ ] Prove that the Python namespace builder constructs the same name-to-symbol mapping for arbitrary source text.
-- [ ] Prove source-to-core semantic preservation before classifying the complete elaborator as proof-checked.
+- [ ] Prove that the Python parser constructs the formal source AST for arbitrary input and that the Python namespace builder produces the same direct-import/local name environment as the Lean model.
+- [ ] Relate the Python source compiler's emitted core terms and the Python evaluator (including free-variable closure capture) to the Lean source/core operational semantics for arbitrary accepted programs. The current theorem is model-level and does not verify Python execution.
 
 ## M3 — proof objects and checker
 

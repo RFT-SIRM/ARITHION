@@ -43,9 +43,12 @@ arguments before simulating the body. `let` does the same after evaluating its
 initializer in the outer environment. Arithmetic and equality cases preserve
 their exact Rat, GaussianRat, and Bool results.
 
-The new theorems are included in AxiomAudit. Their dependencies must be read
-from the generated CI output; this specification does not presume an axiom
-profile in advance.
+The theorems are included in AxiomAudit. On the verified Lean 4.33.1 CI build,
+`EnvironmentCorrespondence.lookup` depends on `[propext]`, and
+`lower_preserves_evaluation` depends on
+`[propext, Classical.choice, Quot.sound]`. The CI output also contains an
+existing non-fatal linter warning in `ResolverCertificate.lean`; the new
+module builds without Lean errors or `sorry` declarations.
 
 ## Trust boundary
 

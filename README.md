@@ -86,6 +86,25 @@ the v1 envelope supplies the separate proof-carrying program boundary. The
 independent Python AST oracle remains finite regression evidence, not a
 universal proof of parser refinement.
 
+### Lean source/core operational semantics
+
+The Lean model now defines big-step evaluation for the resolved source and
+lowered core fragments: exact `Rat`, Gaussian-rational pairs, `Bool`, lexical
+variables, addition, multiplication, equality, lambdas, call-by-value
+application, and non-recursive `let`. The theorem
+`Arithion.SourceCoreEvaluation.lower_preserves_evaluation` proves that each
+source evaluation is simulated by the structurally lowered core term and
+produces a corresponding result value. The proof includes lexical shadowing
+and closure application; function values are related structurally, not by
+extensional equality.
+
+This is a theorem between two explicit Lean semantics. The model closures
+retain corresponding whole environments, whereas the Python evaluator stores
+only free-variable captures. The theorem therefore does not claim equivalence
+with the Python runtime, its closure representation, or arbitrary Python
+compiler output. Parser refinement and Python namespace/compiler/evaluator
+correspondence remain open.
+
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 
 ### Proof checking and Lean formalization
@@ -144,12 +163,3 @@ Do not infer a universal algebraic, tensor, physical, or source-language theorem
 - `docs/` — architecture, trust boundaries, research provenance, roadmap, and continuation handoff.
 
 See [the development roadmap](docs/roadmap.md), [the trust boundary](docs/architecture/trust-boundary.md), and [the continuation handoff](docs/NEXT_SESSION.md) for current scope and remaining obligations.
-
- 
-The Lean source/core model now also has big-step operational semantics for
-Rat, GaussianRat, Bool, lexical closures, application, and non-recursive
-`let`. The theorem `Arithion.SourceCoreEvaluation.lower_preserves_evaluation`
-proves that every source evaluation is simulated by its structurally lowered
-core term, with a corresponding result value and closure environment. This is
-a Lean-model theorem; it does not yet establish equivalence with the Python
-evaluator or its free-variable closure-capture optimization.
