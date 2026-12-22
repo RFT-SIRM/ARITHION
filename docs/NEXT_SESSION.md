@@ -1,28 +1,29 @@
 # Arithion — continuation handoff
 
-Start from the live repository state and this file. Verify the latest Actions run on the exact branch head before changing source.
+Start from the live repository state and this file. Verify the latest Actions run on the exact default-branch head before changing source.
 
 ## Current repository state — 2026-12-22
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is still `Основной` at `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. The separate `main` branch is an older regular branch at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`; it is neither the default branch nor current. The branch-name cleanup is still pending. Do not create another `main` branch.
-- PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications using a curated squash title. Merge commit: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
-- M2 — source language and elaboration — is complete. The parser/resolver evidence and its explicit Python trust boundary are recorded in README, roadmap, and the historical sections below.
-- M3 — proof objects and checker — is now implemented end to end on `research/conditional-q-equality-v0.2-implementation`: primary v0.2 checker, proof-object v2 codec, independent Fraction-based v2 verifier, adversarial/differential tests, documentation, provenance, and a CI example that exercises both verifiers.
-- Current verified implementation/documentation candidate: `7e98d868d6eaac3bd42947d53157779879a08e01`. Push CI [#51158359110](https://github.com/RFT-SIRM/ARITHION/actions/runs/51158359110) passed on this exact SHA: 375 Python tests, compilation, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit.
+- GitHub's configured default branch is still named `Основной`, now at `e9f8912148680d62898fffba692edee148fdc758`. The separate `main` branch remains an older, non-default ref at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`. The branch-name cleanup is pending; do not create another `main` branch.
+- PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications. Curated squash merge: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
+- PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed on that exact default HEAD.
+- M2 — source language and elaboration — is complete. Its Lean-model theorems, finite Python conformance evidence, and explicit trust boundary remain documented below and in README.
+- M3 — proof objects and checker — is complete: immutable v0.1 checker/proof-object v1; separate v0.2 checker, proof-object v2, independent Fraction verifier, adversarial and differential tests, end-to-end example, CI, specifications, provenance, and trust-boundary documentation.
+- Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed: 375 Python tests, compileall, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `Arithion.QEqualityContext.normalizesTo_sound`, `Arithion.QEqualityContext.eval_eq_default_of_closed`, and `Arithion.QEqualityContext.sound`. These results are not axiom-free.
+- A non-empty v0.2 assumption context remains conditional. Neither checker proves assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. The Python checker, codec, and independent verifier remain in the trusted computing base.
 - Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
-- A non-empty v0.2 assumption context remains conditional. Neither checker proves the assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. Both v0.2 Python verifiers remain in the trusted computing base.
-- M3 is complete at the stated boundary. M4 (approximate execution/optimization) and M5 (later mathematical libraries/backends) are deliberately deferred; do not begin either without further direction.
+- M4 (approximate execution and optimization) and M5 (additional mathematical libraries and backends) are deliberately deferred; do not begin either without further direction.
 - Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
 
-## Next repository action
+## Current checkpoint
 
-Integrate the verified M3 implementation branch into the configured default branch. After merge, update this handoff to the exact merge SHA and post-merge CI result. Then stop at M3; M4 and M5 remain deferred.
+Stages 1–3 are complete and integrated. No unfinished M3 item remains. The next repository work is held at the user's direction; M4 and M5 remain deferred. The outstanding naming cleanup is to make the configured default branch English (`main`) and retire or reconcile the stale separate `main` ref without losing history.
 
 ## Included implementation
 
-The merged tree includes canonical core serialization, the bounded Q-equality proof kernel, proof-object v1, an independent Fraction-based verifier, verifier conformance and resource-bound tests, Lean 4 formalization of the closed Q-equality derivation relation, canonical rational-pair correspondence, typed lexical bindings, and the first-class non-recursive function core.
+The merged tree includes canonical core serialization; the immutable Q-equality v0.1 kernel and proof-object v1; the separately versioned conditional v0.2 checker, proof-object v2 codec, and independent Fraction verifier; adversarial and differential tests; Lean 4 formalizations of both equality calculi and rational-pair correspondence; typed lexical bindings; and the first-class non-recursive function core.
 
 Function core details:
 - Structural `FunctionType`, `Lambda`, and `ApplyFunction`.
@@ -37,15 +38,16 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Latest verified implementation evidence
 
-Implementation and documentation candidate: [commit `7e98d868d6eaac3bd42947d53157779879a08e01`](https://github.com/RFT-SIRM/ARITHION/commit/7e98d868d6eaac3bd42947d53157779879a08e01). CI [#51158359110](https://github.com/RFT-SIRM/ARITHION/actions/runs/51158359110) passed on that exact SHA.
+The integrated M3 implementation is at default-branch HEAD [`e9f8912148680d62898fffba692edee148fdc758`](https://github.com/RFT-SIRM/ARITHION/commit/e9f8912148680d62898fffba692edee148fdc758). Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed on that exact SHA.
 
-- Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 round trip checked by both verifiers.
+- Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 example checked by both v0.2 verifiers.
 - Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.
 - Generated resolver, source-program, lexer, and parser certificate fixture checks passed.
 - AxiomAudit executed and reported `[propext, Classical.choice, Quot.sound]` for the three conditional-equality theorems.
-- The primary v0.2 checker, v2 codec, and independent Fraction verifier are separately implemented. The latter imports neither the primary checker nor the primary codec.
+- The v0.2 primary checker, proof-object v2 codec, and independent Fraction verifier are separate implementations. The independent verifier imports neither the primary checker nor its codec.
 
-Earlier implementation checkpoints are recorded in CI runs #51155560827, #51156217141, and #51156906415. One intermediate test-only fixture failure was corrected before the verified head above; do not treat the failed intermediate run as the current result.
+Implementation provenance for the v0.2 source modules and their original code-level verification is recorded in `spec/provenance/q-equality-v0.2-2026-12-22.json`. The record is explicitly unsigned.
+
 
 ## Trust boundary
 
@@ -282,11 +284,11 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 
 ## M3 completion and deferred scope
 
-Stages 1, 2, and 3 of the Q-equality proof-object milestone are complete and verified: the v0.2 checker, proof-object v2 codec, and independent Fraction verifier are integrated in the implementation branch with adversarial and differential tests, documentation, provenance, and an end-to-end CI example.
+M3 is complete and merged. Its implemented scope comprises the closed v0.1 Q-equality kernel and proof-object v1, plus the separate conditional v0.2 kernel, proof-object v2, independent Fraction-based verifier, bounded-input validation, adversarial/differential tests, generated examples, provenance, and updated documentation.
 
-Preserve the v0.1 kernel and proof-object v1. Do not extend the proof language or change acceptance semantics without a new versioned specification and soundness argument.
+Preserve the v0.1 API and wire format. Do not expand the v0.2 logic or change evidence labels without a new versioned specification, soundness argument, and independent test plan.
 
-M4 and M5 are intentionally deferred. Do not start interval/approximate execution, optimizations, additional mathematical libraries, or hardware backends in this continuation.
+M4 and M5 are intentionally deferred. Do not start interval/approximate execution, optimizations, extra mathematical libraries, or hardware backends in this continuation.
 
 ## Change discipline
 
