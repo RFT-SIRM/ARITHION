@@ -196,6 +196,72 @@ class ResolverOrderCertificateTests(unittest.TestCase):
         self.assertNotEqual(local_let_id, imported_offset_id)
         self.assertNotEqual(function_parameter_id, local_let_id)
 
+    def test_nested_lambda_let_shadowing_preserves_each_variable_occurrence_id(self):
+        sources = {
+            "lib.core": "module lib.core; let globalOffset: Rat=100;",
+            "app.main": (
+                "module app.main; import lib.core; "
+                "fn probe(offset: Rat)->Rat="
+                "let offset: Rat=(lambda offset: Rat => offset+globalOffset)(offset) in "
+                "(lambda offset: Rat => offset+globalOffset)(offset); "
+                "run probe(4);"
+            ),
+        }
+        certificate = export_resolver_order_certificate(sources, "app.main")
+        ids = _global_ids(certificate)
+        binders = {
+            tuple(entry["path"]): entry["id"]
+            for entry in certificate["name_table"]
+            if entry["kind"] == "binder"
+            and entry["module"] == "app.main"
+            and entry["declaration"] == "probe"
+        }
+        app = _module_certificate(certificate, "app.main")
+        probe = next(
+            item for item in app["declarations"]
+            if item["declaration"] == "probe"
+        )
+        local_let = probe["value"]["body"]
+        function_parameter = binders[("function_parameter",)]
+        value_lambda_parameter = binders[
+            ("function_body", "let_value", "function", "lambda_parameter")
+        ]
+        local_let_binder = binders[("function_body", "let_name")]
+        body_lambda_parameter = binders[
+            ("function_body", "let_body", "function", "lambda_parameter")
+        ]
+        global_offset = ids[("lib.core", "globalOffset")]
+
+        value_lambda_body = local_let["value"]["function"]["body"]
+        self.assertEqual(value_lambda_body["tag"], "add")
+        self.assertEqual(
+            value_lambda_body["left"],
+            {"tag": "variable", "name": value_lambda_parameter, "spelling": "offset"},
+        )
+        self.assertEqual(
+            value_lambda_body["right"],
+            {"tag": "variable", "name": global_offset, "spelling": "globalOffset"},
+        )
+        self.assertEqual(
+            local_let["value"]["argument"],
+            {"tag": "variable", "name": function_parameter, "spelling": "offset"},
+        )
+
+        body_lambda_body = local_let["body"]["function"]["body"]
+        self.assertEqual(body_lambda_body["tag"], "add")
+        self.assertEqual(
+            body_lambda_body["left"],
+            {"tag": "variable", "name": body_lambda_parameter, "spelling": "offset"},
+        )
+        self.assertEqual(
+            body_lambda_body["right"],
+            {"tag": "variable", "name": global_offset, "spelling": "globalOffset"},
+        )
+        self.assertEqual(
+            local_let["body"]["argument"],
+            {"tag": "variable", "name": local_let_binder, "spelling": "offset"},
+        )
+
     def test_imports_are_encoded_as_ordered_direct_external_names_only(self):
         sources = {
             "base.core": "module base.core; let base: Rat=4;",
