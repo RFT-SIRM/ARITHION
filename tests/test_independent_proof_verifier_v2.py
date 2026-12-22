@@ -294,6 +294,84 @@ class IndependentVerifierV2Tests(unittest.TestCase):
         with self.assertRaises(IndependentVerificationError):
             verify_proof_bytes(raw)
 
+    def test_both_reject_transitivity_middle_mismatch(self):
+        atom = lambda n: {"tag": "q-const", "value": {"tag": "q", "numerator": str(n), "denominator": "1"}}
+        body = {
+            "format": "arithion-proof-object", "version": 2, "kernel": KERNEL_ID,
+            "context": {"variables": [], "assumptions": []},
+            "statement": {"tag": "q-equality", "left": atom(1), "right": atom(2)},
+            "proof": {
+                "tag": "trans",
+                "first": {"tag": "refl", "expression": atom(1)},
+                "second": {"tag": "refl", "expression": atom(2)},
+            },
+        }
+        raw = canonical(body)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(raw)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(raw)
+
+    def test_both_enforce_depth_node_variable_and_decimal_limits(self):
+        atom = {"tag": "q-const", "value": {"tag": "q", "numerator": "1", "denominator": "1"}}
+        nested = atom
+        for _ in range(100):
+            nested = {"tag": "q-neg", "value": nested}
+        deep = {
+            "format": "arithion-proof-object", "version": 2, "kernel": KERNEL_ID,
+            "context": {"variables": [], "assumptions": []},
+            "statement": {"tag": "q-equality", "left": nested, "right": nested},
+            "proof": {"tag": "refl", "expression": nested},
+        }
+        raw = canonical(deep)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(raw)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(raw)
+
+        equality = {"tag": "q-equality", "left": atom, "right": atom}
+        node_heavy = {
+            "format": "arithion-proof-object", "version": 2, "kernel": KERNEL_ID,
+            "context": {"variables": [], "assumptions": [equality] * 10_001},
+            "statement": {"tag": "q-equality", "left": atom, "right": atom},
+            "proof": {"tag": "refl", "expression": atom},
+        }
+        raw = canonical(node_heavy)
+        self.assertLess(len(raw), MAX_PROOF_BYTES)
+        with self.assertRaisesRegex(ProofObjectError, "node budget"):
+            loads_proof(raw)
+        with self.assertRaisesRegex(IndependentVerificationError, "node budget"):
+            verify_proof_bytes(raw)
+
+        too_many_variables = {
+            "format": "arithion-proof-object", "version": 2, "kernel": KERNEL_ID,
+            "context": {"variables": [f"v{i:04d}" for i in range(4_097)], "assumptions": []},
+            "statement": {"tag": "q-equality", "left": atom, "right": atom},
+            "proof": {"tag": "refl", "expression": atom},
+        }
+        raw = canonical(too_many_variables)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(raw)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(raw)
+
+        over_digits = "1" * (MAX_INTEGER_DIGITS + 1)
+        bad_integer = {
+            "format": "arithion-proof-object", "version": 2, "kernel": KERNEL_ID,
+            "context": {"variables": [], "assumptions": []},
+            "statement": {
+                "tag": "q-equality",
+                "left": {"tag": "q-const", "value": {"tag": "q", "numerator": over_digits, "denominator": "1"}},
+                "right": atom,
+            },
+            "proof": {"tag": "refl", "expression": atom},
+        }
+        raw = canonical(bad_integer)
+        with self.assertRaises(ProofObjectError):
+            loads_proof(raw)
+        with self.assertRaises(IndependentVerificationError):
+            verify_proof_bytes(raw)
+
     def test_resource_limits_and_invalid_inputs(self):
         with self.assertRaises(ProofObjectError):
             loads_proof(b" " * (MAX_PROOF_BYTES + 1))
