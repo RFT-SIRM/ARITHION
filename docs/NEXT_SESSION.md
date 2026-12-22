@@ -6,15 +6,15 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
-- Verified squash-integration commit: `c508ff0c68ddb81a7f9f5df5f6e785093485c214`.
-- Handoff metadata was refreshed after the merge; its verification run is [50917623132](https://github.com/RFT-SIRM/ARITHION/actions/runs/50917623132).
-- Integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash on 2026-12-21.
-- Squash source revision: `6af5854232f01a7b6db16249dac3e03796a199ab`.
-- The squash commit tree is identical to the verified source-branch tree: `696336a5e2343dc0b824e6abb375705aeef00858`.
-- Source branch retained for traceability: `research/lean-q-equality-v0.1`; its tree matches the default branch, but its history is not an ancestor of the squash commit.
-- PR CI: [50916935207](https://github.com/RFT-SIRM/ARITHION/actions/runs/50916935207) — Python and Lean jobs passed.
-- Post-merge CI on the default branch: [50917102420](https://github.com/RFT-SIRM/ARITHION/actions/runs/50917102420) — Python and Lean jobs passed.
-- No open pull requests were present immediately after the merge.
+- Current default HEAD: `325d3ee7a2fcd453e98ac007c4da83a537a52d3e`.
+- Core integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash.
+- Source-language parser PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash.
+- Parser source revision: `f1cef7b941eff1809de2945126c9f73a612c4f9a`.
+- PR CI: [50992155876](https://github.com/RFT-SIRM/ARITHION/actions/runs/50992155876) — Python and Lean jobs passed.
+- Post-merge CI on exact default HEAD: [50992304745](https://github.com/RFT-SIRM/ARITHION/actions/runs/50992304745) — Python and Lean jobs passed.
+- Parser source branch `research/source-language-parser-v0.1` is retained for traceability.
+- Historical branches from earlier milestones remain as references; do not delete them without checking whether they contain unique tree content.
+- No open pull requests remain.
 
 ## Included implementation
 
@@ -52,16 +52,17 @@ They identify source revisions, blob hashes, CI runs, commands, outcomes, and th
 
 Lean formalizes the closed Q-equality semantics and selected rational-pair operation correspondences. It does not prove the Python source, JSON parser, typed IR, function closures, or general evaluator. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
 
-## Source language v0.1
+## Source language v0.1 — merged and verified
 
-A bounded parser and immutable source AST have been implemented on branch `research/source-language-parser-v0.1`, commit candidate `b6ee6fb0e631941596e21a49384d1a03f76664a6`.
+The parser and immutable source AST are integrated in PR #2. Source revision `f1cef7b941eff1809de2945126c9f73a612c4f9a`; squash merge `325d3ee7a2fcd453e98ac007c4da83a537a52d3e`.
 
 - Module headers, dotted import declarations, top-level value/function declarations, and an optional final `run`.
 - Types: `Rat`, `GaussianRat`, `Bool`, and nested `Fn(domain,codomain)`.
 - Integer/rational literals, booleans, names, parentheses, `+`, `*`, `==`, one-argument calls, lambdas, and non-recursive local `let`.
-- Stable parse diagnostics with source spans and prior span on duplicate declarations.
+- Stable parse diagnostics with source spans and previous span on duplicate declarations.
 - Resource bounds: 1,000,000 source characters, 100,000 tokens including EOF, 4,096 numeric digits, and parser/type depth 128.
-- Local parser-specific regression tests: 28 PASS in an isolated Python package harness. Full project CI is still required to establish integration.
+- Source-parser regression tests: 28. Full suite after integration: 267 tests PASS.
+- New `examples/source_parser.py` is part of CI and Makefile examples.
 
 The parser only constructs source AST. It does not resolve imports, load files, type-check declarations, lower to the core IR, or execute source programs. It is not Lean-proved.
 
