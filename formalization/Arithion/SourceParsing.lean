@@ -886,10 +886,13 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
   have minusProperties := sourceTokenKindValue_eq isMinus
   have numberKind : numberToken.kind = .number := by
     simpa [sourceTokenKind_beq_eq] using isNumber
+  have numberNotMismatch : (numberToken.kind != .number) = false := by
+    rw [numberKind]
+    decide
   cases numberResult : parseRationalToken numberToken true with
   | error numberError =>
       simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-        numberKind, numberResult, Bind.bind, Except.bind,
+        numberKind, numberNotMismatch, numberResult, Bind.bind, Except.bind,
         sourceTokenKind_beq_eq] at accepted
   | ok numberValue =>
       let negativeExpression := ParsedExpr.number numberValue
@@ -898,7 +901,7 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
           parseExpressionRest fuel depth minimumPrecedence negativeExpression tail with
       | error restError =>
           simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-            numberKind, numberResult, restResult, negativeExpression,
+            numberKind, numberNotMismatch, numberResult, restResult, negativeExpression,
             Bind.bind, Except.bind, Pure.pure, Except.pure,
             sourceTokenKind_beq_eq] at accepted
       | ok restPair =>
@@ -908,7 +911,7 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
                 (minusToken :: numberToken :: tail) =
                   .ok (finalExpression, finalRemaining) := by
             simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-              numberKind, numberResult, restResult, negativeExpression,
+              numberKind, numberNotMismatch, numberResult, restResult, negativeExpression,
               Bind.bind, Except.bind, Pure.pure, Except.pure,
               sourceTokenKind_beq_eq]
           rw [parsed] at accepted
