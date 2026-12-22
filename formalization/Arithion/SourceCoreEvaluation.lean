@@ -442,13 +442,18 @@ Restrict an environment to bindings whose names are free in the lambda body.
 Filtering preserves the original order, including shadowed bindings with the
 same name, so first-binding lookup remains unchanged.
 -/
-noncomputable def captureEnvironment {α : Type}
-    (parameter : Name) (body : SourceExpr)
-    (environment : List (Name × α)) : List (Name × α) := by
+/-- Filter an environment by a proposition on binding names. -/
+noncomputable def filterEnvironment {α : Type}
+    (keep : Name → Prop) (environment : List (Name × α)) : List (Name × α) := by
   classical
   exact environment.filter
-    (fun binding =>
-      if sourceClosureCaptures parameter body binding.1 then true else false)
+    (fun binding => if keep binding.1 then true else false)
+
+/-- Keep exactly the free-variable bindings observed by a source lambda body. -/
+noncomputable def captureEnvironment {α : Type}
+    (parameter : Name) (body : SourceExpr)
+    (environment : List (Name × α)) : List (Name × α) :=
+  filterEnvironment (sourceClosureCaptures parameter body) environment
 
 /-- Filtering corresponding environments by the same name predicate preserves correspondence. -/
 theorem EnvironmentCorrespondence.filter
@@ -458,23 +463,21 @@ theorem EnvironmentCorrespondence.filter
       EnvironmentCorrespondence sourceEnvironment coreEnvironment)
     (keep : Name → Prop) :
     EnvironmentCorrespondence
-      (sourceEnvironment.filter fun binding =>
-        if keep binding.1 then true else false)
-      (coreEnvironment.filter fun binding =>
-        if keep binding.1 then true else false) := by
+      (filterEnvironment keep sourceEnvironment)
+      (filterEnvironment keep coreEnvironment) := by
   classical
   induction sourceEnvironment generalizing coreEnvironment with
   | nil =>
       cases corresponds
-      exact EnvironmentCorrespondence.nil
+      rfl
   | cons head tail ih =>
       rcases head with ⟨headName, headValue⟩
       cases corresponds with
       | cons headCorresponds tailCorresponds =>
           by_cases retained : keep headName
-          · simpa [retained] using
+          · simpa [filterEnvironment, retained] using
               EnvironmentCorrespondence.cons headCorresponds (ih tailCorresponds)
-          · simpa [retained] using ih tailCorresponds
+          · simpa [filterEnvironment, retained] using ih tailCorresponds
 
 /-- Python-style free-variable capture preserves source/core environment correspondence. -/
 theorem EnvironmentCorrespondence.capture
