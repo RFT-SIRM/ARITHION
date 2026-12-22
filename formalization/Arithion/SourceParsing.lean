@@ -997,6 +997,82 @@ theorem parseExpressionPrefix_true_success_suffix
 
 
 /--
+A parenthesized expression prefix preserves the exact suffix: it consumes
+the opening token, parses the inner expression, consumes the closing token,
+and delegates the remaining suffix to the rest parser.
+-/
+theorem parseExpressionPrefix_parenthesized_success_suffix
+    {fuel : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (openToken : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (isOpen : (openToken.kind == .symbol && openToken.value == "(") = true)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence (openToken :: tail) =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (openToken :: tail) := by
+  have openProperties := sourceTokenKindValue_eq isOpen
+  cases innerResult :
+      parseExpression fuel (depth + 1) 0 tail with
+  | error innerError =>
+      simp [parseExpressionPrefix, openProperties.1, openProperties.2,
+        innerResult, Bind.bind, Except.bind, sourceTokenKind_beq_eq] at accepted
+  | ok innerPair =>
+      obtain ⟨innerExpression, afterInner⟩ := innerPair
+      cases closeResult : expectSymbol afterInner ")" with
+      | error closeError =>
+          simp [parseExpressionPrefix, openProperties.1, openProperties.2,
+            innerResult, closeResult, Bind.bind, Except.bind,
+            sourceTokenKind_beq_eq] at accepted
+      | ok closePair =>
+          obtain ⟨closeToken, afterClose⟩ := closePair
+          let groupedExpression := setParsedExprSpan innerExpression
+            (coverSpan openToken.span closeToken.span)
+          cases restResult :
+              parseExpressionRest fuel depth minimumPrecedence groupedExpression afterClose with
+          | error restError =>
+              simp [parseExpressionPrefix, openProperties.1, openProperties.2,
+                innerResult, closeResult, restResult, groupedExpression,
+                Bind.bind, Except.bind, Pure.pure, Except.pure,
+                sourceTokenKind_beq_eq] at accepted
+          | ok restPair =>
+              obtain ⟨finalExpression, finalRemaining⟩ := restPair
+              have parsed :
+                  parseExpressionPrefix (fuel + 1) depth minimumPrecedence
+                    (openToken :: tail) = .ok (finalExpression, finalRemaining) := by
+                simp [parseExpressionPrefix, openProperties.1, openProperties.2,
+                  innerResult, closeResult, restResult, groupedExpression,
+                  Bind.bind, Except.bind, Pure.pure, Except.pure,
+                  sourceTokenKind_beq_eq]
+              rw [parsed] at accepted
+              have pairEquality :
+                  (finalExpression, finalRemaining) = (expression, remaining) := by
+                injection accepted
+              have remainingEq : remaining = finalRemaining :=
+                (congrArg Prod.snd pairEquality).symm
+              subst remaining
+              have headSuffix : sourceTokenSuffix tail (openToken :: tail) := by
+                exact ⟨[openToken], by simp⟩
+              have innerSuffix :=
+                expressionSuffix (depth + 1) 0 tail innerExpression afterInner innerResult
+              have closeSuffix := expectSymbol_success_suffix closeResult
+              have restSuffix' :=
+                restSuffix depth minimumPrecedence groupedExpression afterClose
+                  finalExpression finalRemaining restResult
+              exact sourceTokenSuffix_trans headSuffix
+                (sourceTokenSuffix_trans innerSuffix
+                  (sourceTokenSuffix_trans closeSuffix restSuffix'))
+
+/--
 The false boolean-literal prefix branch consumes its identifier token,
 then inherits suffix preservation from the rest parser.
 -/

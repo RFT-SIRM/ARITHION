@@ -74,3 +74,4 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_true_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_false_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionPrefix_unaryMinus_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_parenthesized_success_suffix
