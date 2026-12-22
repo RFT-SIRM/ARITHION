@@ -826,11 +826,35 @@ private theorem validVisibleNamespace_localNames_disjoint
   have checkedName := listAllTrue_of_mem allChecked name localMember
   exact of_decide_eq_true checkedName
 
+/--
+A variable occurrence accepted by the v2 source-name validator. The record
+retains the exact JSON traversal path and the lexical/global environment used
+for resolution, together with the proposition establishing the selected ID.
+-/
+structure ResolvedVariableOccurrence where
+  moduleName : String
+  declarationName : String
+  expressionPath : List String
+  spelling : String
+  identifier : CertName
+  lexical : List (String × CertName)
+  visibleGlobalIds : List CertName
+  resolution : SourceNameResolution spelling identifier lexical visibleGlobalIds
+
+/-- Every accepted variable occurrence re-resolves to its supplied ID. -/
+theorem resolvedVariableOccurrence_resolves
+    (occurrence : ResolvedVariableOccurrence) :
+    resolveSourceName occurrence.spelling occurrence.lexical
+      occurrence.visibleGlobalIds = some occurrence.identifier :=
+  resolveSourceName_complete occurrence.resolution
+
 private def validateVariableResolution
     (entries : List DecodedNameEntry)
     (module : DecodedModule)
+    (declarationName : String)
+    (path : List String)
     (lexical : List (String × CertName))
-    (json : Json) : Except String Unit := do
+    (json : Json) : Except String ResolvedVariableOccurrence := do
   let identifier ← natField json "name"
   let spelling ← stringField json "spelling"
   if !validSourceIdentifier spelling then
@@ -838,8 +862,19 @@ private def validateVariableResolution
   let visibleGlobalIds :=
     (visibleGlobalEntries entries module spelling).map fun entry => entry.id
   let resolved := resolveSourceName spelling lexical visibleGlobalIds
-  if sourceNameIdMatches identifier resolved then
-    pure ()
+  if checked : sourceNameIdMatches identifier resolved then
+    have resolution : SourceNameResolution spelling identifier lexical visibleGlobalIds :=
+      sourceNameIdMatches_sound (by simpa [resolved] using checked)
+    pure {
+      moduleName := module.moduleName
+      declarationName := declarationName
+      expressionPath := path
+      spelling := spelling
+      identifier := identifier
+      lexical := lexical
+      visibleGlobalIds := visibleGlobalIds
+      resolution := resolution
+    }
   else
     throw "variable identifier does not match its source-name resolution"
 
@@ -850,32 +885,39 @@ private partial def validateResolvedExpressionNames
     (declarationName : String)
     (path : List String)
     (lexical : List (String × CertName))
-    (json : Json) : Except String Unit := do
+    (json : Json) : Except String (List ResolvedVariableOccurrence) := do
   let tag ← stringField json "tag"
   match tag with
-  | "rational" => pure ()
-  | "boolean" => pure ()
-  | "variable" => validateVariableResolution entries module lexical json
-  | "add" =>
-      validateResolvedExpressionNames entries entriesById module declarationName
+  | "rational" => pure []
+  | "boolean" => pure []
+  | "variable" => do
+      let occurrence ← validateVariableResolution
+        entries module declarationName path lexical json
+      pure [occurrence]
+  | "add" => do
+      let leftOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["left"]) lexical (← field json "left")
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let rightOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["right"]) lexical (← field json "right")
-  | "multiply" =>
-      validateResolvedExpressionNames entries entriesById module declarationName
+      pure (leftOccurrences ++ rightOccurrences)
+  | "multiply" => do
+      let leftOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["left"]) lexical (← field json "left")
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let rightOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["right"]) lexical (← field json "right")
-  | "equal" =>
-      validateResolvedExpressionNames entries entriesById module declarationName
+      pure (leftOccurrences ++ rightOccurrences)
+  | "equal" => do
+      let leftOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["left"]) lexical (← field json "left")
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let rightOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["right"]) lexical (← field json "right")
-  | "apply" =>
-      validateResolvedExpressionNames entries entriesById module declarationName
+      pure (leftOccurrences ++ rightOccurrences)
+  | "apply" => do
+      let functionOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["function"]) lexical (← field json "function")
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let argumentOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["argument"]) lexical (← field json "argument")
+      pure (functionOccurrences ++ argumentOccurrences)
   | "lambda" => do
       let parameter ← natField json "parameter"
       let binder ← binderEntryAt entriesById module.moduleName declarationName
@@ -885,21 +927,23 @@ private partial def validateResolvedExpressionNames
         (path ++ ["lambda_body"]) ((binder.spelling, binder.id) :: lexical) body
   | "letIn" => do
       let value ← field json "value"
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let valueOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["let_value"]) lexical value
       let name ← natField json "name"
       let binder ← binderEntryAt entriesById module.moduleName declarationName
         name (path ++ ["let_name"])
       let body ← field json "body"
-      validateResolvedExpressionNames entries entriesById module declarationName
+      let bodyOccurrences ← validateResolvedExpressionNames entries entriesById module declarationName
         (path ++ ["let_body"]) ((binder.spelling, binder.id) :: lexical) body
+      pure (valueOccurrences ++ bodyOccurrences)
   | _ => throw s!"unknown expression tag during source-name validation: {tag}"
 
 private def validateDeclarationNameResolution
     (entries : List DecodedNameEntry)
     (entriesById : Array DecodedNameEntry)
     (module : DecodedModule)
-    (declaration : DecodedDeclaration) : Except String Unit := do
+    (declaration : DecodedDeclaration) :
+    Except String (List ResolvedVariableOccurrence) := do
   if declaration.kind == "function" then
     let parameter ← natField declaration.valueJson "parameter"
     let binder ← binderEntryAt entriesById module.moduleName declaration.declarationName
@@ -911,14 +955,24 @@ private def validateDeclarationNameResolution
     validateResolvedExpressionNames entries entriesById module declaration.declarationName
       [] [] declaration.valueJson
 
-private def validateSourceNameResolution
-    (document : DecodedDocument) : Except String Unit := do
+/--
+Return proof-carrying evidence for every variable occurrence in the decoded
+declarations. Each item was checked with the same nearest-binder/unique-global
+resolver used by the top-level certificate decoder.
+-/
+def validateSourceNameResolution
+    (document : DecodedDocument) :
+    Except String (List ResolvedVariableOccurrence) := do
   let entriesById := document.nameTable.toArray
+  let mut occurrences : List ResolvedVariableOccurrence := []
   for module in document.modules do
     if !validVisibleNamespace document.nameTable module then
       throw s!"module namespace is ambiguous or shadows a direct import: {module.moduleName}"
     for declaration in module.declarations do
-      validateDeclarationNameResolution document.nameTable entriesById module declaration
+      let declarationOccurrences ←
+        validateDeclarationNameResolution document.nameTable entriesById module declaration
+      occurrences := occurrences ++ declarationOccurrences
+  pure occurrences
 
 private def namespaceCollisionEntries : List DecodedNameEntry :=
   [ { id := 0, kind := "global", moduleName := "left.lib",
@@ -1358,7 +1412,12 @@ theorem validModuleRecords_directImportProjection
   exact of_decide_eq_true moduleChecked
 
 
-def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument := do
+/--
+Decode and validate a certificate while retaining a proof-carrying record for
+every source variable occurrence checked by the nearest-binder/global resolver.
+-/
+def decodeResolverOrderDocumentWithOccurrences (raw : String) :
+    Except String (DecodedDocument × List ResolvedVariableOccurrence) := do
   let json ← parseCanonicalJson raw
   let document ← decodeDocument json
   if document.modules.length > maxModules then
@@ -1369,7 +1428,12 @@ def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument :
     throw "resolver certificate name table is inconsistent"
   if !(validModuleRecords document) then
     throw "resolver certificate module graph or order is inconsistent"
-  validateSourceNameResolution document
+  let occurrences ← validateSourceNameResolution document
+  pure (document, occurrences)
+
+/-- Backward-compatible decoder that discards the optional occurrence evidence. -/
+def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument := do
+  let (document, _occurrences) ← decodeResolverOrderDocumentWithOccurrences raw
   pure document
 
 end ResolverCertificateJson

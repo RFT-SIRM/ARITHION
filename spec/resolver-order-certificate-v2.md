@@ -104,6 +104,33 @@ spelling mapping with the certificate binder table on the multi-module fixture.
 This is fixture-level implementation agreement, not universal correctness of
 Python parsing or AST construction.
 
+## Proof-carrying variable occurrence evidence
+
+`decodeResolverOrderDocumentWithOccurrences` preserves the variable-use
+evidence that the v2 decoder checks. It returns the decoded document together
+with one `ResolvedVariableOccurrence` record for every variable node visited
+while validating declaration expressions. Each record contains:
+
+- the owning module and declaration;
+- the structural expression path;
+- the exact source spelling and supplied numeric identifier;
+- the nearest-first lexical environment;
+- the visible global IDs filtered for that spelling and module namespace;
+- a Lean proof of `SourceNameResolution` for those exact inputs.
+
+The theorem `resolvedVariableOccurrence_resolves` derives that re-running
+`resolveSourceName` on the recorded spelling and environments returns exactly
+the supplied numeric ID. The original `decodeResolverOrderDocument` API remains
+backward-compatible and discards the optional evidence list after validation.
+The Lean CI fixture runner now invokes the evidence-returning API for both the
+fixed one-module fixture and the Python-generated multi-module fixture.
+
+This closes the gap between a validator that merely accepts or rejects a
+variable-use record and an inspectable, proof-carrying Lean result. It does not
+yet prove that Python's parser AST is equal to the decoded expression tree for
+all source programs; the nested-shadowing Python regression is finite
+implementation evidence for that separate boundary.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:

@@ -6,11 +6,9 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `8f44b27ad50f4deea366602c88fb5609010e84f1`.
-- PR [#9](https://github.com/RFT-SIRM/ARITHION/pull/9) merged exact binder structural path/ID correspondence and duplicate-free binder-site keys.
-- Post-merge CI [51050649844](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050649844) passed both `core` and `lean` jobs on this exact HEAD.
-- Merged resolver milestones: PRs #4–#9; see README, roadmap, and the v2 certificate specification for results and boundaries.
-- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
+- Current base snapshot: `e8dc2d627cbb87346776969014ad82bba6754be8`; the latest handoff CI [51050975552](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050975552) passed both jobs.
+- Merged resolver milestones: PRs #4–#9; see README and the v2 certificate specification for formal results.
+- Active branch: `research/variable-occurrence-resolution-evidence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -129,12 +127,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: source occurrence spelling and nearest-binder correspondence
+## Next milestone: parser expression-tree correspondence
 
-1. Prove that each decoded variable occurrence's source spelling and numeric ID satisfy the nearest lexical binder or visible-global relation in its decoded environment.
-2. Extract a reusable theorem from the decoder's variable-resolution checks rather than relying only on successful JSON validation.
-3. Compare the Python parser NameExpr occurrences and exporter _expression_record output against that theorem on adversarial nested lambda/let shadowing fixtures.
-4. Keep arbitrary source-parser refinement and source-to-core denotational preservation as separate obligations.
+1. Define a public path-indexed projection of variable occurrences from decoded `SourceExpr` values and relate it to the occurrence list collected from the original JSON records.
+2. Prove that the JSON decoder's source-expression result and its proof-carrying occurrence list have exactly the same structural paths and numeric IDs.
+3. Extend Python regressions to compare parser AST paths, exporter JSON paths, and resolver IDs across nested lambda/let shadowing.
+4. Keep arbitrary source parser refinement and source-to-core denotational preservation as separate final obligations.
 
 ## Change discipline
 
