@@ -1,0 +1,450 @@
+import Lean
+import Arithion.SourceLexing
+import Arithion.SourcePreservation
+
+namespace Arithion
+namespace SourceParsing
+
+open SourceLexing
+open SourcePreservation
+open Lean
+
+/-- Source expression AST before name resolution; original spellings and spans remain intact. -/
+inductive ParsedExpr where
+  | number : Rat → SourceLexSpan → ParsedExpr
+  | boolean : Bool → SourceLexSpan → ParsedExpr
+  | name : String → SourceLexSpan → ParsedExpr
+  | binary : String → ParsedExpr → ParsedExpr → SourceLexSpan → ParsedExpr
+  | call : ParsedExpr → ParsedExpr → SourceLexSpan → ParsedExpr
+  | lambda : String → SourceType → ParsedExpr → SourceLexSpan → ParsedExpr
+  | localLet : String → SourceType → ParsedExpr → ParsedExpr → SourceLexSpan → ParsedExpr
+  deriving Repr, DecidableEq
+
+/-- Parser diagnostics retain the stable code and primary source span. -/
+structure SourceParserError where
+  code : String
+  span : SourceLexSpan
+  deriving Repr, BEq, DecidableEq
+
+private def emptySpan (sourceName : String) : SourceLexSpan :=
+  {
+    sourceName := sourceName
+    startOffset := 0
+    endOffset := 0
+    startLine := 1
+    startColumn := 1
+    endLine := 1
+    endColumn := 1
+  }
+
+private def currentSpan (tokens : List SourceToken) : SourceLexSpan :=
+  match tokens with
+  | token :: _ => token.span
+  | [] => emptySpan "<parser>"
+
+private def parserError (code : String) (span : SourceLexSpan) : SourceParserError :=
+  { code := code, span := span }
+
+private def coverSpan (first last : SourceLexSpan) : SourceLexSpan :=
+  {
+    first with
+    endOffset := last.endOffset
+    endLine := last.endLine
+    endColumn := last.endColumn
+  }
+
+private def reservedWords : List String :=
+  ["module", "import", "let", "fn", "run", "lambda", "in", "true", "false"]
+
+/-- Consume one exact punctuation token. -/
+def expectSymbol (tokens : List SourceToken) (value : String) :
+    Except SourceParserError (SourceToken × List SourceToken) := do
+  let some token := tokens.head? |
+    throw (parserError "E_EXPECTED_SYMBOL" (currentSpan tokens))
+  if token.kind == .symbol && token.value == value then
+    match tokens with
+    | _ :: rest => pure (token, rest)
+    | [] => throw (parserError "E_EXPECTED_SYMBOL" token.span)
+  else
+    throw (parserError "E_EXPECTED_SYMBOL" token.span)
+
+/-- Consume one exact reserved word. -/
+def expectKeyword (tokens : List SourceToken) (value : String) :
+    Except SourceParserError (SourceToken × List SourceToken) := do
+  let some token := tokens.head? |
+    throw (parserError "E_EXPECTED_KEYWORD" (currentSpan tokens))
+  if token.kind == .identifier && token.value == value then
+    match tokens with
+    | _ :: rest => pure (token, rest)
+    | [] => throw (parserError "E_EXPECTED_KEYWORD" token.span)
+  else
+    throw (parserError "E_EXPECTED_KEYWORD" token.span)
+
+/-- Parse a source identifier, enforcing reserved-word and 128-code-point rules. -/
+def parseIdentifier (tokens : List SourceToken) :
+    Except SourceParserError (String × SourceLexSpan × List SourceToken) := do
+  let some token := tokens.head? |
+    throw (parserError "E_EXPECTED_IDENTIFIER" (currentSpan tokens))
+  if token.kind != .identifier || reservedWords.contains token.value then
+    throw (parserError "E_EXPECTED_IDENTIFIER" token.span)
+  if token.value.toList.length > 128 then
+    throw (parserError "E_INVALID_IDENTIFIER" token.span)
+  match tokens with
+  | _ :: rest => pure (token.value, token.span, rest)
+  | [] => throw (parserError "E_EXPECTED_IDENTIFIER" token.span)
+
+/-- Convert bounded ASCII decimal digits to a natural number. -/
+private def decimalNat (digits : List Char) : Nat :=
+  digits.foldl
+    (fun value digit => value * 10 + (digit.toNat - 48))
+    0
+
+/-- Parse a lexer NUMBER token, matching Fraction reduction and denominator checks. -/
+private def parseRationalToken (token : SourceToken) (negative : Bool) :
+    Except SourceParserError Rat := do
+  let characters := token.value.toList
+  if (characters.filter isAsciiDigit).length > 4096 then
+    throw (parserError "E_NUMERIC_LITERAL_LIMIT" token.span)
+  let (numeratorDigits, afterNumerator) := takeWhileChars isAsciiDigit characters
+  let (denominatorDigits, malformed) :=
+    match afterNumerator with
+    | [] => (['1'], [])
+    | '/' :: rest => (rest, [])
+    | _ => ([], afterNumerator)
+  if numeratorDigits.isEmpty || denominatorDigits.isEmpty ||
+      !malformed.isEmpty || !(denominatorDigits.all isAsciiDigit) then
+    throw (parserError "E_INVALID_RATIONAL" token.span)
+  let numeratorMagnitude := Int.ofNat (decimalNat numeratorDigits)
+  let numerator := if negative then -numeratorMagnitude else numeratorMagnitude
+  let denominator := decimalNat denominatorDigits
+  if denZero : denominator = 0 then
+    throw (parserError "E_INVALID_RATIONAL" token.span)
+  else
+    pure (Rat.normalize numerator denominator denZero)
+
+/-- Parse a bounded structural source type. -/
+def parseSourceType (fuel depth : Nat) (tokens : List SourceToken) :
+    Except SourceParserError (SourceType × List SourceToken) := do
+  if depth > 128 then
+    throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  match fuel with
+  | 0 =>
+      throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  | Nat.succ remainingFuel =>
+      let some token := tokens.head? |
+        throw (parserError "E_EXPECTED_TYPE" (currentSpan tokens))
+      if token.kind != .identifier then
+        throw (parserError "E_EXPECTED_TYPE" token.span)
+      let rest := tokens.drop 1
+      match token.value with
+      | "Rat" => pure (.rat, rest)
+      | "GaussianRat" => pure (.gaussianRat, rest)
+      | "Bool" => pure (.bool, rest)
+      | "Fn" =>
+          let (_, afterOpen) ← expectSymbol rest "("
+          let (domain, afterDomain) ←
+            parseSourceType remainingFuel (depth + 1) afterOpen
+          let (_, afterComma) ← expectSymbol afterDomain ","
+          let (codomain, afterCodomain) ←
+            parseSourceType remainingFuel (depth + 1) afterComma
+          let (_, afterClose) ← expectSymbol afterCodomain ")"
+          pure (.function domain codomain, afterClose)
+      | _ => throw (parserError "E_UNKNOWN_TYPE" token.span)
+
+/-- Recover the structural source span from a parsed expression. -/
+def parsedExprSpan : ParsedExpr → SourceLexSpan
+  | .number _ span => span
+  | .boolean _ span => span
+  | .name _ span => span
+  | .binary _ _ _ span => span
+  | .call _ _ span => span
+  | .lambda _ _ _ span => span
+  | .localLet _ _ _ _ span => span
+
+/-- Replace only the outer span of a parenthesized expression, as Python dataclasses.replace does. -/
+def setParsedExprSpan (expression : ParsedExpr) (span : SourceLexSpan) : ParsedExpr :=
+  match expression with
+  | .number value _ => .number value span
+  | .boolean value _ => .boolean value span
+  | .name name _ => .name name span
+  | .binary operator left right _ => .binary operator left right span
+  | .call function argument _ => .call function argument span
+  | .lambda parameter domain body _ => .lambda parameter domain body span
+  | .localLet name declaredType value body _ =>
+      .localLet name declaredType value body span
+
+private def operatorPrecedence (token : SourceToken) : Option Nat :=
+  if token.kind != .symbol then none
+  else
+    match token.value with
+    | "==" => some 5
+    | "+" => some 10
+    | "*" => some 20
+    | _ => none
+
+/--
+Precedence-climbing expression parser. The explicit fuel bounds parser work;
+the separate depth counter mirrors Python's recursive expression/type limit.
+-/
+def parseExpression (fuel depth minimumPrecedence : Nat)
+    (tokens : List SourceToken) :
+    Except SourceParserError (ParsedExpr × List SourceToken) := do
+  if depth > 128 then
+    throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  match fuel with
+  | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  | Nat.succ remainingFuel =>
+      match expectKeyword tokens "lambda" with
+      | .ok (start, afterLambda) =>
+          let (parameter, _, afterParameter) ← parseIdentifier afterLambda
+          let (_, afterColon) ← expectSymbol afterParameter ":"
+          let (domain, afterDomain) ← parseSourceType 128 1 afterColon
+          let (_, afterArrow) ← expectSymbol afterDomain "=>"
+          let (body, afterBody) ←
+            parseExpression remainingFuel (depth + 1) 0 afterArrow
+          let expression := ParsedExpr.lambda parameter domain body
+            (coverSpan start.span (parsedExprSpan body))
+          parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
+      | .error _ =>
+          match expectKeyword tokens "let" with
+          | .ok (start, afterLet) =>
+              let (name, _, afterName) ← parseIdentifier afterLet
+              let (_, afterColon) ← expectSymbol afterName ":"
+              let (declaredType, afterType) ← parseSourceType 128 1 afterColon
+              let (_, afterEquals) ← expectSymbol afterType "="
+              let (value, afterValue) ←
+                parseExpression remainingFuel (depth + 1) 0 afterEquals
+              let (_, afterIn) ← expectKeyword afterValue "in"
+              let (body, afterBody) ←
+                parseExpression remainingFuel (depth + 1) 0 afterIn
+              let expression := ParsedExpr.localLet name declaredType value body
+                (coverSpan start.span (parsedExprSpan body))
+              parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
+          | .error _ =>
+              parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
+
+
+where
+  parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
+      (tokens : List SourceToken) :
+      Except SourceParserError (ParsedExpr × List SourceToken) := do
+    match fuel with
+    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+    | Nat.succ remainingFuel => do
+        let some token := tokens.head? |
+          throw (parserError "E_EXPECTED_EXPRESSION" (currentSpan tokens))
+        let rest := tokens.drop 1
+        let (expression, remaining) ←
+          if token.kind == .number then
+            let value ← parseRationalToken token false
+            pure (ParsedExpr.number value token.span, rest)
+          else if token.kind == .symbol && token.value == "-" then
+            let some numberToken := rest.head? |
+              throw (parserError "E_INVALID_UNARY_MINUS" (currentSpan rest))
+            if numberToken.kind != .number then
+              throw (parserError "E_INVALID_UNARY_MINUS" numberToken.span)
+            let value ← parseRationalToken numberToken true
+            pure (ParsedExpr.number value
+              (coverSpan token.span numberToken.span), rest.drop 1)
+          else if token.kind == .identifier && token.value == "true" then
+            pure (ParsedExpr.boolean true token.span, rest)
+          else if token.kind == .identifier && token.value == "false" then
+            pure (ParsedExpr.boolean false token.span, rest)
+          else if token.kind == .symbol && token.value == "(" then
+            let (inner, afterInner) ←
+              parseExpression remainingFuel (depth + 1) 0 rest
+            let (close, afterClose) ← expectSymbol afterInner ")"
+            pure (setParsedExprSpan inner (coverSpan token.span close.span), afterClose)
+          else if token.kind == .identifier && !(reservedWords.contains token.value) then
+            if token.value.toList.length > 128 then
+              throw (parserError "E_INVALID_IDENTIFIER" token.span)
+            pure (ParsedExpr.name token.value token.span, rest)
+          else
+            throw (parserError "E_EXPECTED_EXPRESSION" token.span)
+        parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
+
+  parseExpressionRest (fuel depth minimumPrecedence : Nat)
+      (left : ParsedExpr) (tokens : List SourceToken) :
+      Except SourceParserError (ParsedExpr × List SourceToken) := do
+    match fuel with
+    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+    | Nat.succ remainingFuel =>
+        match tokens with
+        | token :: rest =>
+            if token.kind == .symbol && token.value == "(" && minimumPrecedence <= 30 then
+              let (argument, afterArgument) ←
+                parseExpression remainingFuel (depth + 1) 0 rest
+              let (close, afterClose) ← expectSymbol afterArgument ")"
+              let applied := ParsedExpr.call left argument
+                (coverSpan (parsedExprSpan left) close.span)
+              parseExpressionRest remainingFuel depth minimumPrecedence applied afterClose
+            else
+              match operatorPrecedence token with
+              | some precedence =>
+                  if precedence >= minimumPrecedence then
+                    let (right, afterRight) ←
+                      parseExpression remainingFuel (depth + 1)
+                        (precedence + 1) rest
+                    let combined := ParsedExpr.binary token.value left right
+                      (coverSpan (parsedExprSpan left) (parsedExprSpan right))
+                    parseExpressionRest remainingFuel depth minimumPrecedence combined afterRight
+                  else
+                    pure (left, tokens)
+              | none => pure (left, tokens)
+        | [] => pure (left, [])
+
+
+/--
+Validate the structural AST depth independently of parser recursion depth.
+This matches Python's post-parse iterative walk, which catches long
+left-associative chains that do not require deep recursive descent.
+-/
+private def validateParsedExprDepthFuel :
+    Nat → List (ParsedExpr × Nat) → Except SourceParserError Unit
+  | _, [] => .ok ()
+  | 0, (expression, _) :: _ =>
+      .error (parserError "E_PARSE_DEPTH" (parsedExprSpan expression))
+  | Nat.succ fuel, (expression, depth) :: pending =>
+      if depth > 128 then
+        .error (parserError "E_PARSE_DEPTH" (parsedExprSpan expression))
+      else
+        let nextDepth := depth + 1
+        let nextPending :=
+          match expression with
+          | .number _ _ => pending
+          | .boolean _ _ => pending
+          | .name _ _ => pending
+          | .binary _ left right _ =>
+              (right, nextDepth) :: (left, nextDepth) :: pending
+          | .call function argument _ =>
+              (argument, nextDepth) :: (function, nextDepth) :: pending
+          | .lambda _ _ body _ => (body, nextDepth) :: pending
+          | .localLet _ _ value body _ =>
+              (body, nextDepth) :: (value, nextDepth) :: pending
+        validateParsedExprDepthFuel fuel nextPending
+
+private def validateParsedExprDepth (expression : ParsedExpr) (fuel : Nat) :
+    Except SourceParserError Unit :=
+  validateParsedExprDepthFuel fuel [(expression, 1)]
+
+private def lexErrorToParserError (sourceName : String)
+    (error : SourceLexError) : SourceParserError :=
+  match error with
+  | .sourceTooLarge span => parserError "E_SOURCE_SIZE" span
+  | .tokenLimit => parserError "E_TOKEN_LIMIT" (emptySpan sourceName)
+  | .unexpectedCharacter span _ => parserError "E_UNEXPECTED_CHARACTER" span
+  | .fuelExhausted => parserError "E_INTERNAL_LEXER_FUEL" (emptySpan sourceName)
+
+/-- Parse one complete source expression, requiring EOF after the expression. -/
+def parseExpressionSource (source : String) (sourceName : String := "<source>") :
+    Except SourceParserError ParsedExpr := do
+  let tokens ←
+    match lexSource source sourceName with
+    | .ok tokens => pure tokens
+    | .error error => throw (lexErrorToParserError sourceName error)
+  let (expression, remaining) ←
+    parseExpression (tokens.length * 4 + 1) 1 0 tokens
+  match remaining with
+  | [eof] =>
+      if eof.kind == .eof then
+        validateParsedExprDepth expression (tokens.length + 1)
+        pure expression
+      else throw (parserError "E_UNEXPECTED_TOKEN" eof.span)
+  | token :: _ => throw (parserError "E_UNEXPECTED_TOKEN" token.span)
+  | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
+
+/-- Parse one complete source type, requiring EOF after the type. -/
+def parseTypeSource (source : String) (sourceName : String := "<source>") :
+    Except SourceParserError SourceType := do
+  let tokens ←
+    match lexSource source sourceName with
+    | .ok tokens => pure tokens
+    | .error error => throw (lexErrorToParserError sourceName error)
+  let (sourceType, remaining) ← parseSourceType 129 1 tokens
+  match remaining with
+  | [eof] =>
+      if eof.kind == .eof then pure sourceType
+      else throw (parserError "E_UNEXPECTED_TOKEN" eof.span)
+  | token :: _ => throw (parserError "E_UNEXPECTED_TOKEN" token.span)
+  | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
+
+/-- Source-span JSON projection used by independent parser/certificate fixtures. -/
+def spanToJson (span : SourceLexSpan) : Json :=
+  Json.mkObj [
+    ("source", Json.str span.sourceName),
+    ("start", toJson span.startOffset),
+    ("end", toJson span.endOffset),
+    ("line", toJson span.startLine),
+    ("column", toJson span.startColumn),
+    ("end_line", toJson span.endLine),
+    ("end_column", toJson span.endColumn)
+  ]
+
+/-- Structural JSON projection of v0.1 source types. -/
+def sourceTypeToJson : SourceType → Json
+  | .rat => Json.mkObj [("tag", Json.str "rat")]
+  | .gaussianRat => Json.mkObj [("tag", Json.str "gaussianRat")]
+  | .bool => Json.mkObj [("tag", Json.str "bool")]
+  | .function domain codomain =>
+      Json.mkObj [
+        ("tag", Json.str "function"),
+        ("domain", sourceTypeToJson domain),
+        ("codomain", sourceTypeToJson codomain)
+      ]
+
+/-- Structural JSON projection of parsed source expressions, retaining source spans and names. -/
+def parsedExprToJson : ParsedExpr → Json
+  | .number value span =>
+      Json.mkObj [
+        ("tag", Json.str "number"),
+        ("numerator", Json.str (Int.repr value.num)),
+        ("denominator", Json.str (Nat.repr value.den)),
+        ("span", spanToJson span)
+      ]
+  | .boolean value span =>
+      Json.mkObj [
+        ("tag", Json.str "boolean"),
+        ("value", Json.bool value),
+        ("span", spanToJson span)
+      ]
+  | .name name span =>
+      Json.mkObj [
+        ("tag", Json.str "name"),
+        ("name", Json.str name),
+        ("span", spanToJson span)
+      ]
+  | .binary operator left right span =>
+      Json.mkObj [
+        ("tag", Json.str "binary"),
+        ("operator", Json.str operator),
+        ("left", parsedExprToJson left),
+        ("right", parsedExprToJson right),
+        ("span", spanToJson span)
+      ]
+  | .call function argument span =>
+      Json.mkObj [
+        ("tag", Json.str "call"),
+        ("function", parsedExprToJson function),
+        ("argument", parsedExprToJson argument),
+        ("span", spanToJson span)
+      ]
+  | .lambda parameter domain body span =>
+      Json.mkObj [
+        ("tag", Json.str "lambda"),
+        ("parameter", Json.str parameter),
+        ("parameter_type", sourceTypeToJson domain),
+        ("body", parsedExprToJson body),
+        ("span", spanToJson span)
+      ]
+  | .localLet name declaredType value body span =>
+      Json.mkObj [
+        ("tag", Json.str "localLet"),
+        ("name", Json.str name),
+        ("declared_type", sourceTypeToJson declaredType),
+        ("value", parsedExprToJson value),
+        ("body", parsedExprToJson body),
+        ("span", spanToJson span)
+      ]
+
+end SourceParsing
+end Arithion

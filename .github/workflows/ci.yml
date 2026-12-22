@@ -61,6 +61,8 @@ jobs:
           lake env lean --run formalization/Arithion/SourceProgramCertificateFixture.lean /tmp/source_program_v1.json /tmp/source_program_v1_bad_type.json
           PYTHONPATH=src python tests/generate_source_lexer_fixture.py /tmp/source_lexer_v1.json
           lake env lean --run formalization/Arithion/SourceLexerFixture.lean /tmp/source_lexer_v1.json
+          PYTHONPATH=src python tests/generate_source_parser_fixture.py /tmp/source_parser_v1.json
+          lake env lean --run formalization/Arithion/SourceParserFixture.lean /tmp/source_parser_v1.json
 
       - name: Audit formal theorem axioms
         run: lake env lean formalization/Arithion/AxiomAudit.lean
