@@ -76,14 +76,9 @@ The v2 reader must not silently accept a v1 object, and the v1 reader must not s
 - `dumps_proof(context, proof) -> bytes`: validates the in-memory context and proof with the named v0.2 kernel, then emits canonical bytes.
 - `loads_proof(data) -> VerifiedProof`: verifies the envelope, digest, context, syntax, named kernel result, and statement match. The result carries the complete context, checked statement, proof tree, kernel identifier, and digest.
 
-## 7. Implementation and API
+## 7. Implementation evidence
 
-The primary implementation exposes:
-
-- `dumps_proof(context, proof) -> bytes` — checks the conditional derivation with kernel v0.2, then emits canonical bytes.
-- `loads_proof(data) -> VerifiedProof` — verifies the envelope, complete context, digest, syntax, named kernel result, and statement match.
-- `VerifiedProof.context` — retains the full variable table and ordered assumptions.
-- `VerifiedProof.is_conditional` — is true exactly when the verified context has one or more assumptions.
+`VerifiedProof.context` retains the complete variable table and ordered assumptions. `VerifiedProof.is_conditional` is true exactly when the verified context has one or more assumptions.
 
 The test suite `tests/test_proof_object_v2.py` covers canonical round trips, all proof rules, context preservation, digest coverage, v1/v2 separation, malformed contexts and indices, statement mismatch, false normalization, closed-only normalization, duplicate keys, canonical encoding, and resource limits.
 
@@ -91,4 +86,4 @@ The test suite `tests/test_proof_object_v2.py` covers canonical round trips, all
 
 Version 2 proves only a conditional equality under its displayed assumptions. The proof object does not prove the assumptions, their consistency, or their source. The SHA-256 digest is not authentication. The kernel identifier is a compatibility guard, not cryptographic attestation that a particular executable was run.
 
-Version 2 does not change or extend proof-object v1. The Python v0.2 kernel and its decoder remain in the trusted computing base until separately verified.
+Version 2 does not change or extend proof-object v1. The v0.2 Python checker, codec, and independent verifier remain in the trusted computing base; none is machine-verified.

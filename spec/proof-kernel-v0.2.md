@@ -65,7 +65,7 @@ The Lean theorem formalizes the mathematical calculus. It does not, by itself, p
 
 ## 4. Resource and input discipline
 
-The v0.2 implementation must enforce all of the following before accepting a proof:
+The implemented v0.2 checker enforces all of the following before accepting a proof:
 
 - at most 4,096 variable names;
 - at most 128 ASCII characters per variable name;

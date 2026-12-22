@@ -5,22 +5,20 @@ Start from the live repository state and this file. Verify the latest Actions ru
 ## Current repository state — 2026-12-22
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is still `Основной`; the separately created `main` branch is only a regular branch and points to the same commit. The default-branch rename has not been completed. Do not create another `main` branch. Resolve the duplicate branch and use GitHub's Rename branch action on the current default branch.
-- Default-branch HEAD: `fd26b3676fafbfd36c7c1bee90d517cdc3185d85` (`Document completed M2 source-language verification`).
-- PR [#23](https://github.com/RFT-SIRM/ARITHION/pull/23) merged M2 on `4d85fdafb016238711c6e8dbce2e77479ecd7c90`. Post-merge CI [#329](https://github.com/RFT-SIRM/ARITHION/actions/runs/51147633329) passed on that exact merge commit.
-- The README-only follow-up at `fd26b36` corrected the M2 claims and verification boundaries. CI [#331](https://github.com/RFT-SIRM/ARITHION/actions/runs/51149279413) passed. A push to the separate `main` ref also passed CI [#51150289121](https://github.com/RFT-SIRM/ARITHION/actions/runs/51150289121) on the same SHA.
-- M2 — source language and elaboration — is complete. Its Lean-model theorems and finite Python fixture/runtime evidence are documented in README and `docs/roadmap.md`; do not reopen the completed whole-module parser/resolver milestone without a concrete defect.
-- Current research branch: `research/contextual-q-equality-v0.2`. It introduces a separate conditional rational-equality calculus, a v0.2 kernel specification, a proof-object v2 specification, and a Lean semantic model with theorem `Arithion.QEqualityContext.sound`.
-- The Lean model branch revision `6755f7feffa0673f3f55afddea90ba0315addada` passed CI [#51152822224](https://github.com/RFT-SIRM/ARITHION/actions/runs/51152822224): 328 Python tests, compileall, nine exact examples, `lake build Arithion`, generated certificate fixtures, and AxiomAudit. Check CI again on the live branch tip before further edits.
-- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `QEqualityContext.normalizesTo_sound`, `QEqualityContext.eval_eq_default_of_closed`, and `QEqualityContext.sound`. These results are not axiom-free.
-- The Python v0.2 checker, proof-object v2 encoder/decoder, and independent v2 verifier are not implemented. Do not label v0.2 objects as KERNEL-CHECKED yet.
-- Keep `spec/proof-kernel-v0.1.md`, `spec/proof-object-v1.md`, and the v0.1 Python implementation unchanged. Version 0.2 is explicitly separate.
-- The new formal result is conditional on all supplied assumptions. The kernel does not prove the assumptions or their consistency; an inconsistent context makes the semantic implication vacuously true.
-- Merge discipline: use squash merging with a manually curated English commit title. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
+- GitHub's configured default branch is still `Основной` at `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. The separate `main` branch is an older regular branch at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`; it is neither the default branch nor current. The branch-name cleanup is still pending. Do not create another `main` branch.
+- PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications using a curated squash title. Merge commit: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
+- M2 — source language and elaboration — is complete. The parser/resolver evidence and its explicit Python trust boundary are recorded in README, roadmap, and the historical sections below.
+- M3 — proof objects and checker — is now implemented end to end on `research/conditional-q-equality-v0.2-implementation`: primary v0.2 checker, proof-object v2 codec, independent Fraction-based v2 verifier, adversarial/differential tests, documentation, provenance, and a CI example that exercises both verifiers.
+- Current verified implementation/documentation candidate: `7e98d868d6eaac3bd42947d53157779879a08e01`. Push CI [#51158359110](https://github.com/RFT-SIRM/ARITHION/actions/runs/51158359110) passed on this exact SHA: 375 Python tests, compilation, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit.
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `Arithion.QEqualityContext.normalizesTo_sound`, `Arithion.QEqualityContext.eval_eq_default_of_closed`, and `Arithion.QEqualityContext.sound`. These results are not axiom-free.
+- Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
+- A non-empty v0.2 assumption context remains conditional. Neither checker proves the assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. Both v0.2 Python verifiers remain in the trusted computing base.
+- M3 is complete at the stated boundary. M4 (approximate execution/optimization) and M5 (later mathematical libraries/backends) are deliberately deferred; do not begin either without further direction.
+- Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
 
-## Next milestone
+## Next repository action
 
-Implement the v0.2 Python checker and its independently written proof-object v2 verifier. Preserve the context in every returned result and distinguish conditional from unconditional kernel checks.
+Integrate the verified M3 implementation branch into the configured default branch. After merge, update this handoff to the exact merge SHA and post-merge CI result. Then stop at M3; M4 and M5 remain deferred.
 
 ## Included implementation
 
@@ -39,27 +37,29 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Latest verified implementation evidence
 
-The current conditional-equality Lean model revision passed [CI #51152822224](https://github.com/RFT-SIRM/ARITHION/actions/runs/51152822224) on exact commit `6755f7feffa0673f3f55afddea90ba0315addada`.
+Implementation and documentation candidate: [commit `7e98d868d6eaac3bd42947d53157779879a08e01`](https://github.com/RFT-SIRM/ARITHION/commit/7e98d868d6eaac3bd42947d53157779879a08e01). CI [#51158359110](https://github.com/RFT-SIRM/ARITHION/actions/runs/51158359110) passed on that exact SHA.
 
-- Python core: 328 unit tests passed; `compileall` passed; all nine exact examples passed.
+- Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 round trip checked by both verifiers.
 - Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.
 - Generated resolver, source-program, lexer, and parser certificate fixture checks passed.
-- AxiomAudit executed and reported the three conditional-equality theorem dependencies listed above.
-- The first candidate revision `ce41daa3dc9d86a7fb95cd6bbf68182e94184216` failed in Lean. The reserved constructor name, normalization induction case, and missing direct AxiomAudit import were corrected in `6755f7f`; do not report the failed candidate as the current verified result.
+- AxiomAudit executed and reported `[propext, Classical.choice, Quot.sound]` for the three conditional-equality theorems.
+- The primary v0.2 checker, v2 codec, and independent Fraction verifier are separately implemented. The latter imports neither the primary checker nor the primary codec.
 
-Previous M2 evidence remains: post-merge CI [#329](https://github.com/RFT-SIRM/ARITHION/actions/runs/51147633329) passed on the PR #23 merge commit and recorded 328 Python tests, compileall, nine examples, Lean build, fixtures, and AxiomAudit.
+Earlier implementation checkpoints are recorded in CI runs #51155560827, #51156217141, and #51156906415. One intermediate test-only fixture failure was corrected before the verified head above; do not treat the failed intermediate run as the current result.
 
 ## Trust boundary
 
 Lean formalizes the closed Q-equality v0.1 calculus and the separate conditional Q-equality v0.2 model. For v0.2, `Derivation` adds an assumption rule over an explicit list of equalities; its soundness theorem quantifies over every rational assignment satisfying that context. Normalization is restricted to expressions proven closed.
 
-The v0.2 model does not establish that any supplied assumption is true, that a context is consistent, or that the Python implementation refines the Lean model. The v0.2 Python checker and JSON decoder do not yet exist. Do not discard or hide the assumptions attached to a verified conditional result.
+The v0.2 primary Python checker, canonical proof-object v2 codec, and independent Fraction-based verifier are implemented and tested. The independent verifier imports neither the primary checker nor the codec. These remain executable Python components in the trusted computing base; the Lean theorem does not prove their source-level refinement.
 
-The v0.1 Python kernel, proof-object v1 codec, and independent Fraction-based verifier remain the only implemented proof-object workflow. Keep them unchanged. Their integrity digest is not a signature.
+The v0.2 result is conditional on all supplied assumptions. The checker does not prove assumptions, decide context consistency, or discharge premises. The complete context must remain visible with any conditional result. The SHA-256 digest is not a signature.
 
-The formal development is not axiom-free. The latest AxiomAudit explicitly reports `[propext, Classical.choice, Quot.sound]` for the three v0.2 theorems. Report these dependencies rather than suppressing them.
+The v0.1 checker, proof-object v1 codec, and v0.1 independent verifier remain separate and unchanged.
 
-Source-language Lean results concern the explicit reference models and decoded certificate models. The Python lexer, parser, namespace builder, compiler, and evaluator remain in the trusted computing base; finite fixtures do not prove arbitrary-input refinement. Tensor coherence checks remain FINITE_TESTED and Q/Q(i) field-law profiles remain ASSUMED.
+The formal development is not axiom-free. AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `QEqualityContext.normalizesTo_sound`, `QEqualityContext.eval_eq_default_of_closed`, and `QEqualityContext.sound`.
+
+Source-language Lean results concern explicit reference models and decoded certificate models. The Python lexer, parser, namespace builder, compiler, and evaluator remain in the trusted computing base; finite fixtures do not prove arbitrary-input refinement. Tensor coherence checks remain FINITE_TESTED and Q/Q(i) field-law profiles remain ASSUMED.
 
 ## Source lexer v0.1 — fixed lexical contract and Lean reference
 
@@ -280,18 +280,13 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: implement conditional Q-equality v0.2
+## M3 completion and deferred scope
 
-1. Implement a separate Python v0.2 kernel in `src/arithion/core`; do not alter the v0.1 checker or its public API.
-2. Validate the canonical variable table, exact integer indices, context assumptions, and all expression nodes. Enforce the documented digit, depth, node, variable-count, and byte limits.
-3. Implement `assume(i)` as a lookup of one exact context entry. Keep transitivity's middle expression syntactic. Reject variable-bearing expressions in `normalize`.
-4. Implement proof-object v2 as a separate codec. Its digest must cover the variable table, ordered assumptions, statement, and proof. Keep v1 decoding behavior and kernel identifier unchanged.
-5. Add adversarial tests for duplicate/unsorted variable names, out-of-range variable and assumption indices, malformed assumptions, incorrect assumption use, variable-bearing normalization, invalid transitivity, false normalization, context tampering, digest mismatch, unknown tags/fields, and every resource limit.
-6. Implement an independent Fraction-based v2 verifier. It must not import the primary v0.2 kernel or proof-object codec. Compare both implementations on a deterministic generated corpus and the same negative corpus.
-7. Review conditional evidence vocabulary: a proof under non-empty assumptions is conditional, and neither the kernel nor the digest proves the assumptions or context consistency.
-8. Run one CI on the exact candidate SHA. Inspect all failures before editing; do not launch overlapping runs or merge with a generated title.
+Stages 1, 2, and 3 of the Q-equality proof-object milestone are complete and verified: the v0.2 checker, proof-object v2 codec, and independent Fraction verifier are integrated in the implementation branch with adversarial and differential tests, documentation, provenance, and an end-to-end CI example.
 
-Keep `spec/proof-kernel-v0.1.md`, `spec/proof-object-v1.md`, and v0.1 code immutable. Do not expand the kernel into Q(i), matrices, tensors, or general-purpose theorem proving in this milestone.
+Preserve the v0.1 kernel and proof-object v1. Do not extend the proof language or change acceptance semantics without a new versioned specification and soundness argument.
+
+M4 and M5 are intentionally deferred. Do not start interval/approximate execution, optimizations, additional mathematical libraries, or hardware backends in this continuation.
 
 ## Change discipline
 
