@@ -8,7 +8,7 @@ Start from the live repository state and this file. Verify the latest Actions ru
 - GitHub's configured default branch is still named `Основной`. The separate `main` branch has been fast-forwarded to exactly the same commit, `84086bbc9c83b2075df5468ebac35c0febb9fb5d`. GitHub's compare endpoint reports the refs as identical (zero commits ahead or behind). No history was rewritten and no commit was discarded. The remaining branch-name cleanup is to set `main` as the default branch, verify that setting, and only then delete `Основной`. Do not recreate either branch.
 - PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications. Curated squash merge: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
 - PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed.
-- M1 — algebraic and finite-dimensional structures — is complete.
+- M1 — algebraic and finite-dimensional structures — is complete at its accepted scope. The roadmap's zero-dimensional finite-space item is conditional and remains deferred unless a later construction requires it.
 - M2 — source language and elaboration — is complete. Its Lean-model theorems, finite Python conformance evidence, and explicit trust boundary remain documented below and in README.
 - M3 — proof objects and checker — is complete: immutable v0.1 checker/proof-object v1; separate v0.2 checker, proof-object v2, independent Fraction verifier, adversarial and differential tests, end-to-end example, CI, specifications, provenance, and trust-boundary documentation.
 - CI run [#51161625749](https://github.com/RFT-SIRM/ARITHION/actions/runs/51161625749) passed on exact commit `84086bbc9c83b2075df5468ebac35c0febb9fb5d`, with both `core` and `lean` jobs successful. This run was triggered by a push to `main`.
@@ -22,7 +22,7 @@ Start from the live repository state and this file. Verify the latest Actions ru
 
 ## Current checkpoint
 
-Stages 1–3 are complete and integrated. No unfinished M1, M2, or M3 item remains in the current roadmap. M4 and M5 remain deferred. The only outstanding repository-administration task is to make `main` the configured default branch and retire `Основной` after verifying that `main` is selected and both refs are identical.
+Stages 1–3 are complete and integrated at their accepted scope. No required M1, M2, or M3 deliverable remains open. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M4 and M5 remain deferred. The only outstanding repository-administration task is to make `main` the configured default branch and retire `Основной` after verifying that `main` is selected and both refs are identical.
 
 ## Included implementation
 
