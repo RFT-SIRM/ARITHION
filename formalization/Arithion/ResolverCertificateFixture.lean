@@ -475,6 +475,31 @@ private def checkMultiModuleNegativeCases (raw : String) : IO Unit := do
 
   IO.println "Lean decoder rejected eleven multi-module malformed variants"
 
+
+private def checkFixtureCollection (path : String) : IO Unit := do
+  let raw ← IO.FS.readFile path
+  let json ←
+    match Json.parse raw with
+    | .ok value => pure value
+    | .error error => throw <| IO.userError s!"invalid namespace stress fixture JSON: {error}"
+  let certificates ← jsonArray json
+  if certificates.isEmpty then
+    throw <| IO.userError "namespace stress fixture contains no certificates"
+  for certificate in certificates do
+    let canonical := certificate.compress
+    match decodeResolverOrderDocumentWithEvidence canonical with
+    | .error error =>
+        throw <| IO.userError s!"generated namespace certificate was rejected: {error}"
+    | .ok ⟨document, evidence⟩ =>
+        if document.modules.isEmpty then
+          throw <| IO.userError "generated namespace certificate has no reachable modules"
+        if evidence.occurrences.isEmpty then
+          throw <| IO.userError "generated namespace certificate has no variable occurrences"
+        let _typedDocument ← ioOfExcept
+          (decodeTypedResolverOrderDocumentWithEvidence canonical)
+        pure ()
+  IO.println s!"Lean decoded and type-checked {certificates.size} generated namespace graph certificates"
+
 def main (args : List String) : IO Unit := do
   let some primaryPath := args.head? |
     throw <| IO.userError "expected a one-module resolver certificate fixture path"
@@ -482,6 +507,8 @@ def main (args : List String) : IO Unit := do
     throw <| IO.userError "expected a multi-module resolver certificate fixture path"
   let some astPath := (args.drop 2).head? |
     throw <| IO.userError "expected an all-expression-nodes AST correspondence fixture path"
+  let some namespaceStressPath := (args.drop 3).head? |
+    throw <| IO.userError "expected generated namespace graph certificate fixtures"
   let primaryRaw ← IO.FS.readFile primaryPath
   let multiRaw ← IO.FS.readFile multiPath
   let _ ← checkFixture primaryPath
@@ -489,3 +516,4 @@ def main (args : List String) : IO Unit := do
   let _ ← checkFixture astPath
   checkSingleModuleNegativeCases primaryRaw
   checkMultiModuleNegativeCases multiRaw
+  checkFixtureCollection namespaceStressPath

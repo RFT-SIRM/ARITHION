@@ -5,6 +5,7 @@ import Arithion.ResolverCertificateJson
 import Arithion.ModuleNamespaceCorrespondence
 import Arithion.SourceCoreEvaluation
 import Arithion.SourceParsingCorrectness
+import Arithion.SourceParsingSoundness
 
 #print axioms Arithion.QEquality.normalizesTo_sound
 #print axioms Arithion.QEquality.sound
@@ -53,9 +54,44 @@ import Arithion.SourceParsingCorrectness
 #print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_eq_some_iff
 #print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_hasDeclarationOrigin
 #print axioms Arithion.ModuleNamespaceCorrespondence.moduleDeclaration_lookupModuleGlobalName
-
 #print axioms Arithion.SourcePreservation.lowerContext_agreement
 #print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
 #print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.lookup
 #print axioms Arithion.SourceCoreEvaluation.lower_preserves_evaluation
+#print axioms Arithion.SourceParsing.sourceParserThrow_eq
+#print axioms Arithion.SourceParsing.parseIdentifier_success_shape
+#print axioms Arithion.SourceParsing.parseModulePathRest_success_shapes
+#print axioms Arithion.SourceParsing.parseModulePath_success_shapes
+#print axioms Arithion.SourceParsing.parseDeclaration_success_suffix
+#print axioms Arithion.SourceParsing.matchSymbol_success_suffix
+#print axioms Arithion.SourceParsing.parseModulePathRest_success_suffix
+#print axioms Arithion.SourceParsing.parseModulePath_success_suffix
+#print axioms Arithion.SourceParsing.parseDeclarationsFuel_success_suffix
+#print axioms Arithion.SourceParsing.parseImportsFuel_success_shapes
+#print axioms Arithion.SourceParsing.parseImportsFuel_success_suffix
+#print axioms Arithion.SourceParsing.parseModuleSource_success_eof_suffix
 #print axioms Arithion.SourceParsingCorrectness.parseSourceType_sourceTypeTokens
+#print axioms Arithion.SourceParsingSoundness.parseSourceType_success_shapes
+#print axioms Arithion.SourceParsing.parseSourceType_success_suffix
+#print axioms Arithion.SourceParsing.operatorPrecedence_some_isSymbol
+#print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_unrecognized_token
+#print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_end
+#print axioms Arithion.SourceParsing.parseExpressionRest_success_suffix_step
+#print axioms Arithion.SourceParsing.parseExpressionRest_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_number_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_true_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_false_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_unaryMinus_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_parenthesized_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_name_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionPrefix_success_suffix
+#print axioms Arithion.SourceParsing.parseExpression_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionLambda_success_suffix
+#print axioms Arithion.SourceParsing.parseExpressionLet_success_suffix
+#print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.filter
+#print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.capture
+#print axioms Arithion.SourceCoreEvaluation.lookupSourceEnvironment_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupCoreEnvironment_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupSourceEnvironment_after_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupCoreEnvironment_after_capture
+#print axioms Arithion.SourceCoreEvaluation.ValueCorrespondence.closure_captured
