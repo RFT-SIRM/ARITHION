@@ -83,6 +83,58 @@ private theorem expectSymbol_success_shapes
                     simpa using valueMatches
                   simp [tokenShapes, tokenShape, tokenKindLabel, valueEquality]
 
+/-- A successful keyword check consumes exactly the matching identifier token. -/
+private theorem expectKeyword_success_shapes
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : expectKeyword tokens value = .ok (token, remaining)) :
+    tokenShapes tokens = [("identifier", value)] ++ tokenShapes remaining := by
+  cases tokens with
+  | nil =>
+      simp [expectKeyword] at accepted
+  | cons head tail =>
+      cases head with
+      | mk kind headValue span =>
+          cases kind with
+          | number =>
+              have kindMismatch :
+                  (SourceTokenKind.number == SourceTokenKind.identifier) = false := by
+                decide
+              simp [expectKeyword, kindMismatch] at accepted
+          | symbol =>
+              have kindMismatch :
+                  (SourceTokenKind.symbol == SourceTokenKind.identifier) = false := by
+                decide
+              simp [expectKeyword, kindMismatch] at accepted
+          | eof =>
+              have kindMismatch :
+                  (SourceTokenKind.eof == SourceTokenKind.identifier) = false := by
+                decide
+              simp [expectKeyword, kindMismatch] at accepted
+          | identifier =>
+              have kindMatch :
+                  (SourceTokenKind.identifier == SourceTokenKind.identifier) = true := by
+                decide
+              cases valueMatches : (headValue == value) with
+              | false =>
+                  simp [expectKeyword, kindMatch, valueMatches] at accepted
+              | true =>
+                  have parsed :
+                      expectKeyword
+                        (SourceToken.mk .identifier headValue span :: tail) value =
+                        .ok (SourceToken.mk .identifier headValue span, tail) := by
+                    simp [expectKeyword, kindMatch, valueMatches,
+                      Pure.pure, Except.pure]
+                  rw [parsed] at accepted
+                  have pairEquality :
+                      (SourceToken.mk .identifier headValue span, tail) =
+                        (token, remaining) := by
+                    injection accepted
+                  cases pairEquality
+                  have valueEquality : headValue = value := by
+                    simpa using valueMatches
+                  simp [tokenShapes, tokenShape, tokenKindLabel, valueEquality]
+
 /--
 Every successful bounded source-type parse consumes exactly the token shape
 of the returned type and leaves the reported suffix unchanged. The input is
