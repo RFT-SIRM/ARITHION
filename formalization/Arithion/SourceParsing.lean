@@ -1496,6 +1496,238 @@ theorem parseExpressionPrefix_success_suffix
 
 
 
+
+/--
+A bounded expression parse, including its prefix and rest workers, preserves
+the exact unconsumed source-token suffix on every successful result.
+-/
+private theorem expressionParsers_success_suffix :
+    ∀ (fuel : Nat),
+      (∀ (depth minimumPrecedence : Nat) (tokens : List SourceToken)
+          (expression : ParsedExpr) (remaining : List SourceToken),
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens) ∧
+      (∀ (depth minimumPrecedence : Nat) (tokens : List SourceToken)
+          (expression : ParsedExpr) (remaining : List SourceToken),
+        parseExpressionPrefix fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens) ∧
+      (∀ (depth minimumPrecedence : Nat) (left : ParsedExpr)
+          (tokens : List SourceToken) (expression : ParsedExpr)
+          (remaining : List SourceToken),
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      refine ⟨?_, ?_, ?_⟩
+      · intro depth minimumPrecedence tokens expression remaining accepted
+        simp [parseExpression, sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+      · intro depth minimumPrecedence tokens expression remaining accepted
+        simp [parseExpressionPrefix, sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+      · intro depth minimumPrecedence left tokens expression remaining accepted
+        simp [parseExpressionRest, sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+  | succ fuel ih =>
+      rcases ih with ⟨ihExpression, ihPrefix, ihRest⟩
+      refine ⟨?_, ?_, ?_⟩
+      · intro depth minimumPrecedence tokens expression remaining accepted
+        by_cases tooDeep : depth > 128
+        · simp [parseExpression, tooDeep, Bind.bind, Except.bind] at accepted
+        · cases lambdaResult : expectKeyword tokens "lambda" with
+          | error lambdaError =>
+              cases letResult : expectKeyword tokens "let" with
+              | error letError =>
+                  have parserEq :
+                      parseExpression (Nat.succ fuel) depth minimumPrecedence tokens =
+                        parseExpressionPrefix fuel depth minimumPrecedence tokens := by
+                    simp [parseExpression, tooDeep, lambdaResult, letResult]
+                  rw [parserEq] at accepted
+                  exact ihPrefix depth minimumPrecedence tokens expression remaining accepted
+              | ok letPair =>
+                  obtain ⟨start, afterLet⟩ := letPair
+                  cases nameResult : parseIdentifier afterLet with
+                  | error nameError =>
+                      simp [parseExpression, tooDeep, lambdaResult, letResult,
+                        nameResult, Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                  | ok nameTriple =>
+                      obtain ⟨name, nameSpan, afterName⟩ := nameTriple
+                      cases colonResult : expectSymbol afterName ":" with
+                      | error colonError =>
+                          simp [parseExpression, tooDeep, lambdaResult, letResult,
+                            nameResult, colonResult, Bind.bind, Except.bind,
+                            Pure.pure, Except.pure] at accepted
+                      | ok colonPair =>
+                          obtain ⟨colon, afterColon⟩ := colonPair
+                          cases typeResult : parseSourceType 128 1 afterColon with
+                          | error typeError =>
+                              simp [parseExpression, tooDeep, lambdaResult, letResult,
+                                nameResult, colonResult, typeResult, Bind.bind,
+                                Except.bind, Pure.pure, Except.pure] at accepted
+                          | ok typePair =>
+                              obtain ⟨declaredType, afterType⟩ := typePair
+                              cases equalsResult : expectSymbol afterType "=" with
+                              | error equalsError =>
+                                  simp [parseExpression, tooDeep, lambdaResult, letResult,
+                                    nameResult, colonResult, typeResult, equalsResult,
+                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                              | ok equalsPair =>
+                                  obtain ⟨equals, afterEquals⟩ := equalsPair
+                                  cases valueResult :
+                                      parseExpression fuel (depth + 1) 0 afterEquals with
+                                  | error valueError =>
+                                      simp [parseExpression, tooDeep, lambdaResult, letResult,
+                                        nameResult, colonResult, typeResult, equalsResult,
+                                        valueResult, Bind.bind, Except.bind,
+                                        Pure.pure, Except.pure] at accepted
+                                  | ok valuePair =>
+                                      obtain ⟨value, afterValue⟩ := valuePair
+                                      cases inResult : expectKeyword afterValue "in" with
+                                      | error inError =>
+                                          simp [parseExpression, tooDeep, lambdaResult, letResult,
+                                            nameResult, colonResult, typeResult, equalsResult,
+                                            valueResult, inResult, Bind.bind, Except.bind,
+                                            Pure.pure, Except.pure] at accepted
+                                      | ok inPair =>
+                                          obtain ⟨inToken, afterIn⟩ := inPair
+                                          cases bodyResult :
+                                              parseExpression fuel (depth + 1) 0 afterIn with
+                                          | error bodyError =>
+                                              simp [parseExpression, tooDeep, lambdaResult, letResult,
+                                                nameResult, colonResult, typeResult, equalsResult,
+                                                valueResult, inResult, bodyResult, Bind.bind,
+                                                Except.bind, Pure.pure, Except.pure] at accepted
+                                          | ok bodyPair =>
+                                              obtain ⟨body, afterBody⟩ := bodyPair
+                                              let letExpression :=
+                                                ParsedExpr.localLet name declaredType value body
+                                                  (coverSpan start.span (parsedExprSpan body))
+                                              cases restResult :
+                                                  parseExpressionRest fuel depth minimumPrecedence
+                                                    letExpression afterBody with
+                                              | error restError =>
+                                                  simp [parseExpression, tooDeep, lambdaResult,
+                                                    letResult, nameResult, colonResult, typeResult,
+                                                    equalsResult, valueResult, inResult, bodyResult,
+                                                    restResult, letExpression, Bind.bind,
+                                                    Except.bind, Pure.pure, Except.pure] at accepted
+                                              | ok restPair =>
+                                                  obtain ⟨finalExpression, finalRemaining⟩ := restPair
+                                                  have parserEq :
+                                                      parseExpression (Nat.succ fuel) depth
+                                                        minimumPrecedence tokens =
+                                                        .ok (finalExpression, finalRemaining) := by
+                                                    simp [parseExpression, tooDeep, lambdaResult,
+                                                      letResult, nameResult, colonResult, typeResult,
+                                                      equalsResult, valueResult, inResult, bodyResult,
+                                                      restResult, letExpression, Bind.bind,
+                                                      Except.bind, Pure.pure, Except.pure]
+                                                  rw [parserEq] at accepted
+                                                  have pairEquality :
+                                                      (finalExpression, finalRemaining) =
+                                                        (expression, remaining) := by
+                                                    injection accepted
+                                                  have suffix :=
+                                                    parseExpressionLet_success_suffix
+                                                      ihExpression ihRest letResult nameResult
+                                                      colonResult typeResult equalsResult valueResult
+                                                      inResult bodyResult restResult
+                                                  have remainingEquality :
+                                                      remaining = finalRemaining :=
+                                                    (congrArg Prod.snd pairEquality).symm
+                                                  subst remaining
+                                                  exact suffix
+          | ok lambdaPair =>
+              obtain ⟨start, afterLambda⟩ := lambdaPair
+              cases parameterResult : parseIdentifier afterLambda with
+              | error parameterError =>
+                  simp [parseExpression, tooDeep, lambdaResult, parameterResult,
+                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+              | ok parameterTriple =>
+                  obtain ⟨parameter, parameterSpan, afterParameter⟩ := parameterTriple
+                  cases colonResult : expectSymbol afterParameter ":" with
+                  | error colonError =>
+                      simp [parseExpression, tooDeep, lambdaResult, parameterResult,
+                        colonResult, Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                  | ok colonPair =>
+                      obtain ⟨colon, afterColon⟩ := colonPair
+                      cases typeResult : parseSourceType 128 1 afterColon with
+                      | error typeError =>
+                          simp [parseExpression, tooDeep, lambdaResult, parameterResult,
+                            colonResult, typeResult, Bind.bind, Except.bind,
+                            Pure.pure, Except.pure] at accepted
+                      | ok typePair =>
+                          obtain ⟨domain, afterType⟩ := typePair
+                          cases arrowResult : expectSymbol afterType "=>" with
+                          | error arrowError =>
+                              simp [parseExpression, tooDeep, lambdaResult, parameterResult,
+                                colonResult, typeResult, arrowResult, Bind.bind, Except.bind,
+                                Pure.pure, Except.pure] at accepted
+                          | ok arrowPair =>
+                              obtain ⟨arrow, afterArrow⟩ := arrowPair
+                              cases bodyResult :
+                                  parseExpression fuel (depth + 1) 0 afterArrow with
+                              | error bodyError =>
+                                  simp [parseExpression, tooDeep, lambdaResult, parameterResult,
+                                    colonResult, typeResult, arrowResult, bodyResult,
+                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                              | ok bodyPair =>
+                                  obtain ⟨body, afterBody⟩ := bodyPair
+                                  let lambdaExpression :=
+                                    ParsedExpr.lambda parameter domain body
+                                      (coverSpan start.span (parsedExprSpan body))
+                                  cases restResult :
+                                      parseExpressionRest fuel depth minimumPrecedence
+                                        lambdaExpression afterBody with
+                                  | error restError =>
+                                      simp [parseExpression, tooDeep, lambdaResult,
+                                        parameterResult, colonResult, typeResult, arrowResult,
+                                        bodyResult, restResult, lambdaExpression, Bind.bind,
+                                        Except.bind, Pure.pure, Except.pure] at accepted
+                                  | ok restPair =>
+                                      obtain ⟨finalExpression, finalRemaining⟩ := restPair
+                                      have parserEq :
+                                          parseExpression (Nat.succ fuel) depth
+                                            minimumPrecedence tokens =
+                                            .ok (finalExpression, finalRemaining) := by
+                                        simp [parseExpression, tooDeep, lambdaResult,
+                                          parameterResult, colonResult, typeResult, arrowResult,
+                                          bodyResult, restResult, lambdaExpression, Bind.bind,
+                                          Except.bind, Pure.pure, Except.pure]
+                                      rw [parserEq] at accepted
+                                      have pairEquality :
+                                          (finalExpression, finalRemaining) =
+                                            (expression, remaining) := by
+                                        injection accepted
+                                      have suffix :=
+                                        parseExpressionLambda_success_suffix
+                                          ihExpression ihRest lambdaResult parameterResult
+                                          colonResult typeResult arrowResult bodyResult restResult
+                                      have remainingEquality :
+                                          remaining = finalRemaining :=
+                                        (congrArg Prod.snd pairEquality).symm
+                                      subst remaining
+                                      exact suffix
+      · intro depth minimumPrecedence tokens expression remaining accepted
+        exact parseExpressionPrefix_success_suffix
+          ihExpression ihRest depth minimumPrecedence tokens expression remaining accepted
+      · intro depth minimumPrecedence left tokens expression remaining accepted
+        exact parseExpressionRest_success_suffix
+          ihExpression ihRest depth minimumPrecedence left tokens expression remaining accepted
+
+/-- A successful complete expression parse leaves an exact suffix. -/
+theorem parseExpression_success_suffix
+    {fuel depth minimumPrecedence : Nat}
+    {tokens : List SourceToken} {expression : ParsedExpr}
+    {remaining : List SourceToken}
+    (accepted :
+      parseExpression fuel depth minimumPrecedence tokens =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  exact (expressionParsers_success_suffix fuel).1
+    depth minimumPrecedence tokens expression remaining accepted
+
 /--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long
