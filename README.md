@@ -32,7 +32,7 @@ The bounded source-language implementation supports:
 
 The compiler accepts an explicit mapping from module paths to source strings; it does not perform filesystem lookup. Only directly imported declarations are visible; transitive re-export is not part of the current language. Declarations are lowered to existing typed core constructors and checked with `infer` before evaluation. Recursive declarations and general recursion are intentionally excluded.
 
-The source parser, module resolver, Python exporter, and runtime are executable Python components. Their correctness against the original source text is not yet proved in Lean.
+The production lexer/parser, namespace builder, certificate exporter, compiler, and evaluator are executable Python components. Their arbitrary-input refinement to the Lean models is not proved. The Lean reference parser has general successful-input suffix and module-EOF results for its bounded grammar; resolver and source/core semantics are formalized on the decoded Lean model. Generated differential and runtime tests provide finite evidence for the Python implementation.
 
 The lexical boundary is now specified explicitly: v0.1 uses the fixed Python 3.13
 `str.isspace()` code-point set, LF-only comment termination and line counting,
@@ -40,7 +40,7 @@ and code-point-based offsets/columns. `Arithion.SourceLexing` is a separate Lean
 reference tokenizer. CI generates token streams from the Python lexer and
 compares token kinds, text, offsets, and source positions with the Lean model,
 including every whitespace code point. This is cross-implementation regression
-evidence for the fixture corpus, not a proof of the Python parser for arbitrary
+evidence for the fixture corpus, not a proof of Python parser refinement for arbitrary
 input.
 
 The `Arithion.SourceParsing` module provides a Lean reference parser
@@ -49,8 +49,10 @@ module paths, import/declaration order, identifier spellings, and source spans
 without assigning resolver IDs. CI compares complete module/expression/type
 AST projections and diagnostics against fixtures generated from the production
 Python parser, including duplicate-declaration previous spans. This is finite
-cross-implementation evidence; arbitrary-input parser refinement and
-module/resolver correspondence remain open.
+cross-implementation evidence; arbitrary-input Python parser refinement remains
+open. The Lean resolver model proves local/direct-import visibility, uniqueness,
+and declaration origin; Python namespace construction is checked against an
+independent AST oracle on eight generated module graphs, not universally proved.
 
 ### Resolver-order certificate v2
 
@@ -106,24 +108,45 @@ universal proof of parser refinement.
 
 ### Lean source/core operational semantics
 
-The Lean model now defines big-step evaluation for the resolved source and
-lowered core fragments: exact `Rat`, Gaussian-rational pairs, `Bool`, lexical
-variables, addition, multiplication, equality, lambdas, call-by-value
-application, and non-recursive `let`. The theorem
-`Arithion.SourceCoreEvaluation.lower_preserves_evaluation` proves that each
-source evaluation is simulated by the structurally lowered core term and
-produces a corresponding result value. The proof includes lexical shadowing
-and closure application; function values are related structurally, not by
-extensional equality.
+The Lean model defines big-step evaluation for the resolved source and lowered
+core fragments: exact `Rat`, Gaussian-rational pairs, `Bool`, lexical variables,
+addition, multiplication, equality, lambdas, call-by-value application, and
+non-recursive `let`. `Arithion.SourceCoreEvaluation.lower_preserves_evaluation`
+proves source-to-core evaluation simulation.
 
-This is a theorem between two explicit Lean semantics. The model closures
-retain corresponding whole environments, whereas the Python evaluator stores
-only free-variable captures. The theorem therefore does not claim equivalence
-with the Python runtime, its closure representation, or arbitrary Python
-compiler output. Parser refinement and Python namespace/compiler/evaluator
-correspondence remain open.
+The closure model also proves that filtering corresponding environments to a
+lambda's free-variable capture set preserves environment correspondence and
+lookup results, including lookup after the parameter binding is prepended.
+This closes the Lean-model gap between whole-environment closures and
+free-variable capture. Python runtime checks cover eight generated multi-module
+programs and two returned-closure cases (an imported global and a shadowed local
+binding). These are finite implementation tests, not a universal refinement
+proof for the Python compiler or evaluator.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
+
+### M2 source language and elaboration — complete
+
+M2 is merged. The completed Lean reference-model results include successful-input
+suffix preservation for the bounded identifier, keyword, symbol, type, expression,
+declaration, import-list, and module-path parsers, plus exact EOF-suffix behavior
+for complete modules. The resolver model proves local/direct-import visibility,
+visible-name uniqueness, canonical identity, and declaration origin. The source/core
+big-step simulation includes the free-variable closure-capture correspondence
+lemmas described above.
+
+The production implementation is checked with finite generated evidence: 10 lexer
+cases, 23 expression cases, 9 type cases, 26 complete-module cases, eight generated
+namespace graphs, and ten generated source-program certificates. The source-program
+set includes two programs returning closures. On the post-merge revision, CI run
+[#329](https://github.com/RFT-SIRM/ARITHION/actions/runs/51147633329) passed: 328
+Python tests, compilation, nine exact examples, a 15-job Lean build, all generated
+Lean certificate fixtures, and AxiomAudit.
+
+**Verification boundary:** these results establish the stated Lean model theorems
+and finite Python differential/runtime checks. They do not establish universal
+refinement of arbitrary Python source parsing, namespace construction, compilation,
+or evaluation. The Python implementation remains in the trusted computing base.
 
 ### Proof checking and Lean formalization
 
