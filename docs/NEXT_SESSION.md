@@ -6,11 +6,9 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `833ee57d717214f9185fb6908561798a92d06c36`.
-- PR [#12](https://github.com/RFT-SIRM/ARITHION/pull/12) merged an independent Python-AST-to-v2-certificate correspondence regression and a third Lean-decoded grammar fixture.
-- Post-merge CI [51060908196](https://github.com/RFT-SIRM/ARITHION/actions/runs/51060908196) passed both jobs on this exact HEAD.
-- Merged resolver milestones: PRs #4–#12; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
-- No open PRs. The merged feature branch is retained for traceability; start the next coherent branch from the live default ref.
+- Current base snapshot: `4dd696996ed49674744ebef7cfc6980a19e405ec`; handoff CI [51061383740](https://github.com/RFT-SIRM/ARITHION/actions/runs/51061383740) passed both jobs.
+- Merged resolver milestones: PRs #4–#12; see README, roadmap, and the v2 certificate specification for formal results.
+- Active branch: `research/transitive-import-ast-corpus-v0.1`, based on the verified HEAD above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -164,12 +162,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: direct-import graph breadth and remaining formal boundary
+## Next milestone: universal parser refinement and program certificate boundary
 
-1. Extend the independent AST oracle to a transitive import graph and assert that namespaces and external-name IDs contain direct imports only, not re-exports.
-2. Add a small deterministic corpus of expression trees with varied associativity, precedence, and nested shadowing, then run each through the same independent AST → JSON → Lean fixture chain.
-3. Keep the universal Python lexer/parser refinement, serialization of the root `run` expression (if desired), and source-to-core/runtime denotational preservation as separate obligations.
-4. Do not describe the Python frontend as formally verified based only on finite regression coverage.
+1. Decide whether v2 should remain a declarations/imports certificate or whether a separately versioned source-program certificate should include the root `run` expression.
+2. For universal frontend guarantees, formalize the token grammar and prove a parser implementation refines it, or introduce a verified parser; finite Python corpus tests do not prove this.
+3. Relate Python module/name resolution and source-to-core lowering to their Lean models with explicit premises and outputs.
+4. Keep runtime evaluator correspondence and denotational preservation separate; do not infer them from certificate consistency.
 
 ## Change discipline
 

@@ -189,6 +189,16 @@ finite chain Python AST projection → exported JSON → Lean-decoded SourceExpr
 The test is deterministic finite evidence; it is not a proof that the Python
 parser implements the grammar correctly for every possible source string.
 
+The expanded graph has four reachable modules:
+`deep.base → extra.gauss → app.main`, with `arith.base` also imported directly
+by the root. The oracle checks that `deepValue` is visible in `extra.gauss`
+but is not re-exported into `app.main`, while `inherited` is visible there as
+a direct export of `extra.gauss`. It also checks explicit parser AST shapes
+for left-associative addition, multiplication precedence, parenthesized
+grouping, nested calls, nested lambda/local-let shadowing, lambda inside let,
+and boolean equality nesting. Repeated `x` binders at different lambda and
+local-let structural paths are asserted to have distinct canonical IDs.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:
