@@ -138,7 +138,7 @@ class ModuleResolutionTests(unittest.TestCase):
     def test_unreachable_source_is_not_parsed(self):
         sources = {
             "app.main": "module app.main; run 3;",
-            "unused.module": "this is not valid source",
+            "unused.lib": "this is not valid source",
         }
         self.assertEqual(evaluate_program(compile_sources(sources, "app.main")), Fraction(3))
 
