@@ -597,7 +597,11 @@ class PythonAstCertificateCorrespondenceTests(unittest.TestCase):
         self.assertEqual(grouping.left.operator, "+")
         repeated_calls = declarations_by_name["repeatedCalls"].value
         self.assertIsInstance(repeated_calls, CallExpr)
-        self.assertIsInstance(repeated_calls.function, CallExpr)
+        self.assertIsInstance(repeated_calls.function, NameExpr)
+        self.assertEqual(repeated_calls.function.name, "scale")
+        self.assertIsInstance(repeated_calls.argument, CallExpr)
+        self.assertIsInstance(repeated_calls.argument.function, NameExpr)
+        self.assertEqual(repeated_calls.argument.function.name, "scale")
 
         nested_shadow = declarations_by_name["nestedShadow"].value
         self.assertIsInstance(nested_shadow, CallExpr)
