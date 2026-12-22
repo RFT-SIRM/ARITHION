@@ -135,17 +135,6 @@ private theorem expectKeyword_success_shapes
                     simpa using valueMatches
                   simp [tokenShapes, tokenShape, tokenKindLabel, valueEquality]
 
-/-- A successful identifier parse returns the spelling of its consumed head token. -/
-private theorem parseIdentifier_success_shapes
-    {tokens : List SourceToken} {name : String}
-    {span : SourceLexSpan} {remaining : List SourceToken}
-    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
-    tokenShapes tokens = [("identifier", name)] ++ tokenShapes remaining := by
-  obtain ⟨token, tokensEq, kindEq, valueEq, spanEq⟩ :=
-    SourceParsing.parseIdentifier_success_shape accepted
-  subst tokens
-  simp [tokenShapes, tokenShape, tokenKindLabel, kindEq, valueEq, spanEq]
-
 /--
 Every successful bounded source-type parse consumes exactly the token shape
 of the returned type and leaves the reported suffix unchanged. The input is
