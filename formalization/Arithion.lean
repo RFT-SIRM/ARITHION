@@ -1,4 +1,5 @@
 import Arithion.QEquality
+import Arithion.QEqualityContext
 import Arithion.QEquality.CanonicalRational
 import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation

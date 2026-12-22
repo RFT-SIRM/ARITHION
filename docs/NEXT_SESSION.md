@@ -1,26 +1,26 @@
 # Arithion — continuation handoff
 
-Start from the live default branch and this file. Verify the latest Actions run before changing source.
+Start from the live repository state and this file. Verify the latest Actions run on the exact branch head before changing source.
 
-## Canonical repository state
+## Current repository state — 2026-12-22
 
 - Repository: `RFT-SIRM/ARITHION`.
-- Default branch: `Основной`.
-- Current verified source baseline: `a5c436ea8c89710d6a6ff19e284a51f5f385a9b1`.
-- PR [#20](https://github.com/RFT-SIRM/ARITHION/pull/20) added the Lean pre-resolution parser for complete source modules, expressions, and types; squash merge `a5c436ea8c89710d6a6ff19e284a51f5f385a9b1`.
-- PR #20 push CI [51096478103](https://github.com/RFT-SIRM/ARITHION/actions/runs/51096478103), PR CI [51096911439](https://github.com/RFT-SIRM/ARITHION/actions/runs/51096911439), and post-merge CI [51097110241](https://github.com/RFT-SIRM/ARITHION/actions/runs/51097110241) passed on their exact candidate/merge SHAs.
-- PR [#19](https://github.com/RFT-SIRM/ARITHION/pull/19) added the Lean pre-resolution expression/type parser; squash merge `e858d35b41c11cde3385fd46eefa524cfa65984a`.
-- PR #19 push CI [51094432363](https://github.com/RFT-SIRM/ARITHION/actions/runs/51094432363), PR CI [51094762296](https://github.com/RFT-SIRM/ARITHION/actions/runs/51094762296), and post-merge CI [51094999308](https://github.com/RFT-SIRM/ARITHION/actions/runs/51094999308) passed on their exact candidate/merge SHAs.
-- PR [#18](https://github.com/RFT-SIRM/ARITHION/pull/18) pinned and formalized the v0.1 source-lexer contract; squash merge `dd4a6d60c7c3235c3f11136bccb713ef3a433f4c`.
-- PR #18 push CI [51088666015](https://github.com/RFT-SIRM/ARITHION/actions/runs/51088666015), PR CI [51088908766](https://github.com/RFT-SIRM/ARITHION/actions/runs/51088908766), and post-merge CI [51089142511](https://github.com/RFT-SIRM/ARITHION/actions/runs/51089142511) passed on the corresponding exact commits.
-- PR [#17](https://github.com/RFT-SIRM/ARITHION/pull/17) added Lean big-step operational semantics and the source-to-core evaluation-simulation theorem.
-- PR #17 squash merge: `aaac6ba0d0d6244d4d1878e14c0d45602bb4e770`; post-merge CI [51085070996](https://github.com/RFT-SIRM/ARITHION/actions/runs/51085070996) passed on this exact HEAD.
-- PR [#16](https://github.com/RFT-SIRM/ARITHION/pull/16) added flattened-program typing evidence; squash merge `751e8e0c297931711da08ec2df51b536a3d51de1`.
-- PR [#15](https://github.com/RFT-SIRM/ARITHION/pull/15) added the source-program certificate v1 root-`run` envelope; squash merge `d3305c6133dbad6847ef79d275b9c4b431036dc4`.
-- PR [#14](https://github.com/RFT-SIRM/ARITHION/pull/14) added proof-carrying source declaration typing to resolver v2; squash merge `5bdc68be222a7f95af159a1ce50b859e7a648698`.
-- PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) remains the four-module transitive-import and expanded expression-AST correspondence milestone.
-- Merged resolver/source-formal milestones: PRs #4–#20; see README, roadmap, and specifications for exact proof results and trust boundaries.
-- No open PRs. Retain merged research branches for traceability; start new work from the live default ref.
+- GitHub's configured default branch is still `Основной`; the separately created `main` branch is only a regular branch and points to the same commit. The default-branch rename has not been completed. Do not create another `main` branch. Resolve the duplicate branch and use GitHub's Rename branch action on the current default branch.
+- Default-branch HEAD: `fd26b3676fafbfd36c7c1bee90d517cdc3185d85` (`Document completed M2 source-language verification`).
+- PR [#23](https://github.com/RFT-SIRM/ARITHION/pull/23) merged M2 on `4d85fdafb016238711c6e8dbce2e77479ecd7c90`. Post-merge CI [#329](https://github.com/RFT-SIRM/ARITHION/actions/runs/51147633329) passed on that exact merge commit.
+- The README-only follow-up at `fd26b36` corrected the M2 claims and verification boundaries. CI [#331](https://github.com/RFT-SIRM/ARITHION/actions/runs/51149279413) passed. A push to the separate `main` ref also passed CI [#51150289121](https://github.com/RFT-SIRM/ARITHION/actions/runs/51150289121) on the same SHA.
+- M2 — source language and elaboration — is complete. Its Lean-model theorems and finite Python fixture/runtime evidence are documented in README and `docs/roadmap.md`; do not reopen the completed whole-module parser/resolver milestone without a concrete defect.
+- Current research branch: `research/contextual-q-equality-v0.2`. It introduces a separate conditional rational-equality calculus, a v0.2 kernel specification, a proof-object v2 specification, and a Lean semantic model with theorem `Arithion.QEqualityContext.sound`.
+- The Lean model branch revision `6755f7feffa0673f3f55afddea90ba0315addada` passed CI [#51152822224](https://github.com/RFT-SIRM/ARITHION/actions/runs/51152822224): 328 Python tests, compileall, nine exact examples, `lake build Arithion`, generated certificate fixtures, and AxiomAudit. Check CI again on the live branch tip before further edits.
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `QEqualityContext.normalizesTo_sound`, `QEqualityContext.eval_eq_default_of_closed`, and `QEqualityContext.sound`. These results are not axiom-free.
+- The Python v0.2 checker, proof-object v2 encoder/decoder, and independent v2 verifier are not implemented. Do not label v0.2 objects as KERNEL-CHECKED yet.
+- Keep `spec/proof-kernel-v0.1.md`, `spec/proof-object-v1.md`, and the v0.1 Python implementation unchanged. Version 0.2 is explicitly separate.
+- The new formal result is conditional on all supplied assumptions. The kernel does not prove the assumptions or their consistency; an inconsistent context makes the semantic implication vacuously true.
+- Merge discipline: use squash merging with a manually curated English commit title. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
+
+## Next milestone
+
+Implement the v0.2 Python checker and its independently written proof-object v2 verifier. Preserve the context in every returned result and distinguish conditional from unconditional kernel checks.
 
 ## Included implementation
 
@@ -37,28 +37,29 @@ Function core details:
 
 The function core is implemented and tested in Python. It is not part of the Lean Q-equality formalization. Do not describe the Python frontend/runtime as Lean-proved.
 
-## Verification evidence
+## Latest verified implementation evidence
 
-Latest post-merge CI: Actions [51097110241](https://github.com/RFT-SIRM/ARITHION/actions/runs/51097110241), successful on exact default HEAD `a5c436ea8c89710d6a6ff19e284a51f5f385a9b1`.
+The current conditional-equality Lean model revision passed [CI #51152822224](https://github.com/RFT-SIRM/ARITHION/actions/runs/51152822224) on exact commit `6755f7feffa0673f3f55afddea90ba0315addada`.
 
-- Python: 325 unit tests, `compileall`, and all nine exact examples.
-- Lean: all twelve build jobs.
-- The Lean source parser matched 23 Python-generated expression AST cases, 9 source-type cases, and 26 complete module cases, including import/declaration order, module/run spans, malformed-input diagnostics, and duplicate-declaration previous spans.
-- The Lean source-lexer reference matched all 10 Python-generated lexical conformance cases.
-- The fixed one-module, generated three-module, and expanded four-module certificates pass the typed resolver decoder; the four-module source-program fixture includes all 25 reachable declarations, 2 root-run local binders, and 3 resolved root-run variable occurrences.
-- The root-run negative fixture with a forged result type is rejected.
-- AxiomAudit includes the operational theorem: `EnvironmentCorrespondence.lookup` depends on `[propext]`; `lower_preserves_evaluation` depends on `[propext, Classical.choice, Quot.sound]`.
-- The source-lexer module builds without new linter warnings or `sorry` declarations. One pre-existing non-fatal warning remains at `formalization/Arithion/ResolverCertificate.lean:566` (unused simp argument `ContextDomain`).
+- Python core: 328 unit tests passed; `compileall` passed; all nine exact examples passed.
+- Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.
+- Generated resolver, source-program, lexer, and parser certificate fixture checks passed.
+- AxiomAudit executed and reported the three conditional-equality theorem dependencies listed above.
+- The first candidate revision `ce41daa3dc9d86a7fb95cd6bbf68182e94184216` failed in Lean. The reserved constructor name, normalization induction case, and missing direct AxiomAudit import were corrected in `6755f7f`; do not report the failed candidate as the current verified result.
+
+Previous M2 evidence remains: post-merge CI [#329](https://github.com/RFT-SIRM/ARITHION/actions/runs/51147633329) passed on the PR #23 merge commit and recorded 328 Python tests, compileall, nine examples, Lean build, fixtures, and AxiomAudit.
 
 ## Trust boundary
 
-Lean formalizes the closed Q-equality semantics and selected rational-pair correspondences. The resolver v2 typed-decoder entry point checks every decoded module's ordered declaration initializers and retains source-typing plus variable-occurrence evidence. The separately versioned source-program v1 decoder includes the root `run`, checks its canonical binder/occurrence paths and type, types every reachable module declaration in canonical flattened order, and retains a `CoreHasType` proof for the complete nested-let lowering plus `run`.
+Lean formalizes the closed Q-equality v0.1 calculus and the separate conditional Q-equality v0.2 model. For v0.2, `Derivation` adds an assumption rule over an explicit list of equalities; its soundness theorem quantifies over every rational assignment satisfying that context. Normalization is restricted to expressions proven closed.
 
-The new `Arithion.SourceCoreEvaluation` module defines big-step semantics for the resolved source/core fragment (Rat, Gaussian rationals, Bool, lexical lookup, arithmetic, equality, lambdas, call-by-value application, and non-recursive let). `lower_preserves_evaluation` proves simulation between those two Lean semantics with structurally corresponding result values and closure environments.
+The v0.2 model does not establish that any supplied assumption is true, that a context is consistent, or that the Python implementation refines the Lean model. The v0.2 Python checker and JSON decoder do not yet exist. Do not discard or hide the assumptions attached to a verified conditional result.
 
-`Arithion.SourceLexing` now provides a bounded Lean reference tokenizer for the v0.1 lexical rules. The Python implementation uses the same fixed 29-code-point Python 3.13 whitespace set; comments terminate only at LF or EOF; line numbers advance only at LF; offsets and columns count Unicode scalar values. CI compares the actual Python lexer against the Lean reference on a 10-case generated corpus, including all whitespace code points.
+The v0.1 Python kernel, proof-object v1 codec, and independent Fraction-based verifier remain the only implemented proof-object workflow. Keep them unchanged. Their integrity digest is not a signature.
 
-This is finite cross-implementation evidence for the tokenizer and the complete module/expression/type parser, not a proof that either implementation agrees for every possible input. The Lean parser now handles the bounded v0.1 whole-module grammar, but universal grammar correctness, Python lexer/parser refinement, Python module namespace builder, exporter, emitted core terms, and Python evaluator remain outside the formal theorem. In particular, the Lean semantic model stores whole corresponding lexical environments in closures, while the Python evaluator captures only free variables. Do not describe Python source programs or runtime execution as Lean-proved. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
+The formal development is not axiom-free. The latest AxiomAudit explicitly reports `[propext, Classical.choice, Quot.sound]` for the three v0.2 theorems. Report these dependencies rather than suppressing them.
+
+Source-language Lean results concern the explicit reference models and decoded certificate models. The Python lexer, parser, namespace builder, compiler, and evaluator remain in the trusted computing base; finite fixtures do not prove arbitrary-input refinement. Tensor coherence checks remain FINITE_TESTED and Q/Q(i) field-law profiles remain ASSUMED.
 
 ## Source lexer v0.1 — fixed lexical contract and Lean reference
 
@@ -279,16 +280,18 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: whole-module grammar and resolver correspondence
+## Next milestone: implement conditional Q-equality v0.2
 
-1. Extend `Arithion.SourceParsing` from expressions/types to complete v0.1 modules: `module` header, ordered imports, top-level value/function declarations, optional final `run`, and exact module/declaration/import spans.
-2. Preserve the syntactic phase boundary: module AST nodes carry string names and declared source types; no numeric resolver IDs are assigned by parsing.
-3. Generate module fixtures from production Python `parse_module` and compare complete module/declaration/import/run AST projections, spans, and diagnostic codes/spans with Lean. Include duplicate declarations, import placement, repeated/missing run, malformed module paths, and resource boundaries.
-4. Prove the Lean module parser correct for arbitrary bounded token streams by induction over grammar productions; separately prove or establish checkable Python parser correspondence. Do not call finite fixture comparison universal parser refinement.
-5. Then formalize the module graph: deterministic reachable-module order, cycle rejection, direct-import-only namespaces, ambiguity/shadowing rules, dependency ordering, and canonical IDs. Relate the Python compiler's actual resolver output to this Lean model.
-6. Define the Python runtime closure relation against Lean closures, accounting for the Python free-variable capture subset rather than assuming whole-environment identity.
-7. Prove Python compiler-output correspondence with the Lean lowering, then connect Python evaluation results to `CoreEvaluates`.
-8. Preserve resolver certificate v2 and source-program certificate v1; do not reopen them without a concrete mismatch or soundness defect.
+1. Implement a separate Python v0.2 kernel in `src/arithion/core`; do not alter the v0.1 checker or its public API.
+2. Validate the canonical variable table, exact integer indices, context assumptions, and all expression nodes. Enforce the documented digit, depth, node, variable-count, and byte limits.
+3. Implement `assume(i)` as a lookup of one exact context entry. Keep transitivity's middle expression syntactic. Reject variable-bearing expressions in `normalize`.
+4. Implement proof-object v2 as a separate codec. Its digest must cover the variable table, ordered assumptions, statement, and proof. Keep v1 decoding behavior and kernel identifier unchanged.
+5. Add adversarial tests for duplicate/unsorted variable names, out-of-range variable and assumption indices, malformed assumptions, incorrect assumption use, variable-bearing normalization, invalid transitivity, false normalization, context tampering, digest mismatch, unknown tags/fields, and every resource limit.
+6. Implement an independent Fraction-based v2 verifier. It must not import the primary v0.2 kernel or proof-object codec. Compare both implementations on a deterministic generated corpus and the same negative corpus.
+7. Review conditional evidence vocabulary: a proof under non-empty assumptions is conditional, and neither the kernel nor the digest proves the assumptions or context consistency.
+8. Run one CI on the exact candidate SHA. Inspect all failures before editing; do not launch overlapping runs or merge with a generated title.
+
+Keep `spec/proof-kernel-v0.1.md`, `spec/proof-object-v1.md`, and v0.1 code immutable. Do not expand the kernel into Q(i), matrices, tensors, or general-purpose theorem proving in this milestone.
 
 ## Change discipline
 

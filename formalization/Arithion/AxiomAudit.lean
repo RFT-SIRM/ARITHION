@@ -1,3 +1,4 @@
+import Arithion.QEqualityContext
 import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
 import Arithion.ResolverCertificate
@@ -95,3 +96,6 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceCoreEvaluation.lookupSourceEnvironment_after_capture
 #print axioms Arithion.SourceCoreEvaluation.lookupCoreEnvironment_after_capture
 #print axioms Arithion.SourceCoreEvaluation.ValueCorrespondence.closure_captured
+#print axioms Arithion.QEqualityContext.normalizesTo_sound
+#print axioms Arithion.QEqualityContext.eval_eq_default_of_closed
+#print axioms Arithion.QEqualityContext.sound
