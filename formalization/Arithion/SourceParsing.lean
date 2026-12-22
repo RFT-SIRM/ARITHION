@@ -9,6 +9,11 @@ open SourceLexing
 open SourcePreservation
 open Lean
 
+/-- The derived token-kind boolean equality agrees with decidable equality. -/
+@[simp] private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
+    (left == right) = decide (left = right) := by
+  cases left <;> cases right <;> decide
+
 /-- Source expression AST before name resolution; original spellings and spans remain intact. -/
 inductive ParsedExpr where
   | number : Rat → SourceLexSpan → ParsedExpr
@@ -622,6 +627,7 @@ private theorem expressionParsers_success_suffix :
       refine ⟨?_, ?_, ?_⟩
       · intro depth minimumPrecedence tokens expression remaining accepted
         simp [parseExpression, sourceParserThrow_eq] at accepted
+        cases accepted
       · intro depth minimumPrecedence tokens expression remaining accepted
         simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
       · intro depth minimumPrecedence left tokens expression remaining accepted
@@ -632,6 +638,7 @@ private theorem expressionParsers_success_suffix :
       · intro depth minimumPrecedence tokens expression remaining accepted
         by_cases depthTooLarge : 128 < depth
         · simp [parseExpression, depthTooLarge, sourceParserThrow_eq] at accepted
+          cases accepted
         · cases lambdaResult : expectKeyword tokens "lambda" with
           | error lambdaError =>
               cases letResult : expectKeyword tokens "let" with
@@ -740,11 +747,11 @@ private theorem expressionParsers_success_suffix :
                                                   have remainingEquality : remaining = finalRemaining :=
                                                     (congrArg Prod.snd resultEquality).symm
                                                   subst remaining
-                                                  have h1 := expectKeyword_success_suffix lambdaResult
+                                                  have h1 := expectKeyword_success_suffix letResult
                                                   have h2 := expectKeyword_success_suffix letResult
                                                   have h3 := parseIdentifier_success_suffix nameResult
                                                   have h4 := expectSymbol_success_suffix colonResult
-                                                  have h5 := parseSourceType_success_suffix typeResult
+                                                  have h5 := parseSourceType_success_suffix 128 1 afterColon declaredType afterType typeResult
                                                   have h6 := expectSymbol_success_suffix equalsResult
                                                   have h7 := ihExpression (depth + 1) 0 afterEquals
                                                     valueExpression afterValue valueResult
@@ -827,7 +834,7 @@ private theorem expressionParsers_success_suffix :
                                       have h1 := expectKeyword_success_suffix lambdaResult
                                       have h2 := parseIdentifier_success_suffix parameterResult
                                       have h3 := expectSymbol_success_suffix colonResult
-                                      have h4 := parseSourceType_success_suffix typeResult
+                                      have h4 := parseSourceType_success_suffix 128 1 afterColon domain afterDomain typeResult
                                       have h5 := expectSymbol_success_suffix arrowResult
                                       have h6 := ihExpression (depth + 1) 0 afterArrow
                                         bodyExpression afterBody bodyResult
