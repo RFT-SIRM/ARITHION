@@ -19,7 +19,6 @@ private def tokenShape (token : SourceToken) : String × String :=
 private def tokenShapes (tokens : List SourceToken) : List (String × String) :=
   tokens.map tokenShape
 
-/-- Canonical token-class/spelling sequence for the bounded source type grammar. -/
 /-- Exact list-suffix relation; source coordinates are retained. -/
 def sourceTokenSuffix (remaining tokens : List SourceToken) : Prop :=
   ∃ consumed, tokens = consumed ++ remaining
@@ -54,17 +53,17 @@ theorem expectKeyword_success_suffix
   | nil =>
       simp [expectKeyword] at accepted
   | cons head tail =>
-      by_cases matches :
+      by_cases isMatch :
           (head.kind == .identifier && head.value == value) = true
       · have parsed :
             expectKeyword (head :: tail) value = .ok (head, tail) := by
-          simp [expectKeyword, matches]
+          simp [expectKeyword, isMatch, sourceParserThrow_eq]
         rw [parsed] at accepted
         have pairEquality : (head, tail) = (token, remaining) := by
           injection accepted
         cases pairEquality
         exact ⟨[head], by simp⟩
-      · simp [expectKeyword, matches] at accepted
+      · simp [expectKeyword, isMatch, sourceParserThrow_eq] at accepted
 
 /-- A successful punctuation check leaves an exact suffix of its input. -/
 theorem expectSymbol_success_suffix
@@ -76,18 +75,19 @@ theorem expectSymbol_success_suffix
   | nil =>
       simp [expectSymbol] at accepted
   | cons head tail =>
-      by_cases matches :
+      by_cases isMatch :
           (head.kind == .symbol && head.value == value) = true
       · have parsed :
             expectSymbol (head :: tail) value = .ok (head, tail) := by
-          simp [expectSymbol, matches]
+          simp [expectSymbol, isMatch, sourceParserThrow_eq]
         rw [parsed] at accepted
         have pairEquality : (head, tail) = (token, remaining) := by
           injection accepted
         cases pairEquality
         exact ⟨[head], by simp⟩
-      · simp [expectSymbol, matches] at accepted
+      · simp [expectSymbol, isMatch, sourceParserThrow_eq] at accepted
 
+/-- Canonical token-class/spelling sequence for the bounded source type grammar. -/
 def sourceTypeShapes : SourceType → List (String × String)
   | .rat => [("identifier", "Rat")]
   | .gaussianRat => [("identifier", "GaussianRat")]
@@ -219,7 +219,8 @@ theorem parseSourceType_success_shapes :
       intro depth tokens type remaining accepted
       by_cases depthTooLarge : 128 < depth
       · simp [parseSourceType, depthTooLarge, Bind.bind, Except.bind] at accepted
-      · simp [parseSourceType, depthTooLarge] at accepted
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+              Bind.bind, Except.bind] at accepted
   | succ fuel ih =>
       intro depth tokens type remaining accepted
       by_cases depthTooLarge : 128 < depth
@@ -386,7 +387,8 @@ theorem parseSourceType_success_shapes :
                                                         (.function domain codomain) ++
                                                           tokenShapes remaining := by
                                                     simp [sourceTypeShapes, List.append_assoc]
-                          · simp [parseSourceType, depthTooLarge, kindMatch] at accepted
+                          · simp [parseSourceType, depthTooLarge, kindMatch, sourceParserThrow_eq,
+                              Bind.bind, Except.bind] at accepted
 
 /--
 Every successful bounded source-type parse leaves the exact unconsumed token
@@ -401,11 +403,16 @@ theorem parseSourceType_success_suffix :
   induction fuel with
   | zero =>
       intro depth tokens type remaining accepted
-      simp [parseSourceType] at accepted
+      by_cases depthTooLarge : 128 < depth
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
   | succ fuel ih =>
       intro depth tokens type remaining accepted
       by_cases depthTooLarge : 128 < depth
-      · simp [parseSourceType, depthTooLarge] at accepted
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
       · cases tokens with
         | nil =>
             simp [parseSourceType, depthTooLarge] at accepted
@@ -417,7 +424,8 @@ theorem parseSourceType_success_suffix :
                     have kindMismatch :
                         (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
                       decide
-                    simp [parseSourceType, depthTooLarge, kindMismatch] at accepted
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+                      Bind.bind, Except.bind] at accepted
                 | symbol =>
                     have kindMismatch :
                         (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
@@ -533,10 +541,13 @@ theorem parseSourceType_success_suffix :
                                                 have closeSuffix :=
                                                   expectSymbol_success_suffix closeResult
                                                 have suffixFromTail :=
-                                                  sourceTokenSuffix_trans closeSuffix
-                                                    (sourceTokenSuffix_trans codomainSuffix
-                                                      (sourceTokenSuffix_trans commaSuffix
-                                                        (sourceTokenSuffix_trans domainSuffix openSuffix)))
+                                                  sourceTokenSuffix_trans
+                                                    (sourceTokenSuffix_trans
+                                                      (sourceTokenSuffix_trans
+                                                        (sourceTokenSuffix_trans openSuffix domainSuffix)
+                                                        commaSuffix)
+                                                      codomainSuffix)
+                                                    closeSuffix
                                                 have tailSuffix :
                                                     sourceTokenSuffix tail
                                                       (SourceToken.mk .identifier value span :: tail) := by

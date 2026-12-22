@@ -98,7 +98,7 @@ def parseIdentifier (tokens : List SourceToken) :
 The selected Except error instance implements MonadExcept.throw by the
 corresponding Except.error constructor.
 -/
-private theorem sourceParserThrow_eq {α : Type} (error : SourceParserError) :
+theorem sourceParserThrow_eq {α : Type} (error : SourceParserError) :
     (MonadExcept.throw (ε := SourceParserError) error : Except SourceParserError α) =
       Except.error error := by
   rfl
