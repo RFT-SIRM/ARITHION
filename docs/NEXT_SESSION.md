@@ -6,10 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Last verified default HEAD: `a79842ed5c419b794c77a6bb54832141546fe7d1`.
-- Last implementation CI: [51044641058](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044641058), both jobs successful.
-- Merged resolver milestones: PRs #4–#7; see README and the v2 certificate specification for formal results.
-- Active branch: `research/global-declaration-namespace-correspondence-v0.1`, based on the verified HEAD above. No open PRs existed when it was created.
+- Current verified default HEAD: `9cb419fb735febf6c0210730b1e75c2b8a22035e`.
+- PR [#8](https://github.com/RFT-SIRM/ARITHION/pull/8) merged the module-declaration/global-ID and visible-namespace correspondence theorems.
+- Post-merge Actions [51048173541](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048173541) passed both `core` and `lean` on the exact current HEAD.
+- Merged resolver milestones: PRs #4–#8. Their theorem names and remaining trust boundaries are recorded in README, roadmap, and the v2 certificate specification.
+- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
 
 ## Included implementation
 
@@ -28,12 +29,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The latest implementation verification is post-merge Actions [51044250806](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044250806), successful on PR #7 merge commit `ee21862f64b1260fa2780dd2046517dd4e3620be`.
+The latest post-merge CI is Actions [51048173541](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048173541), successful on default HEAD `9cb419fb735febf6c0210730b1e75c2b8a22035e`.
 
-- Python: 312 unit tests, `compileall`, and all nine exact examples.
+- Python: 313 unit tests, `compileall`, and all nine exact examples.
 - Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and `formalization/Arithion/AxiomAudit.lean`.
-- AxiomAudit includes `validNameTable_globalKeys_nodup`, `visibleGlobalEntries_atMostOne`, `validModuleRecords_directImportProjection`, and `validNameTable_canonicalIdSequences`.
-- The canonical ID theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. Axiom output is theorem-specific; the complete development is not axiom-free.
+- AxiomAudit includes `validNameTable_globalEntryCorrespondence`, `validNameTable_globalEntry_unique`, `visibleGlobalEntries_hasDeclarationOrigin`, and `moduleDeclaration_hasVisibleGlobalEntry`.
+- Each of the four new theorems reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. No new project-specific axiom was introduced; the complete development is not axiom-free.
 
 ## Trust boundary
 
@@ -97,6 +98,17 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Merge commit: `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
+
+PR [#8](https://github.com/RFT-SIRM/ARITHION/pull/8) completed the decoded module-declaration and namespace correspondence milestone.
+
+- Merge commit: `9cb419fb735febf6c0210730b1e75c2b8a22035e`.
+- Post-merge Actions [51048173541](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048173541) passed both jobs.
+- `GlobalNameEntryMatches` relates each global entry to its module, declaration spelling, source spelling, and numeric declaration ID.
+- `validNameTable_globalEntryCorrespondence` proves both directions: every global entry comes from a decoded declaration, and every decoded declaration has a global entry.
+- `validNameTable_globalEntry_unique` proves there is exactly one such entry for each decoded declaration.
+- `visibleGlobalEntries_hasDeclarationOrigin` and `moduleDeclaration_hasVisibleGlobalEntry`, together with `visibleGlobalEntries_atMostOne`, characterize the local/direct-import visible namespace.
+- The Python regression exercises the actual symbol and namespace builder on the multi-module graph and checks that transitive exports are absent.
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for all four new theorems.
 
 PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical global/binder ID allocation milestone.
 
