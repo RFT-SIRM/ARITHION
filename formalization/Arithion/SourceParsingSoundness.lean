@@ -85,7 +85,9 @@ theorem expectSymbol_success_suffix
         rw [parsed] at accepted
         have pairEquality : (head, tail) = (token, remaining) := by
           injection accepted
-        cases pairEquality
+        have remainingEq : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
         exact ⟨[head], by simp⟩
       · simp [expectSymbol, isMatch, sourceParserThrow_eq] at accepted
 
@@ -438,7 +440,8 @@ theorem parseSourceType_success_suffix :
                     have kindMismatch :
                         (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
                       decide
-                    simp [parseSourceType, depthTooLarge, kindMismatch] at accepted
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+  Bind.bind, Except.bind] at accepted
                 | identifier =>
                     have kindMatch :
                         (SourceTokenKind.identifier != SourceTokenKind.identifier) = false := by
