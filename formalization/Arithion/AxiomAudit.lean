@@ -63,6 +63,9 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceParsing.parseModulePathRest_success_shapes
 #print axioms Arithion.SourceParsing.parseModulePath_success_shapes
 #print axioms Arithion.SourceParsing.parseDeclaration_success_suffix
+#print axioms Arithion.SourceParsing.matchSymbol_success_suffix
+#print axioms Arithion.SourceParsing.parseModulePathRest_success_suffix
+#print axioms Arithion.SourceParsing.parseModulePath_success_suffix
 #print axioms Arithion.SourceParsing.parseDeclarationsFuel_success_suffix
 #print axioms Arithion.SourceParsing.parseImportsFuel_success_shapes
 #print axioms Arithion.SourceParsingCorrectness.parseSourceType_sourceTypeTokens

@@ -1861,6 +1861,137 @@ def parseModulePath (fuel : Nat) (tokens : List SourceToken) :
   let (first, firstSpan, remaining) ← parseIdentifier tokens
   parseModulePathRest fuel [first] firstSpan remaining
 
+/-- A successful symbol lookup consumes the matching head token. -/
+theorem matchSymbol_success_suffix
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : matchSymbol tokens value = some (token, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      simp [matchSymbol] at accepted
+  | cons head tail =>
+      by_cases isMatch :
+          (head.kind == .symbol && head.value == value) = true
+      · have parsed :
+            matchSymbol (head :: tail) value = some (head, tail) := by
+          simp [matchSymbol, isMatch]
+        rw [parsed] at accepted
+        have pairEquality : (head, tail) = (token, remaining) := by
+          injection accepted
+        have remainingEquality : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
+        exact ⟨[head], by simp⟩
+      · simp [matchSymbol, isMatch] at accepted
+
+/--
+Every successful dotted-path suffix parse leaves an exact suffix of the
+input token list. Each separator and identifier pair is consumed before
+recursion.
+-/
+theorem parseModulePathRest_success_suffix :
+    ∀ (fuel : Nat) (parts : List String) (lastSpan : SourceLexSpan)
+      (tokens : List SourceToken) (moduleName : String)
+      (span : SourceLexSpan) (remaining : List SourceToken),
+      parseModulePathRest fuel parts lastSpan tokens =
+        .ok (moduleName, span, remaining) →
+      sourceTokenSuffix remaining tokens := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro parts lastSpan tokens moduleName span remaining accepted
+      simp [parseModulePathRest, sourceParserThrow_eq] at accepted
+  | succ fuel ih =>
+      intro parts lastSpan tokens moduleName span remaining accepted
+      cases dotResult : matchSymbol tokens "." with
+      | none =>
+          have parsed :
+              parseModulePathRest (Nat.succ fuel) parts lastSpan tokens =
+                .ok (String.intercalate "." parts, lastSpan, tokens) := by
+            simp [parseModulePathRest, dotResult, Pure.pure, Except.pure]
+          rw [parsed] at accepted
+          have resultEquality :
+              (String.intercalate "." parts, lastSpan, tokens) =
+                (moduleName, span, remaining) := by
+            injection accepted
+          have remainingEquality : remaining = tokens :=
+            (congrArg (fun result : String × SourceLexSpan × List SourceToken =>
+              result.2.2) resultEquality).symm
+          subst remaining
+          exact ⟨[], by simp⟩
+      | some dotPair =>
+          obtain ⟨dotToken, afterDot⟩ := dotPair
+          cases partResult : parseIdentifier afterDot with
+          | error partError =>
+              simp [parseModulePathRest, dotResult, partResult,
+                Bind.bind, Except.bind] at accepted
+          | ok partTriple =>
+              obtain ⟨part, partSpan, afterPart⟩ := partTriple
+              cases recursiveResult :
+                  parseModulePathRest fuel (parts ++ [part]) partSpan afterPart with
+              | error recursiveError =>
+                  simp [parseModulePathRest, dotResult, partResult, recursiveResult,
+                    Bind.bind, Except.bind] at accepted
+              | ok recursiveTriple =>
+                  obtain ⟨recursiveName, recursiveSpan, recursiveRemaining⟩ :=
+                    recursiveTriple
+                  have parsed :
+                      parseModulePathRest (Nat.succ fuel) parts lastSpan tokens =
+                        .ok (recursiveName, recursiveSpan, recursiveRemaining) := by
+                    simp [parseModulePathRest, dotResult, partResult, recursiveResult,
+                      Bind.bind, Except.bind, Pure.pure, Except.pure]
+                  rw [parsed] at accepted
+                  have resultEquality :
+                      (recursiveName, recursiveSpan, recursiveRemaining) =
+                        (moduleName, span, remaining) := by
+                    injection accepted
+                  have remainingEquality : remaining = recursiveRemaining :=
+                    (congrArg (fun result : String × SourceLexSpan × List SourceToken =>
+                      result.2.2) resultEquality).symm
+                  subst remaining
+                  have dotSuffix := matchSymbol_success_suffix dotResult
+                  have partSuffix := parseIdentifier_success_suffix partResult
+                  have recursiveSuffix :=
+                    ih (parts ++ [part]) partSpan afterPart
+                      recursiveName recursiveSpan recursiveRemaining recursiveResult
+                  exact sourceTokenSuffix_trans dotSuffix
+                    (sourceTokenSuffix_trans partSuffix recursiveSuffix)
+
+/-- A successful dotted module-path parse leaves an exact token suffix. -/
+theorem parseModulePath_success_suffix :
+    ∀ (fuel : Nat) (tokens : List SourceToken) (moduleName : String)
+      (span : SourceLexSpan) (remaining : List SourceToken),
+      parseModulePath fuel tokens = .ok (moduleName, span, remaining) →
+      sourceTokenSuffix remaining tokens := by
+  intro fuel tokens moduleName span remaining accepted
+  cases firstResult : parseIdentifier tokens with
+  | error firstError =>
+      simp [parseModulePath, firstResult, Bind.bind, Except.bind] at accepted
+  | ok firstTriple =>
+      obtain ⟨first, firstSpan, afterFirst⟩ := firstTriple
+      cases restResult :
+          parseModulePathRest fuel [first] firstSpan afterFirst with
+      | error restError =>
+          simp [parseModulePath, firstResult, restResult, Bind.bind, Except.bind] at accepted
+      | ok restTriple =>
+          have parsed :
+              parseModulePath fuel tokens = .ok restTriple := by
+            simp [parseModulePath, firstResult, restResult, Bind.bind, Except.bind]
+          rw [parsed] at accepted
+          obtain ⟨restName, restSpan, restRemaining⟩ := restTriple
+          have resultEquality :
+              (restName, restSpan, restRemaining) = (moduleName, span, remaining) := by
+            injection accepted
+          have remainingEquality : remaining = restRemaining :=
+            (congrArg (fun result : String × SourceLexSpan × List SourceToken =>
+              result.2.2) resultEquality).symm
+          subst remaining
+          have firstSuffix := parseIdentifier_success_suffix firstResult
+          have restSuffix := parseModulePathRest_success_suffix
+            fuel [first] firstSpan afterFirst restName restSpan restRemaining restResult
+          exact sourceTokenSuffix_trans firstSuffix restSuffix
+
 /-- Token kind and spelling, deliberately ignoring source coordinates. -/
 private def sourceTokenShapes (tokens : List SourceToken) :
     List (SourceTokenKind × String) :=
