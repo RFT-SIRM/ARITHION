@@ -47,6 +47,35 @@ of the contiguous ID range. This theorem characterizes the decoded Lean model;
 the separate Python regression checks that the exporter follows the same
 ordering for a multi-module source graph.
 
+## Module declaration and namespace correspondence
+
+The accepted Lean name table is required to satisfy
+`validGlobalNameTableCorrespondence`. The theorem
+`validNameTable_globalEntryCorrespondence` proves both directions:
+
+- Every global name-table entry has an origin in a decoded module declaration.
+- Every decoded module declaration has a matching global entry carrying its
+  exact numeric declaration ID.
+
+Global-key uniqueness strengthens the second direction to exactly one entry:
+`validNameTable_globalEntry_unique`.
+
+For a requesting module and source spelling, the theorems
+`visibleGlobalEntries_hasDeclarationOrigin` and
+`moduleDeclaration_hasVisibleGlobalEntry` establish that the visible candidate
+list consists exactly of declarations owned by the requesting module or one of
+its direct imports with that spelling. Together with
+`visibleGlobalEntries_atMostOne`, this proves that the decoded namespace has
+at most one global candidate and that each local/direct-import declaration is
+represented by that candidate.
+
+A Python regression exercises the actual `_build_symbols` and
+`_build_namespaces` functions over the multi-module fixture, checking exact
+local/direct-import membership and exclusion of transitive declarations. This
+is implementation regression evidence, not a proof of Python correctness for
+all source inputs. Parser-to-AST and Python namespace-to-Lean correspondence
+remain open.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:

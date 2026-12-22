@@ -68,7 +68,9 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Prove that accepted global-key uniqueness and unambiguous namespace invariants imply at most one visible global candidate for a source spelling in the decoded Lean model.
 - [x] Expose the Lean-checked external-name sequence as the canonical ordered global-ID projection of direct imports; test multiple direct imports and exclusion of transitive exports in Python.
 - [x] Prove that every accepted Lean name table assigns the initial contiguous ID range to globals sorted by `(module path, declaration spelling)` and the remaining contiguous range to binders sorted by `(module path, declaration spelling, structural path)`; test the exporter on the multi-module fixture.
-- [ ] Prove that the Python parser, namespace builder, and exporter faithfully construct the spelling and candidate-ID environment supplied to the Lean relation.
+- [x] Prove that every accepted global name-table entry has a real module-declaration origin and every decoded module declaration has exactly one global ID in the Lean model.
+- [x] Prove that visible global candidates are exactly the local/direct-import declarations carrying the queried spelling; exercise the Python namespace builder on the multi-module graph.
+- [ ] Prove that the Python parser and namespace builder construct the same module AST and name-to-symbol mapping for arbitrary source text.
 - [ ] Prove source-to-core semantic preservation before classifying the complete elaborator as proof-checked.
 
 ## M3 — proof objects and checker

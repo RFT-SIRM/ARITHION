@@ -360,21 +360,33 @@ private def moduleExternalNamesMatch
 private def declarationCount (modules : List DecodedModule) : Nat :=
   modules.foldl (fun count module => count + module.declarations.length) 0
 
+/--
+A global name-table entry is the certified numeric identity of a module
+declaration.
+-/
+abbrev GlobalNameEntryMatches
+    (entry : DecodedNameEntry)
+    (module : DecodedModule)
+    (declaration : DecodedDeclaration) : Prop :=
+  entry.kind = "global" ∧
+  entry.moduleName = module.moduleName ∧
+  entry.declarationName = declaration.declarationName ∧
+  entry.spelling = declaration.declarationName ∧
+  entry.id = declaration.source.name
+
 private def globalEntryMatches (entries : List DecodedNameEntry)
     (module : DecodedModule) (declaration : DecodedDeclaration) : Bool :=
-  entries.any fun entry =>
-    entry.kind == "global" &&
-    entry.moduleName == module.moduleName &&
-    entry.declarationName == declaration.declarationName &&
-    entry.id == declaration.source.name
+  entries.any fun entry => decide (GlobalNameEntryMatches entry module declaration)
+
+private def moduleHasGlobalEntryOrigin
+    (entry : DecodedNameEntry) (module : DecodedModule) : Bool :=
+  decide (module.moduleName = entry.moduleName) &&
+    module.declarations.any fun declaration =>
+      decide (GlobalNameEntryMatches entry module declaration)
 
 private def globalEntryHasDeclaration (modules : List DecodedModule)
     (entry : DecodedNameEntry) : Bool :=
-  modules.any fun module =>
-    module.moduleName == entry.moduleName &&
-    module.declarations.any fun declaration =>
-      declaration.source.name == entry.id &&
-      declaration.declarationName == entry.declarationName
+  modules.any (moduleHasGlobalEntryOrigin entry)
 
 private def expressionBinderPaths (path : List String) :
     SourceExpr → List (List String × CertName)
@@ -527,7 +539,7 @@ def visibleGlobalEntries
     (spelling : String) : List DecodedNameEntry :=
   entries.filter (visibleGlobalEntry module spelling)
 
-private def globalNameEntries (entries : List DecodedNameEntry) :
+def globalNameEntries (entries : List DecodedNameEntry) :
     List DecodedNameEntry :=
   entries.filter fun entry => entry.kind == "global"
 
@@ -706,6 +718,47 @@ private theorem listAllTrue_of_mem
       · subst value
         exact headChecked
       · exact ih tailChecked value later
+
+private theorem listAnyTrue_exists
+    {α : Type} {values : List α} {predicate : α → Bool}
+    (checked : values.any predicate = true) :
+    ∃ value, value ∈ values ∧ predicate value = true := by
+  induction values with
+  | nil =>
+      simp at checked
+  | cons head tail ih =>
+      simp only [List.any_cons, Bool.or_eq_true] at checked
+      rcases checked with headChecked | tailChecked
+      · exact ⟨head, by simp, headChecked⟩
+      · obtain ⟨value, member, result⟩ := ih tailChecked
+        exact ⟨value, by simp [member], result⟩
+
+private theorem globalEntryMatches_witness
+    {entries : List DecodedNameEntry}
+    {module : DecodedModule} {declaration : DecodedDeclaration}
+    (checked : globalEntryMatches entries module declaration = true) :
+    ∃ entry, entry ∈ entries ∧ GlobalNameEntryMatches entry module declaration := by
+  obtain ⟨entry, member, matched⟩ := listAnyTrue_exists checked
+  exact ⟨entry, member, of_decide_eq_true matched⟩
+
+private theorem globalEntryHasDeclaration_witness
+    {modules : List DecodedModule} {entry : DecodedNameEntry}
+    (checked : globalEntryHasDeclaration modules entry = true) :
+    ∃ module, module ∈ modules ∧
+      module.moduleName = entry.moduleName ∧
+      ∃ declaration, declaration ∈ module.declarations ∧
+        GlobalNameEntryMatches entry module declaration := by
+  obtain ⟨module, moduleMember, moduleChecked⟩ := listAnyTrue_exists checked
+  have moduleParts :
+      decide (module.moduleName = entry.moduleName) = true ∧
+      module.declarations.any
+        (fun declaration => decide (GlobalNameEntryMatches entry module declaration)) = true := by
+    simpa [globalEntryHasDeclaration, moduleHasGlobalEntryOrigin] using moduleChecked
+  have moduleName := of_decide_eq_true moduleParts.1
+  obtain ⟨declaration, declarationMember, declarationChecked⟩ :=
+    listAnyTrue_exists moduleParts.2
+  exact ⟨module, moduleMember, moduleName, declaration, declarationMember,
+    of_decide_eq_true declarationChecked⟩
 
 private theorem validVisibleNamespace_importedNames_nodup
     (entries : List DecodedNameEntry) (module : DecodedModule)
@@ -890,11 +943,6 @@ private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   if globalCount != totalDeclarations then return false
   if !(globals.all fun entry => entry.id < globalCount) then return false
   if !(binders.all fun entry => entry.id >= globalCount) then return false
-  if !(globals.all fun entry => globalEntryHasDeclaration document.modules entry) then return false
-  if !(document.modules.all fun module =>
-      module.declarations.all fun declaration =>
-        globalEntryMatches entries module declaration) then return false
-
   if !(document.modules.all fun module =>
       module.declarations.all declarationKindValid) then return false
   let recordedBinderKeys := binders.map fun entry =>
@@ -928,12 +976,20 @@ def canonicalNameTableIdOrder (entries : List DecodedNameEntry) : Bool :=
     (List.range entries.length).drop (globalNameCount entries))
 
 /--
-The name-table validator exposes global-key uniqueness and canonical ID
-allocation as explicit invariants, in addition to structural checks.
+The accepted name table explicitly enforces global-key uniqueness, canonical
+ID allocation, and exact correspondence with decoded module declarations.
 -/
+def validGlobalNameTableCorrespondence (document : DecodedDocument) : Bool :=
+  (globalNameEntries document.nameTable).all
+      (globalEntryHasDeclaration document.modules) &&
+    document.modules.all (fun module =>
+      module.declarations.all fun declaration =>
+        globalEntryMatches document.nameTable module declaration)
+
 def validNameTable (document : DecodedDocument) : Bool :=
   decide (globalNameKeys document.nameTable).Nodup &&
-    (canonicalNameTableIdOrder document.nameTable && validNameTableBody document)
+    (canonicalNameTableIdOrder document.nameTable &&
+      (validGlobalNameTableCorrespondence document && validNameTableBody document))
 
 theorem validNameTable_canonicalIdSequences
     {document : DecodedDocument}
@@ -967,6 +1023,43 @@ theorem validNameTable_canonicalIdSequences
     simpa using orderChecked
   exact ⟨of_decide_eq_true globalChecked, of_decide_eq_true binderChecked⟩
 
+theorem validNameTable_globalEntryCorrespondence
+    {document : DecodedDocument}
+    (checked : validNameTable document = true) :
+    (∀ entry, entry ∈ globalNameEntries document.nameTable →
+      ∃ module, module ∈ document.modules ∧
+        module.moduleName = entry.moduleName ∧
+        ∃ declaration, declaration ∈ module.declarations ∧
+          GlobalNameEntryMatches entry module declaration) ∧
+    (∀ module, module ∈ document.modules →
+      ∀ declaration, declaration ∈ module.declarations →
+        ∃ entry, entry ∈ document.nameTable ∧
+          GlobalNameEntryMatches entry module declaration) := by
+  have correspondenceChecked :
+      validGlobalNameTableCorrespondence document = true := by
+    unfold validNameTable at checked
+    cases keyResult : decide (globalNameKeys document.nameTable).Nodup with
+    | false => simp [keyResult] at checked
+    | true =>
+      cases orderResult : canonicalNameTableIdOrder document.nameTable with
+      | false => simp [keyResult, orderResult] at checked
+      | true =>
+        cases relationResult : validGlobalNameTableCorrespondence document with
+        | false => simp [keyResult, orderResult, relationResult] at checked
+        | true => rfl
+  unfold validGlobalNameTableCorrespondence at correspondenceChecked
+  simp only [Bool.and_eq_true] at correspondenceChecked
+  constructor
+  · intro entry entryMember
+    have entryChecked := listAllTrue_of_mem correspondenceChecked.1 entry entryMember
+    exact globalEntryHasDeclaration_witness entryChecked
+  · intro module moduleMember declaration declarationMember
+    have moduleChecked :=
+      listAllTrue_of_mem correspondenceChecked.2 module moduleMember
+    have declarationChecked :=
+      listAllTrue_of_mem moduleChecked declaration declarationMember
+    exact globalEntryMatches_witness declarationChecked
+
 theorem validNameTable_globalKeys_nodup
     {document : DecodedDocument}
     (checked : validNameTable document = true) :
@@ -982,6 +1075,91 @@ theorem validNameTable_globalKeys_nodup
 For an accepted name table and an unambiguous module namespace, a source
 spelling has at most one visible global declaration entry.
 -/
+theorem validNameTable_globalEntry_unique
+    {document : DecodedDocument} {module : DecodedModule}
+    {declaration : DecodedDeclaration}
+    (checked : validNameTable document = true)
+    (moduleMember : module ∈ document.modules)
+    (declarationMember : declaration ∈ module.declarations) :
+    ∃ entry, entry ∈ globalNameEntries document.nameTable ∧
+      GlobalNameEntryMatches entry module declaration ∧
+      ∀ other, other ∈ globalNameEntries document.nameTable →
+        GlobalNameEntryMatches other module declaration → other = entry := by
+  have keysNodup := validNameTable_globalKeys_nodup checked
+  obtain ⟨entry, entryMember, entryMatches⟩ :=
+    (validNameTable_globalEntryCorrespondence checked).2
+      module moduleMember declaration declarationMember
+  have entryGlobal : entry ∈ globalNameEntries document.nameTable := by
+    simp [globalNameEntries, entryMember, entryMatches.1]
+  refine ⟨entry, entryGlobal, entryMatches, ?_⟩
+  intro other otherGlobal otherEntryMatches
+  rcases entryMatches with ⟨_, entryModule, entryDeclaration, _, _⟩
+  rcases otherEntryMatches with ⟨_, otherModule, otherDeclaration, _, _⟩
+  have sameKey :
+      (entry.moduleName, entry.declarationName) =
+        (other.moduleName, other.declarationName) := by
+    simp [entryModule, entryDeclaration, otherModule, otherDeclaration]
+  exact nodupMap_injective keysNodup otherGlobal entryGlobal sameKey.symm
+
+/--
+Every visible global candidate originates in a real module declaration whose
+module is the requester itself or one of its direct imports. Its declaration
+spelling is exactly the queried source spelling.
+-/
+theorem visibleGlobalEntries_hasDeclarationOrigin
+    {document : DecodedDocument} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (nameTableChecked : validNameTable document = true)
+    (visible : entry ∈ visibleGlobalEntries document.nameTable module spelling) :
+    ∃ owner, owner ∈ document.modules ∧
+      ∃ declaration, declaration ∈ owner.declarations ∧
+        GlobalNameEntryMatches entry owner declaration ∧
+        (owner.moduleName = module.moduleName ∨ owner.moduleName ∈ module.imports) ∧
+        (declaration.declarationName == spelling) = true := by
+  have entryGlobal := visibleGlobalEntries_mem_globalNameEntries visible
+  obtain ⟨owner, ownerMember, ownerName, declaration, declarationMember, entryMatches⟩ :=
+    (validNameTable_globalEntryCorrespondence nameTableChecked).1 entry entryGlobal
+  have visibleScope := visibleGlobalEntries_scope visible
+  have ownerScope :
+      owner.moduleName = module.moduleName ∨ owner.moduleName ∈ module.imports := by
+    simpa [entryMatches.2.1] using visibleScope
+  have visibleSpelling := visibleGlobalEntries_spelling visible
+  have declarationSpelling :
+      (declaration.declarationName == spelling) = true := by
+    simpa [entryMatches.2.2.1] using visibleSpelling
+  exact ⟨owner, ownerMember, declaration, declarationMember, entryMatches,
+    ownerScope, declarationSpelling⟩
+
+/--
+Every declaration in the requesting module or one of its direct imports
+contributes a visible global candidate under its exact declaration spelling.
+-/
+theorem moduleDeclaration_hasVisibleGlobalEntry
+    {document : DecodedDocument} {module owner : DecodedModule}
+    {declaration : DecodedDeclaration} {spelling : String}
+    (nameTableChecked : validNameTable document = true)
+    (ownerMember : owner ∈ document.modules)
+    (declarationMember : declaration ∈ owner.declarations)
+    (ownerVisible : owner.moduleName = module.moduleName ∨
+      owner.moduleName ∈ module.imports)
+    (sameSpelling : declaration.declarationName = spelling) :
+    ∃ entry, entry ∈ visibleGlobalEntries document.nameTable module spelling ∧
+      GlobalNameEntryMatches entry owner declaration := by
+  obtain ⟨entry, entryMember, entryMatches⟩ :=
+    (validNameTable_globalEntryCorrespondence nameTableChecked).2
+      owner ownerMember declaration declarationMember
+  have entryScope :
+      entry.moduleName = module.moduleName ∨ entry.moduleName ∈ module.imports := by
+    rw [entryMatches.2.1]
+    exact ownerVisible
+  have entrySpelling : entry.declarationName = spelling :=
+    entryMatches.2.2.1.trans sameSpelling
+  have filterChecked : visibleGlobalEntry module spelling entry = true := by
+    simp [visibleGlobalEntry, entryMatches.1, entrySpelling, entryScope]
+  exact ⟨entry, (mem_visibleGlobalEntries_iff.mpr ⟨entryMember, filterChecked⟩),
+    entryMatches⟩
+
+
 theorem visibleGlobalEntries_atMostOne
     {document : DecodedDocument} {module : DecodedModule} {spelling : String}
     (nameTableChecked : validNameTable document = true)
