@@ -243,50 +243,50 @@ private def operatorPrecedence (token : SourceToken) : Option Nat :=
     | "*" => some 20
     | _ => none
 
-/--
-Precedence-climbing expression parser. The explicit fuel bounds parser work;
-the separate depth counter mirrors Python's recursive expression/type limit.
--/
-def parseExpression (fuel depth minimumPrecedence : Nat)
-    (tokens : List SourceToken) :
-    Except SourceParserError (ParsedExpr × List SourceToken) := do
-  if depth > 128 then
-    throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-  match fuel with
-  | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-  | Nat.succ remainingFuel =>
-      match expectKeyword tokens "lambda" with
-      | .ok (start, afterLambda) =>
-          let (parameter, _, afterParameter) ← parseIdentifier afterLambda
-          let (_, afterColon) ← expectSymbol afterParameter ":"
-          let (domain, afterDomain) ← parseSourceType 128 1 afterColon
-          let (_, afterArrow) ← expectSymbol afterDomain "=>"
-          let (body, afterBody) ←
-            parseExpression remainingFuel (depth + 1) 0 afterArrow
-          let expression := ParsedExpr.lambda parameter domain body
-            (coverSpan start.span (parsedExprSpan body))
-          parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
-      | .error _ =>
-          match expectKeyword tokens "let" with
-          | .ok (start, afterLet) =>
-              let (name, _, afterName) ← parseIdentifier afterLet
-              let (_, afterColon) ← expectSymbol afterName ":"
-              let (declaredType, afterType) ← parseSourceType 128 1 afterColon
-              let (_, afterEquals) ← expectSymbol afterType "="
-              let (value, afterValue) ←
-                parseExpression remainingFuel (depth + 1) 0 afterEquals
-              let (_, afterIn) ← expectKeyword afterValue "in"
-              let (body, afterBody) ←
-                parseExpression remainingFuel (depth + 1) 0 afterIn
-              let expression := ParsedExpr.localLet name declaredType value body
-                (coverSpan start.span (parsedExprSpan body))
-              parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
-          | .error _ =>
-              parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
+mutual
+  /--
+  Precedence-climbing expression parser. The explicit fuel bounds parser work;
+  the separate depth counter mirrors Python's recursive expression/type limit.
+  -/
+  def parseExpression (fuel depth minimumPrecedence : Nat)
+      (tokens : List SourceToken) :
+      Except SourceParserError (ParsedExpr × List SourceToken) := do
+    if depth > 128 then
+      throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+    match fuel with
+    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+    | Nat.succ remainingFuel =>
+        match expectKeyword tokens "lambda" with
+        | .ok (start, afterLambda) =>
+            let (parameter, _, afterParameter) ← parseIdentifier afterLambda
+            let (_, afterColon) ← expectSymbol afterParameter ":"
+            let (domain, afterDomain) ← parseSourceType 128 1 afterColon
+            let (_, afterArrow) ← expectSymbol afterDomain "=>"
+            let (body, afterBody) ←
+              parseExpression remainingFuel (depth + 1) 0 afterArrow
+            let expression := ParsedExpr.lambda parameter domain body
+              (coverSpan start.span (parsedExprSpan body))
+            parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
+        | .error _ =>
+            match expectKeyword tokens "let" with
+            | .ok (start, afterLet) =>
+                let (name, _, afterName) ← parseIdentifier afterLet
+                let (_, afterColon) ← expectSymbol afterName ":"
+                let (declaredType, afterType) ← parseSourceType 128 1 afterColon
+                let (_, afterEquals) ← expectSymbol afterType "="
+                let (value, afterValue) ←
+                  parseExpression remainingFuel (depth + 1) 0 afterEquals
+                let (_, afterIn) ← expectKeyword afterValue "in"
+                let (body, afterBody) ←
+                  parseExpression remainingFuel (depth + 1) 0 afterIn
+                let expression := ParsedExpr.localLet name declaredType value body
+                  (coverSpan start.span (parsedExprSpan body))
+                parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
+            | .error _ =>
+                parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
 
 
-where
-  parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
+  private def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
       (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
@@ -324,7 +324,7 @@ where
             throw (parserError "E_EXPECTED_EXPRESSION" token.span)
         parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
 
-  parseExpressionRest (fuel depth minimumPrecedence : Nat)
+  private def parseExpressionRest (fuel depth minimumPrecedence : Nat)
       (left : ParsedExpr) (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
@@ -354,7 +354,7 @@ where
               | none => pure (left, tokens)
         | [] => pure (left, [])
 
-
+end
 /--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long
