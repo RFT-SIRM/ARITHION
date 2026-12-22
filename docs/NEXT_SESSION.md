@@ -6,9 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current base snapshot: `4dd696996ed49674744ebef7cfc6980a19e405ec`; handoff CI [51061383740](https://github.com/RFT-SIRM/ARITHION/actions/runs/51061383740) passed both jobs.
-- Merged resolver milestones: PRs #4–#12; see README, roadmap, and the v2 certificate specification for formal results.
-- Active branch: `research/transitive-import-ast-corpus-v0.1`, based on the verified HEAD above. No open PRs existed when it was created.
+- Current verified default HEAD: `78e87fe8fc102731a256a423019420bebb54b475`.
+- PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) merged the four-module transitive-import and expanded expression-AST correspondence corpus.
+- Post-merge CI [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020) passed both jobs on this exact HEAD.
+- Merged resolver milestones: PRs #4–#13; see README, roadmap, and v2 specification for exact proof results and trust boundaries.
+- No open PRs. The merged feature branch is retained for traceability; start any new work from the live default ref.
 
 ## Included implementation
 
@@ -27,14 +29,14 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-Latest post-merge CI: Actions [51060908196](https://github.com/RFT-SIRM/ARITHION/actions/runs/51060908196), successful on exact default HEAD `833ee57d717214f9185fb6908561798a92d06c36`.
+Latest post-merge CI: Actions [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020), successful on exact default HEAD `78e87fe8fc102731a256a423019420bebb54b475`.
 
 - Python: 316 unit tests, `compileall`, and all nine exact examples.
-- The new independent AST oracle test passed and also compiled the rich source map to a `Rat` root result.
-- Lean: all nine build targets; fixed one-module, existing three-module, and new rich three-module certificates decoded with proof-carrying occurrence evidence and exact path/ID correspondence.
-- Fixture occurrence counts: 1 (fixed), 11 (existing multi-module), and 20 (rich full-expression fixture).
+- The independent source-AST/certificate oracle test passed.
+- Lean: all nine build targets; fixed one-module, existing three-module, and expanded four-module certificates decoded with proof-carrying occurrence evidence and exact path/ID correspondence.
+- Fixture occurrence counts: 1 (fixed), 11 (existing multi-module), and 38 (expanded four-module corpus).
 - Lean rejected fourteen single-module and eleven multi-module malformed variants.
-- AxiomAudit remains unchanged by this regression-only milestone; no theorem or axiom was added.
+- AxiomAudit is unchanged by PR #13; this milestone added no Lean theorem or axiom.
 
 ## Trust boundary
 
@@ -60,7 +62,7 @@ The module compiler:
 
 Resource bounds include 128 reachable modules, 4,096 source-map entries, 8,000,000 reachable source characters, 256 top-level declarations, and expression AST depth 128. The AST-depth guard also catches long left-associative chains.
 
-Regression coverage: 29 parser tests and 31 resolver/elaboration tests are included in the 299-test project suite. The CI runs `examples/module_execution.py`, which compiles and executes a two-module program exactly.
+Regression coverage: the project suite now contains 316 unit tests. The independent source-AST/certificate regression covers the complete bounded serialized expression grammar, source type forms, four-module transitive imports, direct-import-only visibility, precedence/associativity, nested calls, and repeated-name binder identity. The CI runs `examples/module_execution.py`, which compiles and executes a two-module program exactly.
 
 This frontend is implemented in Python. The Lean Q-equality development does not prove parsing, module resolution, elaboration, or source-to-IR preservation. No compiled source program is `KERNEL-CHECKED` solely because it compiles.
 
@@ -98,6 +100,18 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Merge commit: `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
+
+PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) expanded the independent Python-AST/certificate corpus across transitive imports and expression shapes.
+
+- Merge commit and current default HEAD: `78e87fe8fc102731a256a423019420bebb54b475`.
+- Post-merge Actions [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020) passed both jobs.
+- The source graph has four reachable modules: `app.main` directly imports `extra.gauss` and `arith.base`; `extra.gauss` directly imports `deep.base`.
+- The independent namespace oracle verifies `deepValue` is visible inside `extra.gauss` but is not re-exported into `app.main`; `inherited` is a direct export of `extra.gauss` and is visible in the root.
+- Explicit AST assertions cover left-associative addition, multiplication precedence, parentheses, nested calls, nested lambda/local-let shadowing, lambda-in-let, and boolean equality nesting.
+- Repeated `x` binders at different lambda and local-let structural paths retain distinct canonical IDs, with name-table order checked by path.
+- No production parser, compiler, or exporter code changed; the oracle remains independent of production private helpers.
+- The rich four-module certificate carries 38 variable occurrences. Lean decodes it and checks exact ordered path/ID correspondence for every occurrence.
+- This is finite cross-implementation regression evidence, not a universal parser-refinement proof.
 
 PR [#12](https://github.com/RFT-SIRM/ARITHION/pull/12) added an independent Python-AST-to-certificate oracle and a full-expression Lean fixture.
 
