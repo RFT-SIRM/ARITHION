@@ -259,14 +259,14 @@ private def setHigherRightVariableName (document : Json) (newName : Nat) : IO Js
 
 private def checkFixture (path : String) : IO DecodedDocument := do
   let raw ← IO.FS.readFile path
-  match decodeResolverOrderDocumentWithOccurrences raw with
+  match decodeResolverOrderDocumentWithEvidence raw with
   | .error error => throw <| IO.userError s!"{path}: {error}"
-  | .ok (document, occurrences) =>
+  | .ok ⟨document, evidence⟩ =>
       if document.modules.isEmpty then
         throw <| IO.userError s!"{path}: certificate has no modules"
-      if occurrences.isEmpty then
+      if evidence.occurrences.isEmpty then
         throw <| IO.userError s!"{path}: certificate has no checked variable occurrences"
-      IO.println s!"decoded {document.modules.length} module certificate(s) and retained {occurrences.length} resolved variable occurrence(s): {path}"
+      IO.println s!"decoded {document.modules.length} module certificate(s), retained {evidence.occurrences.length} resolved variable occurrence(s), and proved exact path/ID correspondence: {path}"
       pure document
 
 private def ensureRejected (label raw : String) : IO Unit := do

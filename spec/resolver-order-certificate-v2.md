@@ -131,6 +131,36 @@ yet prove that Python's parser AST is equal to the decoded expression tree for
 all source programs; the nested-shadowing Python regression is finite
 implementation evidence for that separate boundary.
 
+## Decoded-expression occurrence path/ID correspondence
+
+The decoder does not rely solely on the JSON traversal to enumerate variable
+uses. It independently projects variable nodes from each decoded
+`SourceExpr` with `sourceExpressionVariableKeys`, retaining structural child
+labels and source name IDs.
+
+`decodedDocumentVariableKeys` prefixes each key with its owning module and
+declaration. `resolvedVariableOccurrenceKeys` extracts the corresponding
+ordered keys from the proof-carrying JSON validation results. Before a
+certificate is accepted, `validateSourceNameResolution` checks exact list
+equality between these sequences. The equality is order-sensitive and
+multiplicity-sensitive; it detects missing, extra, duplicated, or misrouted
+variable occurrences, not only mismatched IDs.
+
+The result is retained in `ValidatedVariableOccurrences`. Its theorem
+`validatedVariableOccurrences_pathIdCorrespondence` exposes the equality as
+a reusable Lean proposition. The evidence-returning decoder is
+`decodeResolverOrderDocumentWithEvidence`; the previous list-returning API
+and original document-only decoder remain available.
+
+The Lean fixture runner exercises this correspondence on both the fixed
+one-module fixture and the generated three-module fixture, in addition to the
+nested shadowing regression for the Python exporter.
+
+This proves consistency between the raw JSON traversal and the decoded Lean
+`SourceExpr` representation for accepted certificates. It does not prove that
+the Python parser constructs the same expression tree for arbitrary source
+text.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:
