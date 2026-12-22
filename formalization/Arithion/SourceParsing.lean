@@ -599,6 +599,42 @@ mutual
         | [] => pure (left, [])
 
 end
+/-- Any classified infix operator is represented by a symbol token. -/
+theorem operatorPrecedence_some_isSymbol
+    {token : SourceToken} {precedence : Nat}
+    (accepted : operatorPrecedence token = some precedence) :
+    token.kind = .symbol := by
+  cases token with
+  | mk kind value span =>
+      cases kind with
+      | number => simp [operatorPrecedence] at accepted
+      | identifier => simp [operatorPrecedence] at accepted
+      | eof => simp [operatorPrecedence] at accepted
+      | symbol => rfl
+
+/--
+When a token is neither a call opener nor a recognized infix operator,
+the precedence-climbing rest parser returns the left expression and leaves
+the token stream untouched.
+-/
+theorem parseExpressionRest_stops_at_unrecognized_token
+    (fuel depth minimumPrecedence : Nat) (left : ParsedExpr)
+    (token : SourceToken) (tail : List SourceToken)
+    (notCall :
+      (token.kind == .symbol && token.value == "(" &&
+        minimumPrecedence <= 30) = false)
+    (notOperator : operatorPrecedence token = none) :
+    parseExpressionRest (fuel + 1) depth minimumPrecedence left
+      (token :: tail) = .ok (left, token :: tail) := by
+  simp [parseExpressionRest, notCall, notOperator, Pure.pure, Except.pure]
+
+/-- With no tokens remaining, the rest parser returns its left operand. -/
+theorem parseExpressionRest_stops_at_end
+    (fuel depth minimumPrecedence : Nat) (left : ParsedExpr) :
+    parseExpressionRest (fuel + 1) depth minimumPrecedence left [] =
+      .ok (left, []) := by
+  simp [parseExpressionRest, Pure.pure, Except.pure]
+
 /--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long

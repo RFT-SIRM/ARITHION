@@ -66,3 +66,6 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceParsingCorrectness.parseSourceType_sourceTypeTokens
 #print axioms Arithion.SourceParsingSoundness.parseSourceType_success_shapes
 #print axioms Arithion.SourceParsing.parseSourceType_success_suffix
+#print axioms Arithion.SourceParsing.operatorPrecedence_some_isSymbol
+#print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_unrecognized_token
+#print axioms Arithion.SourceParsing.parseExpressionRest_stops_at_end
