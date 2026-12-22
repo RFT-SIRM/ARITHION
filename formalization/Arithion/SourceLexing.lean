@@ -139,7 +139,7 @@ private def scanTokens :
     Nat → Nat → String → List Char → Nat → Nat → Nat → List SourceToken →
       Except SourceLexError (List SourceToken)
   | 0, _, _, _, _, _, _, _ => .error .fuelExhausted
-  | Nat.succ fuel, budget, sourceName, [], offset, line, column, reversedTokens =>
+  | Nat.succ _, budget, sourceName, [], offset, line, column, reversedTokens =>
       if budget == 0 then
         .error .tokenLimit
       else
