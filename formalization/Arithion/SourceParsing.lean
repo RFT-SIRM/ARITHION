@@ -1428,12 +1428,20 @@ theorem parseExpressionPrefix_success_suffix
                     isFalseGuard accepted
                 · cases reservedResult : reservedWords.contains value with
                   | true =>
-                      simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
+                      have isReserved : value ∈ reservedWords :=
+                        (List.contains_iff_mem).1 reservedResult
+                      simp [parseExpressionPrefix, isTrue, isFalse, isReserved,
                         sourceTokenKind_beq_eq, sourceParserThrow_eq,
                         Bind.bind, Except.bind] at accepted
                   | false =>
                       by_cases tooLong : 128 < value.toList.length
-                      · simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
+                      · have notReserved : ¬ value ∈ reservedWords := by
+                          intro h
+                          have containsTrue : reservedWords.contains value = true :=
+                            (List.contains_iff_mem).2 h
+                          rw [containsTrue] at reservedResult
+                          contradiction
+                        simp [parseExpressionPrefix, isTrue, isFalse, notReserved,
                           tooLong, sourceTokenKind_beq_eq, sourceParserThrow_eq,
                           Bind.bind, Except.bind] at accepted
                       · have isIdentifierGuard :
@@ -1445,7 +1453,7 @@ theorem parseExpressionPrefix_success_suffix
                           isIdentifierGuard reservedResult tooLong accepted
           | eof =>
               simp [parseExpressionPrefix, sourceTokenKind_beq_eq,
-                sourceParserThrow_eq] at accepted
+                sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
 
 
 
