@@ -6,9 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current base snapshot: `e8dc2d627cbb87346776969014ad82bba6754be8`; the latest handoff CI [51050975552](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050975552) passed both jobs.
-- Merged resolver milestones: PRs #4–#9; see README and the v2 certificate specification for formal results.
-- Active branch: `research/variable-occurrence-resolution-evidence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
+- Current verified default HEAD: `a06a50b6b73d5f96e30d31956876e770c13f3293`.
+- PR [#10](https://github.com/RFT-SIRM/ARITHION/pull/10) merged the proof-carrying variable-occurrence resolution API.
+- Post-merge CI [51053532211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053532211) passed both `core` and `lean` on this exact HEAD.
+- Merged resolver milestones: PRs #4–#10; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
+- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
 
 ## Included implementation
 
@@ -27,12 +29,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The latest post-merge CI is Actions [51050649844](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050649844), successful on exact default HEAD `8f44b27ad50f4deea366602c88fb5609010e84f1`.
+Latest post-merge CI: Actions [51053532211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053532211), successful on exact default HEAD `a06a50b6b73d5f96e30d31956876e770c13f3293`.
 
-- Python: 314 unit tests, `compileall`, and all nine exact examples.
-- Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and the axiom audit.
-- AxiomAudit includes `validNameTable_binderKeyCorrespondence`, proving unique binder site keys and exact two-way membership between binder table keys and decoded structural binder sites.
-- The new binder theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. The complete formal development is not axiom-free.
+- Python: 315 unit tests, `compileall`, and all nine exact examples.
+- Lean: all nine build targets; fixed one-module and generated three-module v2 fixtures decoded with proof-carrying variable-occurrence evidence; fourteen single-module and eleven multi-module malformed variants rejected.
+- Evidence API retained 1 resolved variable occurrence for the fixed fixture and 11 for the generated multi-module fixture.
+- AxiomAudit includes `resolvedVariableOccurrence_resolves`; its transitive dependency is only `propext`.
 
 ## Trust boundary
 
@@ -97,6 +99,17 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
 
+PR [#10](https://github.com/RFT-SIRM/ARITHION/pull/10) exposed proof-carrying source variable occurrence resolution.
+
+- Merge commit and current default HEAD: `a06a50b6b73d5f96e30d31956876e770c13f3293`.
+- Post-merge Actions [51053532211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053532211) passed both jobs.
+- `ResolvedVariableOccurrence` records module, declaration, structural expression path, exact spelling, supplied numeric ID, lexical environment, visible-global IDs, and a `SourceNameResolution` proof.
+- `decodeResolverOrderDocumentWithOccurrences` returns the decoded document and these records. The original `decodeResolverOrderDocument` API remains backward-compatible.
+- `resolvedVariableOccurrence_resolves` proves that the recorded inputs re-resolve to the supplied numeric ID.
+- Lean fixture CI retained 1 occurrence in the fixed one-module fixture and 11 in the generated three-module fixture.
+- AxiomAudit reports only `[propext]` for the new theorem.
+- The nested lambda/local-let Python regression covers function-parameter, let, inner lambda, and imported-global IDs under repeated spelling shadowing.
+
 PR [#9](https://github.com/RFT-SIRM/ARITHION/pull/9) completed exact structural binder path/ID correspondence.
 
 - Merge commit and current implementation HEAD: `8f44b27ad50f4deea366602c88fb5609010e84f1`.
@@ -127,12 +140,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: parser expression-tree correspondence
+## Next milestone: decoded-expression path/ID correspondence
 
-1. Define a public path-indexed projection of variable occurrences from decoded `SourceExpr` values and relate it to the occurrence list collected from the original JSON records.
-2. Prove that the JSON decoder's source-expression result and its proof-carrying occurrence list have exactly the same structural paths and numeric IDs.
-3. Extend Python regressions to compare parser AST paths, exporter JSON paths, and resolver IDs across nested lambda/let shadowing.
-4. Keep arbitrary source parser refinement and source-to-core denotational preservation as separate final obligations.
+1. Define a path-indexed projection of variable occurrences from decoded `SourceExpr` values.
+2. Require the proof-carrying occurrence list collected from JSON to match that projection exactly in structural path and numeric ID; expose the equality as Lean evidence.
+3. Exercise this independent cross-check on the fixed one-module and generated multi-module fixtures, including nested lambda/local-let shadowing.
+4. Keep arbitrary Python parser-AST refinement and source-to-core denotational preservation as separate final obligations.
 
 ## Change discipline
 
