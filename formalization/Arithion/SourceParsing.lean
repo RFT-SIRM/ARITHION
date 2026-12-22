@@ -2489,6 +2489,89 @@ theorem parseImportsFuel_success_shapes :
                                   simp [importEntriesShapes, List.append_assoc]
 
 
+/--
+Every successful bounded import-list parse leaves an exact suffix of its input.
+Each import keyword, dotted path, and terminating semicolon is consumed before
+the recursive parser processes the next import.
+-/
+theorem parseImportsFuel_success_suffix :
+    ∀ (fuel : Nat) (reversedImports : List ParsedImport)
+      (tokens : List SourceToken) (imports : List ParsedImport)
+      (remaining : List SourceToken),
+      parseImportsFuel fuel reversedImports tokens = .ok (imports, remaining) →
+      sourceTokenSuffix remaining tokens := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro reversedImports tokens imports remaining accepted
+      simp [parseImportsFuel, sourceParserThrow_eq] at accepted
+  | succ fuel ih =>
+      intro reversedImports tokens imports remaining accepted
+      cases keywordResult : matchKeyword tokens "import" with
+      | none =>
+          have parsed :
+              parseImportsFuel (Nat.succ fuel) reversedImports tokens =
+                .ok (reversedImports.reverse, tokens) := by
+            simp [parseImportsFuel, keywordResult, Pure.pure, Except.pure]
+          rw [parsed] at accepted
+          have resultEquality :
+              (reversedImports.reverse, tokens) = (imports, remaining) := by
+            injection accepted
+          have remainingEquality : remaining = tokens :=
+            (congrArg Prod.snd resultEquality).symm
+          subst remaining
+          exact ⟨[], by simp⟩
+      | some keywordPair =>
+          obtain ⟨start, afterImport⟩ := keywordPair
+          cases pathResult :
+              parseModulePath (afterImport.length + 1) afterImport with
+          | error pathError =>
+              simp [parseImportsFuel, keywordResult, pathResult,
+                Bind.bind, Except.bind] at accepted
+          | ok pathTriple =>
+              obtain ⟨moduleName, moduleSpan, afterPath⟩ := pathTriple
+              cases semicolonResult : expectSymbol afterPath ";" with
+              | error semicolonError =>
+                  simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                    Bind.bind, Except.bind] at accepted
+              | ok semicolonTriple =>
+                  obtain ⟨finish, afterSemicolon⟩ := semicolonTriple
+                  let imported := ParsedImport.mk moduleName
+                    (coverSpan start.span finish.span)
+                  cases recursiveResult :
+                      parseImportsFuel fuel (imported :: reversedImports) afterSemicolon with
+                  | error recursiveError =>
+                      simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                        recursiveResult, imported, Bind.bind, Except.bind] at accepted
+                  | ok recursivePair =>
+                      obtain ⟨parsedImports, parsedRemaining⟩ := recursivePair
+                      have parsed :
+                          parseImportsFuel (Nat.succ fuel) reversedImports tokens =
+                            .ok (parsedImports, parsedRemaining) := by
+                        simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                          recursiveResult, imported, Bind.bind, Except.bind,
+                          Pure.pure, Except.pure]
+                      rw [parsed] at accepted
+                      have resultEquality :
+                          (parsedImports, parsedRemaining) = (imports, remaining) := by
+                        injection accepted
+                      have remainingEquality : remaining = parsedRemaining :=
+                        (congrArg Prod.snd resultEquality).symm
+                      subst remaining
+                      have keywordSuffix := matchKeyword_success_suffix keywordResult
+                      have pathSuffix := parseModulePath_success_suffix
+                        (afterImport.length + 1) afterImport moduleName moduleSpan
+                        afterPath pathResult
+                      have semicolonSuffix := expectSymbol_success_suffix semicolonResult
+                      have recursiveSuffix := ih
+                        (imported :: reversedImports) afterSemicolon
+                        parsedImports parsedRemaining recursiveResult
+                      exact sourceTokenSuffix_trans keywordSuffix
+                        (sourceTokenSuffix_trans pathSuffix
+                          (sourceTokenSuffix_trans semicolonSuffix recursiveSuffix))
+
+
+
 private def declarationName : ParsedDeclaration → String
   | .value name _ _ _ => name
   | .function name _ _ _ _ _ => name
