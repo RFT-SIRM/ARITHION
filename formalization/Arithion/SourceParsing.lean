@@ -3025,11 +3025,6 @@ theorem parseModuleSource_success_eof_suffix
     (accepted : parseModuleSource source sourceName = .ok module) :
     ∃ tokens eof,
       lexSource source sourceName = .ok tokens ∧
-theorem parseModuleSource_success_eof_suffix
-    {source sourceName : String} {module : ParsedModule}
-    (accepted : parseModuleSource source sourceName = .ok module) :
-    ∃ tokens eof,
-      lexSource source sourceName = .ok tokens ∧
       eof.kind = .eof ∧ sourceTokenSuffix [eof] tokens := by
   cases lexResult : lexSource source sourceName with
   | error lexError =>
