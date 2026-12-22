@@ -1073,6 +1073,67 @@ theorem parseExpressionPrefix_parenthesized_success_suffix
                   (sourceTokenSuffix_trans closeSuffix restSuffix'))
 
 /--
+A non-reserved identifier prefix consumes its token, then inherits suffix
+preservation from the precedence-climbing rest parser.
+-/
+theorem parseExpressionPrefix_name_success_suffix
+    {fuel : Nat}
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (token : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (isIdentifier : (token.kind == .identifier) = true)
+    (notReserved : reservedWords.contains token.value = false)
+    (notTooLong : ¬ 128 < token.value.toList.length)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (token :: tail) := by
+  have kindIsIdentifier : token.kind = .identifier := by
+    simpa [sourceTokenKind_beq_eq] using isIdentifier
+  have notTrue : token.value ≠ "true" := by
+    intro valueIsTrue
+    subst token.value
+    simp [reservedWords] at notReserved
+  have notFalse : token.value ≠ "false" := by
+    intro valueIsFalse
+    subst token.value
+    simp [reservedWords] at notReserved
+  let nameExpression := ParsedExpr.name token.value token.span
+  cases restResult :
+      parseExpressionRest fuel depth minimumPrecedence nameExpression tail with
+  | error restError =>
+      simp [parseExpressionPrefix, kindIsIdentifier, notTrue, notFalse,
+        notReserved, notTooLong, restResult, nameExpression,
+        Bind.bind, Except.bind, Pure.pure, Except.pure,
+        sourceTokenKind_beq_eq] at accepted
+  | ok restPair =>
+      obtain ⟨finalExpression, finalRemaining⟩ := restPair
+      have parsed :
+          parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
+            .ok (finalExpression, finalRemaining) := by
+        simp [parseExpressionPrefix, kindIsIdentifier, notTrue, notFalse,
+          notReserved, notTooLong, restResult, nameExpression,
+          Bind.bind, Except.bind, Pure.pure, Except.pure,
+          sourceTokenKind_beq_eq]
+      rw [parsed] at accepted
+      have pairEquality :
+          (finalExpression, finalRemaining) = (expression, remaining) := by
+        injection accepted
+      have remainingEq : remaining = finalRemaining :=
+        (congrArg Prod.snd pairEquality).symm
+      subst remaining
+      have headSuffix : sourceTokenSuffix tail (token :: tail) := by
+        exact ⟨[token], by simp⟩
+      have restSuffix' :=
+        restSuffix depth minimumPrecedence nameExpression tail
+          finalExpression finalRemaining restResult
+      exact sourceTokenSuffix_trans headSuffix restSuffix'
+
+/--
 The false boolean-literal prefix branch consumes its identifier token,
 then inherits suffix preservation from the rest parser.
 -/
