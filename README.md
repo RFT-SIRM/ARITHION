@@ -4,7 +4,7 @@
 
 Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is the default where the domain permits it; approximate execution is a separate future layer.
 
-The repository contains an executable Python implementation, a bounded source-language parser and module compiler, versioned resolver certificates, a limited rational-equality proof checker, and a Lean 4 formalization of selected semantic and certificate properties.
+The repository contains an executable Python implementation, a bounded source-language parser and module compiler, versioned resolver certificates, separately versioned rational-equality proof kernels and proof-object formats, independent audit verifiers, and a Lean 4 formalization of selected semantic and certificate properties.
 
 ## What is implemented
 
@@ -148,13 +148,19 @@ and finite Python differential/runtime checks. They do not establish universal
 refinement of arbitrary Python source parsing, namespace construction, compilation,
 or evaluation. The Python implementation remains in the trusted computing base.
 
-### Proof checking and Lean formalization
+### Rational equality proof kernels and formalization
 
-The Python proof checker accepts a deliberately limited fragment: closed rational equalities governed by the Q-EQUALITY v0.1 specification. Proof-object v1 binds a proof tree to the named kernel and is independently checked by a Fraction-based verifier. This fragment is the only part of the Python proof-object workflow eligible for the **KERNEL-CHECKED** label, and the Python checker remains in the trusted computing base.
+Arithion maintains two separate, versioned proof-checking fragments. The closed Q-equality kernel v0.1 and proof-object v1 remain unchanged and accept only closed rational expressions.
 
-Lean 4 formalizes the closed rational-equality derivation relation and proves soundness for its seven rules. It also proves selected rational-pair correspondence results, source/core typing-preservation theorems under explicit premises, and resolver-certificate properties. The source-typing theorems concern the Lean model and do not, by themselves, verify the Python parser or compiler.
+Kernel v0.2 adds indexed rational variables and an explicit, ordered list of equality assumptions. Its `assume(i)` rule uses only an exact entry from that context. Reflexivity, symmetry, transitivity, additive and multiplicative congruence, negation congruence, and exact normalization remain available. Normalization is restricted to closed expressions; evaluating a variable under a sample assignment is not a proof.
 
-The formal development is not axiom-free. The CI axiom audit prints the transitive dependencies of the selected theorems; some declarations depend on `propext`, `Classical.choice`, and `Quot.sound`. These dependencies are reported rather than suppressed.
+The v0.2 primary checker is implemented separately in `arithion.core.proof_kernel_v2`. Canonical proof-object v2 binds the variable table, ordered assumptions, statement, proof tree, and kernel identifier in its SHA-256 digest. The independent verifier in `arithion.core.independent_proof_verifier_v2` parses that format separately and evaluates rational expressions with the standard-library `Fraction` type; it imports neither the primary v0.2 checker nor its codec.
+
+An accepted object with a non-empty assumption context is **CONDITIONALLY-KERNEL-CHECKED (Q-EQUALITY v0.2)**. Its complete context remains part of the result and must accompany every reported conclusion. The kernel does not prove assumptions, check their consistency, or discharge them. Only a proof with an empty context may be reported as **KERNEL-CHECKED (Q-EQUALITY v0.2)**. The digest detects changes to encoded content; it is not a signature or proof that assumptions are true.
+
+The Lean model in `Arithion.QEqualityContext` proves soundness of the abstract v0.2 derivation calculus for every rational assignment satisfying the supplied assumptions. It does not formally verify the Python checker, JSON codec, or independent verifier. AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the three v0.2 theorems. Both Python implementations remain in the executable trusted computing base.
+
+Specifications: [proof kernel v0.1](spec/proof-kernel-v0.1.md), [proof kernel v0.2](spec/proof-kernel-v0.2.md), [proof object v1](spec/proof-object-v1.md), [proof object v2](spec/proof-object-v2.md), and [independent v0.2 verifier](spec/independent-q-proof-verifier-v0.2.md). The v0.1 Python kernel, codec, and verifier are unchanged.
 
 ## Getting started
 
@@ -165,7 +171,7 @@ python -m pip install --editable .
 make check
 ```
 
-`make check` compiles the Python source, runs the unit-test suite, and executes the nine exact examples. It does not run the Lean build.
+`make check` compiles the Python source, runs the unit-test suite, and executes the ten exact examples, including a conditional proof-object v2 round trip checked by both v0.2 verifiers. It does not run the Lean build.
 
 The Lean toolchain is pinned in `lean-toolchain` (Lean 4.33.1):
 
@@ -189,7 +195,8 @@ Arithion distinguishes the following evidence classes:
 |---|---|
 | **ASSUMED** | A law or premise is explicitly supplied; it has not been derived by the system. |
 | **FINITE_TESTED** | Exact finite regression checks passed for the tested cases; no universal theorem is implied. |
-| **KERNEL-CHECKED** | A proof object was accepted by its named checker for the explicitly specified Q-EQUALITY v0.1 fragment. |
+| **KERNEL-CHECKED** | A proof object with an empty assumption context was accepted by its explicitly named checker and versioned fragment. |
+| **CONDITIONALLY-KERNEL-CHECKED** | A proof object was accepted under its explicitly preserved, non-empty assumption context; the assumptions themselves are not established by the checker. |
 | **OPEN** | A proof obligation or implementation-refinement bridge remains unproved. |
 
 Do not infer a universal algebraic, tensor, physical, or source-language theorem from a finite test or from successful Python compilation. In particular, source-text fidelity of the Python frontend, a proof that the exporter constructs the Lean-checked environment, and source-to-core denotational preservation remain **OPEN**.
