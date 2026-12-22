@@ -45,7 +45,7 @@ theorem lookupModuleGlobalName_eq_some_iff
         simp [candidates] at resolved
     | cons head tail =>
         simp [candidates] at resolved
-        exact ⟨head, by simp [candidates], resolved⟩
+        exact ⟨head, by simp, resolved⟩
   · rintro ⟨entry, visible, sameId⟩
     unfold lookupModuleGlobalName
     cases candidates :
@@ -55,7 +55,7 @@ theorem lookupModuleGlobalName_eq_some_iff
     | cons head tail =>
         have headVisible :
             head ∈ visibleGlobalEntries document.nameTable module spelling := by
-          simp
+          simp [candidates]
         have sameEntry :=
           visibleGlobalEntries_atMostOne
             nameTableChecked namespaceChecked headVisible visible
