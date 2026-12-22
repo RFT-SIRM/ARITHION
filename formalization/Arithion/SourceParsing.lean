@@ -607,9 +607,21 @@ theorem operatorPrecedence_some_isSymbol
   cases token with
   | mk kind value span =>
       cases kind with
-      | number => simp [operatorPrecedence] at accepted
-      | identifier => simp [operatorPrecedence] at accepted
-      | eof => simp [operatorPrecedence] at accepted
+      | number =>
+          have kindMismatch :
+              (SourceTokenKind.number != SourceTokenKind.symbol) = true := by
+            decide
+          simp [operatorPrecedence, kindMismatch] at accepted
+      | identifier =>
+          have kindMismatch :
+              (SourceTokenKind.identifier != SourceTokenKind.symbol) = true := by
+            decide
+          simp [operatorPrecedence, kindMismatch] at accepted
+      | eof =>
+          have kindMismatch :
+              (SourceTokenKind.eof != SourceTokenKind.symbol) = true := by
+            decide
+          simp [operatorPrecedence, kindMismatch] at accepted
       | symbol => rfl
 
 /--
