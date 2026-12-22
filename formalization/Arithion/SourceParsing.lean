@@ -1094,20 +1094,26 @@ theorem parseExpressionPrefix_name_success_suffix
     sourceTokenSuffix remaining (token :: tail) := by
   have kindIsIdentifier : token.kind = .identifier := by
     simpa [sourceTokenKind_beq_eq] using isIdentifier
+  have notReservedProp : ¬ token.value ∈ reservedWords := by
+    intro isReserved
+    have containsTrue : reservedWords.contains token.value = true :=
+      (List.contains_iff_mem).2 isReserved
+    rw [containsTrue] at notReserved
+    cases notReserved
   have notTrue : token.value ≠ "true" := by
     intro valueIsTrue
-    subst token.value
-    simp [reservedWords] at notReserved
+    apply notReservedProp
+    simp [valueIsTrue, reservedWords]
   have notFalse : token.value ≠ "false" := by
     intro valueIsFalse
-    subst token.value
-    simp [reservedWords] at notReserved
+    apply notReservedProp
+    simp [valueIsFalse, reservedWords]
   let nameExpression := ParsedExpr.name token.value token.span
   cases restResult :
       parseExpressionRest fuel depth minimumPrecedence nameExpression tail with
   | error restError =>
       simp [parseExpressionPrefix, kindIsIdentifier, notTrue, notFalse,
-        notReserved, notTooLong, restResult, nameExpression,
+        notReservedProp, notTooLong, restResult, nameExpression,
         Bind.bind, Except.bind, Pure.pure, Except.pure,
         sourceTokenKind_beq_eq] at accepted
   | ok restPair =>
@@ -1116,7 +1122,7 @@ theorem parseExpressionPrefix_name_success_suffix
           parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
             .ok (finalExpression, finalRemaining) := by
         simp [parseExpressionPrefix, kindIsIdentifier, notTrue, notFalse,
-          notReserved, notTooLong, restResult, nameExpression,
+          notReservedProp, notTooLong, restResult, nameExpression,
           Bind.bind, Except.bind, Pure.pure, Except.pure,
           sourceTokenKind_beq_eq]
       rw [parsed] at accepted
@@ -1132,6 +1138,7 @@ theorem parseExpressionPrefix_name_success_suffix
         restSuffix depth minimumPrecedence nameExpression tail
           finalExpression finalRemaining restResult
       exact sourceTokenSuffix_trans headSuffix restSuffix'
+
 
 /--
 The false boolean-literal prefix branch consumes its identifier token,
