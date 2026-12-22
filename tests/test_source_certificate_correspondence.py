@@ -6,7 +6,12 @@ from collections.abc import Mapping
 import unittest
 
 from arithion.core.types import RAT, BoolType, FunctionType, GaussianRatType, RatType, Type
-from arithion.language import compile_sources, export_resolver_order_certificate, parse_module
+from arithion.language import (
+    compile_sources,
+    evaluate_program,
+    export_resolver_order_certificate,
+    parse_module,
+)
 from arithion.language.syntax import (
     BinaryExpr,
     BooleanExpr,
@@ -632,3 +637,83 @@ class PythonAstCertificateCorrespondenceTests(unittest.TestCase):
         compiled = compile_sources(AST_CORRESPONDENCE_SOURCES, AST_CORRESPONDENCE_ROOT)
         self.assertEqual(compiled.root_module, AST_CORRESPONDENCE_ROOT)
         self.assertEqual(compiled.result_type, RAT)
+
+
+
+class GeneratedNamespaceCorrespondenceTests(unittest.TestCase):
+    def test_generated_module_graphs_match_independent_namespace_oracle(self):
+        for module_count in range(1, 9):
+            sources = {
+                "base.shared": "module base.shared; let seed: Rat=1;"
+            }
+            for index in range(module_count):
+                sources[f"lib.m{index}"] = (
+                    f"module lib.m{index}; import base.shared; "
+                    f"let offset{index}: Rat=seed+{index}; "
+                    f"fn inc{index}(value: Rat)->Rat="
+                    f"let value: Rat=value+offset{index} in value;"
+                )
+            imports = "".join(
+                f"import lib.m{index};" for index in range(module_count)
+            )
+            calls = "+".join(
+                f"inc{index}(0)" for index in range(module_count)
+            )
+            sources["app.main"] = (
+                f"module app.main; {imports} "
+                f"let total: Rat={calls}; run total;"
+            )
+
+            root = "app.main"
+            loaded, module_order = _load_reachable_modules(sources, root)
+            symbols = _build_symbols(loaded)
+            actual = _build_namespaces(loaded, symbols, module_order)
+
+            oracle_modules, oracle_order = _reachable_asts(sources, root)
+            oracle = _visible_namespaces(oracle_modules, oracle_order)
+            self.assertEqual(module_order, oracle_order)
+            for module_name, visible in oracle.items():
+                expected = {
+                    spelling: symbols[owner][declaration]
+                    for spelling, (owner, declaration) in visible.items()
+                }
+                self.assertEqual(actual[module_name], expected)
+
+            # Direct-import namespaces do not re-export transitive imports.
+            self.assertNotIn("seed", actual[root])
+            self.assertIn("seed", actual["lib.m0"])
+
+            certificate = export_resolver_order_certificate(sources, root)
+            global_ids = {
+                (entry["module"], entry["declaration"]): entry["id"]
+                for entry in certificate["name_table"]
+                if entry["kind"] == "global"
+            }
+            records = {record["module"]: record for record in certificate["modules"]}
+            for module_name in module_order:
+                module = oracle_modules[module_name]
+                expected_external = [
+                    global_ids[(imported.module_name, declaration.name)]
+                    for imported in sorted(
+                        module.imports, key=lambda item: item.module_name
+                    )
+                    for declaration in sorted(
+                        oracle_modules[imported.module_name].declarations,
+                        key=lambda item: item.name,
+                    )
+                ]
+                self.assertEqual(
+                    records[module_name]["external_names"], expected_external
+                )
+
+            compiled = compile_sources(sources, root)
+            self.assertEqual(
+                evaluate_program(compiled),
+                sum(range(1, module_count + 1)),
+            )
+            reversed_sources = dict(reversed(list(sources.items())))
+            self.assertEqual(
+                certificate,
+                export_resolver_order_certificate(reversed_sources, root),
+            )
+
