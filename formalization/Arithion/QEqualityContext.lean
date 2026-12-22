@@ -6,7 +6,7 @@ namespace QEqualityContext
 /-- Rational expressions with variables indexed by a finite symbol table. -/
 inductive Expr (variableCount : Nat) where
   | const : Rat → Expr variableCount
-  | variable : Fin variableCount → Expr variableCount
+  | var : Fin variableCount → Expr variableCount
   | add : Expr variableCount → Expr variableCount → Expr variableCount
   | mul : Expr variableCount → Expr variableCount → Expr variableCount
   | neg : Expr variableCount → Expr variableCount
@@ -16,7 +16,7 @@ inductive Expr (variableCount : Nat) where
 def eval {variableCount : Nat} (environment : Fin variableCount → Rat) :
     Expr variableCount → Rat
   | .const value => value
-  | .variable index => environment index
+  | .var index => environment index
   | .add left right => eval environment left + eval environment right
   | .mul left right => eval environment left * eval environment right
   | .neg value => -eval environment value
@@ -24,7 +24,7 @@ def eval {variableCount : Nat} (environment : Fin variableCount → Rat) :
 /-- True exactly for expressions containing no variable node. -/
 def isClosed {variableCount : Nat} : Expr variableCount → Bool
   | .const _ => true
-  | .variable _ => false
+  | .var _ => false
   | .add left right => isClosed left && isClosed right
   | .mul left right => isClosed left && isClosed right
   | .neg value => isClosed value
@@ -57,7 +57,7 @@ theorem eval_eq_default_of_closed {variableCount : Nat}
   | const value =>
       intro _
       rfl
-  | variable index =>
+  | var index =>
       intro h
       simp [isClosed] at h
   | add left right ihLeft ihRight =>
@@ -112,7 +112,7 @@ inductive Derivation {variableCount : Nat}
   | congrNeg {left right : Expr variableCount} :
       Derivation assumptions left right →
       Derivation assumptions (.neg left) (.neg right)
-  | normalize {left right : Expr variableCount} (normalForm : Rat)
+  | normalize (left right : Expr variableCount) (normalForm : Rat)
       (leftClosed : isClosed left = true)
       (rightClosed : isClosed right = true)
       (leftChecked : normalizesTo left normalForm = true)
@@ -155,7 +155,7 @@ theorem sound {variableCount : Nat}
   | congrNeg _ inductionHypothesis =>
       intro environment satisfies
       simp [eval, inductionHypothesis environment satisfies]
-  | normalize normalForm leftClosed rightClosed leftChecked rightChecked =>
+  | normalize left right normalForm leftClosed rightClosed leftChecked rightChecked =>
       intro environment _
       have leftDefault : eval defaultEnvironment left = normalForm :=
         normalizesTo_sound leftChecked

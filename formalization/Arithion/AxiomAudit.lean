@@ -1,3 +1,4 @@
+import Arithion.QEqualityContext
 import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
 import Arithion.ResolverCertificate

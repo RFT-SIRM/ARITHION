@@ -6,22 +6,20 @@ Version 0.2 is a separate extension of the closed Q-equality kernel. It does not
 
 ## 1. Judgment and scope
 
-Let (V) be an ordered table of distinct variable names and let (Gamma) be an ordered list of rational equalities. Expressions use the variables in (V) by zero-based index.
+Let V be an ordered table of distinct variable names and let Γ be an ordered list of rational equalities. Expressions refer to variables in V by zero-based index.
 
 The judgment is:
 
-[
-V;Gamma dash a=b.
-]
+**V; Γ ⊢ a = b**
 
-Its meaning is conditional: for every assignment of a rational value to each variable in (V), if every equality in (Gamma) holds under that assignment, then (a=b) also holds.
+Its meaning is conditional: for every assignment of a rational value to each variable in V, if every equality in Γ holds under that assignment, then a = b also holds.
 
-Every expression in the assumptions and conclusion must use only variable indices in the range of (V). The variable table is canonical: names are non-empty ASCII identifiers matching `[A-Za-z_][A-Za-z0-9_]{0,127}`, unique, and sorted in ascending ASCII order. The table is an explicit symbol table; it does not introduce binders or source-language scope.
+Every expression in the assumptions and conclusion must use only variable indices in the range of V. The variable table is canonical: names are non-empty ASCII identifiers matching `[A-Za-z_][A-Za-z0-9_]{0,127}`, unique, and sorted in ascending ASCII order. The table is an explicit symbol table; it does not introduce binders or source-language scope.
 
 Expressions:
 
-- `q(n,d)`: canonical rational constant, with integer (n,d), (d>0), and (gcd(|n|,d)=1);
-- `var(i)`: variable at zero-based index (i) in (V);
+- `q(n,d)`: canonical rational constant, with integer n and d, d > 0, and gcd(|n|,d) = 1;
+- `var(i)`: variable at zero-based index i in V;
 - `add(a,b)`;
 - `mul(a,b)`;
 - `neg(a)`.
@@ -34,14 +32,14 @@ There are no binders, quantifier nodes, recursive definitions, user-defined func
 
 The v0.2 calculus retains the seven v0.1 constructors and adds one context rule.
 
-- `refl(a)`: conclude (a=a).
-- `symm(p)): from (a=b), conclude (b=a).
-- `trans(p,q)`: from (a=b) and (b=c), conclude (a=c). The middle expressions must be syntactically identical.
-- `congr-add(p,q)`: from (a=b) and (c=d), conclude (a+c=b+d).
-- `congr-mul(p,q)`: from (a=b) and (c=d), conclude (a c=b d).
-- `congr-neg(p)`: from (a=b), conclude (-a=-b).
-- `normalize(a,b,r)`: conclude (a=b) only when both expressions are closed (contain no `var` node), exact rational evaluation gives the same value for both, and the supplied canonical rational (r) is exactly that value.
-- `assume(i)`: conclude the equality stored at zero-based assumption index (i) in (Gamma).
+- `refl(a)`: conclude a = a.
+- `symm(p)`: from a = b, conclude b = a.
+- `trans(p,q)`: from a = b and b = c, conclude a = c. The middle expressions must be syntactically identical.
+- `congr-add(p,q)`: from a = b and c = d, conclude a + c = b + d.
+- `congr-mul(p,q)`: from a = b and c = d, conclude a × c = b × d.
+- `congr-neg(p)`: from a = b, conclude −a = −b.
+- `normalize(a,b,r)`: conclude a = b only when both expressions are closed (contain no `var` node), exact rational evaluation gives the same value for both, and the supplied canonical rational r is exactly that value.
+- `assume(i)`: conclude the equality stored at zero-based assumption index i in Γ.
 
 There are no other proof constructors. In particular, an assumption is not accepted merely because it appears in the conclusion: the index must refer to an exact entry in the context. A malformed or out-of-range index is rejected.
 
@@ -49,26 +47,15 @@ The normalizer remains closed-expression-only. It must not assign arbitrary valu
 
 ## 3. Denotational semantics and soundness
 
-An environment is an assignment (ho : V 	o mathbb{Q}). Expression evaluation is the exact interpretation of constants, indexed variables, addition, multiplication, and negation in (mathbb{Q}).
+An environment ρ assigns a rational value to every variable in V. Expression evaluation is the exact interpretation of constants, indexed variables, addition, multiplication, and negation in Q.
 
 The context is satisfied when:
 
-[
-operatorname{Sat}(V,Gamma,ho)
-quadLongleftrightarrowquad
-orall (u=v)inGamma, llbracket urbracket_ho=llbracket vrbracket_ho.
-]
+**Sat(V, Γ, ρ)** iff every equality (u = v) in Γ has equal denotations under ρ.
 
 The required soundness theorem is:
 
-[
-V;Gammadash a=b
-quadLongrightarrowquad
-orallho, 
-operatorname{Sat}(V,Gamma,ho)
-Rightarrow
-llbracket arbracket_ho=llbracket brbracket_ho.
-]
+**V; Γ ⊢ a = b implies that for every ρ, Sat(V, Γ, ρ) entails ⟦a⟧ρ = ⟦b⟧ρ.**
 
 The Lean model is defined in `formalization/Arithion/QEqualityContext.lean`; its theorem `Arithion.QEqualityContext.sound` proves this implication for every derivation in the model. The normalization rule is sound because it is restricted to closed expressions, whose denotation is independent of the environment.
 
