@@ -5,31 +5,25 @@ namespace SourceCoreEvaluation
 
 open SourcePreservation
 
--- Source and core runtime values are mutually recursive data types.
-mutual
-  inductive SourceValue : Type where
-    | rational : Rat → SourceValue
-    | gaussian : Rat → Rat → SourceValue
-    | boolean : Bool → SourceValue
-    | closure :
-        Name → SourceType → SourceExpr →
-          List (Name × SourceValue) → SourceValue
+-- Runtime values for the resolved source and core expression fragments.
+inductive SourceValue : Type where
+  | rational : Rat → SourceValue
+  | gaussian : Rat → Rat → SourceValue
+  | boolean : Bool → SourceValue
+  | closure :
+      Name → SourceType → SourceExpr →
+        List (Name × SourceValue) → SourceValue
 
-  /-- Corresponding runtime values for the core expression fragment. -/
-  inductive CoreValue : Type where
-    | rational : Rat → CoreValue
-    | gaussian : Rat → Rat → CoreValue
-    | boolean : Bool → CoreValue
-    | closure :
-        Name → CoreType → CoreTerm →
-          List (Name × CoreValue) → CoreValue
-end
+/-- Corresponding runtime values for the core expression fragment. -/
+inductive CoreValue : Type where
+  | rational : Rat → CoreValue
+  | gaussian : Rat → Rat → CoreValue
+  | boolean : Bool → CoreValue
+  | closure :
+      Name → CoreType → CoreTerm →
+        List (Name × CoreValue) → CoreValue
 
-/--
-Source and core values correspond structurally. Function values relate when
-their parameters, lowered domains, lowered bodies, and captured environments
-correspond; no function extensionality principle is required.
--/
+-- Correspondence between closures and their captured environments.
 mutual
   inductive ValueCorrespondence : SourceValue → CoreValue → Prop where
     | rational (value : Rat) :
@@ -49,7 +43,7 @@ mutual
           (.closure parameter domain body sourceEnvironment)
           (.closure parameter (lowerType domain) (lower body) coreEnvironment)
 
-  /-- Environment correspondence preserves binding order and identifiers. -/
+  -- Environment correspondence preserves binding order and identifiers.
   inductive EnvironmentCorrespondence :
       List (Name × SourceValue) → List (Name × CoreValue) → Prop where
     | nil : EnvironmentCorrespondence [] []
@@ -89,21 +83,28 @@ theorem EnvironmentCorrespondence.lookup
     ∃ coreValue,
       lookupCoreEnvironment coreEnvironment name = some coreValue ∧
       ValueCorrespondence sourceValue coreValue := by
-  induction corresponds with
+  induction sourceEnvironment generalizing coreEnvironment with
   | nil =>
+      cases corresponds
       simp [lookupSourceEnvironment] at found
-  | @cons head sourceValueHead coreValueHead sourceTail coreTail valueRel tailRel ih =>
-      by_cases same : head = name
-      · subst name
-        simp [lookupSourceEnvironment] at found
-        cases found
-        exact ⟨coreValueHead, by simp [lookupCoreEnvironment], valueRel⟩
-      · have tailFound :
-            lookupSourceEnvironment sourceTail name = some sourceValue := by
-          simpa [lookupSourceEnvironment, same] using found
-        obtain ⟨coreValue, coreFound, valueRel'⟩ := ih tailFound
-        refine ⟨coreValue, ?_, valueRel'⟩
-        simpa [lookupCoreEnvironment, same] using coreFound
+  | cons head tail ih =>
+      cases head with
+      | mk headName headValue =>
+          cases corresponds with
+          | @cons relatedName sourceHeadValue coreHeadValue sourceTail coreTail
+              headCorresponds tailCorresponds =>
+              by_cases same : headName = name
+              · subst name
+                simp [lookupSourceEnvironment] at found
+                cases found
+                exact ⟨coreHeadValue, by simp [lookupCoreEnvironment], headCorresponds⟩
+              · have tailFound :
+                    lookupSourceEnvironment tail name = some sourceValue := by
+                  simpa [lookupSourceEnvironment, same] using found
+                obtain ⟨coreValue, coreFound, valueCorresponds⟩ :=
+                  ih tailCorresponds tailFound
+                refine ⟨coreValue, ?_, valueCorresponds⟩
+                simpa [lookupCoreEnvironment, same] using coreFound
 
 /-- Big-step evaluation of the resolved source expression fragment. -/
 inductive SourceEvaluates :
@@ -411,11 +412,14 @@ private theorem shadowingApplication_evaluates :
   · exact SourceEvaluates.rational [] 3
   · apply SourceEvaluates.letIn
     · apply SourceEvaluates.addRat
-      · apply SourceEvaluates.lookup
-        simp [lookupSourceEnvironment]
+      · exact SourceEvaluates.lookup
+          (environment := [(1, SourceValue.rational 3)])
+          (name := 1) (value := SourceValue.rational 3) rfl
       · exact SourceEvaluates.rational _ 2
-    · apply SourceEvaluates.lookup
-      simp [lookupSourceEnvironment]
+    · exact SourceEvaluates.lookup
+        (environment := [(1, SourceValue.rational (3 + 2)),
+          (1, SourceValue.rational 3)])
+        (name := 1) (value := SourceValue.rational (3 + 2)) rfl
 
 example :
     ∃ coreValue,
