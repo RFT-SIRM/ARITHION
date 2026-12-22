@@ -2,6 +2,7 @@ import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
 import Arithion.ResolverCertificate
 import Arithion.ResolverCertificateJson
+import Arithion.SourceCoreEvaluation
 
 #print axioms Arithion.QEquality.normalizesTo_sound
 #print axioms Arithion.QEquality.sound
@@ -50,3 +51,5 @@ import Arithion.ResolverCertificateJson
 
 #print axioms Arithion.SourcePreservation.lowerContext_agreement
 #print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
+#print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.lookup
+#print axioms Arithion.SourceCoreEvaluation.lower_preserves_evaluation

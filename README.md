@@ -86,6 +86,25 @@ the v1 envelope supplies the separate proof-carrying program boundary. The
 independent Python AST oracle remains finite regression evidence, not a
 universal proof of parser refinement.
 
+### Lean source/core operational semantics
+
+The Lean model now defines big-step evaluation for the resolved source and
+lowered core fragments: exact `Rat`, Gaussian-rational pairs, `Bool`, lexical
+variables, addition, multiplication, equality, lambdas, call-by-value
+application, and non-recursive `let`. The theorem
+`Arithion.SourceCoreEvaluation.lower_preserves_evaluation` proves that each
+source evaluation is simulated by the structurally lowered core term and
+produces a corresponding result value. The proof includes lexical shadowing
+and closure application; function values are related structurally, not by
+extensional equality.
+
+This is a theorem between two explicit Lean semantics. The model closures
+retain corresponding whole environments, whereas the Python evaluator stores
+only free-variable captures. The theorem therefore does not claim equivalence
+with the Python runtime, its closure representation, or arbitrary Python
+compiler output. Parser refinement and Python namespace/compiler/evaluator
+correspondence remain open.
+
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 
 ### Proof checking and Lean formalization
