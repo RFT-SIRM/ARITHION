@@ -6,11 +6,12 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Source resolver v2 integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), merge commit `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
-- Visible-global uniqueness integration: PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5), merge commit `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
-- Direct-import external-name projection: PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6), merge commit `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
-- Current base snapshot: `dfc3a06fbd29e97e3095839f9c63bb02bcd25f1c`; handoff-only refresh CI [51042106092](https://github.com/RFT-SIRM/ARITHION/actions/runs/51042106092) passed both jobs.
-- The active next-stage branch is `research/canonical-name-id-allocation-v0.1`, based on the current default snapshot above. No open pull requests existed when the branch was created.
+- Source resolver v2 integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), squash merge `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
+- Visible-global uniqueness integration: PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5), squash merge `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
+- Direct-import external-name projection: PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6), squash merge `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
+- Canonical name-table ID allocation: PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7), squash merge and verified implementation baseline `ee21862f64b1260fa2780dd2046517dd4e3620be`.
+- Post-merge CI [51044250806](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044250806) passed both `core` and `lean` jobs on that exact baseline.
+- The merged research branch is retained at its single verified commit `31f004430010ffc9e03d566dbdbbd9a37a26d2b3` for traceability. PR #7 is closed and there are no open PRs.
 
 ## Included implementation
 
@@ -29,12 +30,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The latest post-merge verification is Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158), successful on exact default HEAD `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
+The latest implementation verification is post-merge Actions [51044250806](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044250806), successful on PR #7 merge commit `ee21862f64b1260fa2780dd2046517dd4e3620be`.
 
 - Python: 312 unit tests, `compileall`, and all nine exact examples.
 - Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and `formalization/Arithion/AxiomAudit.lean`.
-- The audit includes `validNameTable_globalKeys_nodup`, `visibleGlobalEntries_atMostOne`, and `validModuleRecords_directImportProjection`.
-- The new direct-import projection theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. Axiom output remains theorem-specific; the complete development is not axiom-free.
+- AxiomAudit includes `validNameTable_globalKeys_nodup`, `visibleGlobalEntries_atMostOne`, `validModuleRecords_directImportProjection`, and `validNameTable_canonicalIdSequences`.
+- The canonical ID theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. Axiom output is theorem-specific; the complete development is not axiom-free.
 
 ## Trust boundary
 
@@ -99,13 +100,14 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
 
-Current next stage: canonical global and binder ID allocation.
+PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical global/binder ID allocation milestone.
 
-- The Python exporter assigns the first contiguous ID range to sorted `(module, declaration)` global keys.
-- It assigns the following contiguous range to binder keys sorted by `(module, declaration, structural path)`.
-- The branch adds `canonicalGlobalNameIds`, `canonicalBinderNameIds`, and `validNameTable_canonicalIdSequences`, and adds that invariant to `validNameTable`.
-- The Python regression checks exact key ordering and both contiguous ID ranges on the multi-module fixture.
-- The new theorem is added to AxiomAudit; its dependencies are to be taken from the branch CI logs.
+- `canonicalGlobalNameIds` orders global entries by `(module path, declaration spelling)`.
+- `canonicalBinderNameIds` orders binders by `(module path, declaration spelling, structural binder path)`.
+- `validNameTable_canonicalIdSequences` proves that accepted tables assign the first contiguous ID range to globals and the immediately following range to binders.
+- The duplicate sorting pass was removed; canonical ordering is checked through one predicate in the accepted-name-table validation path.
+- The multi-module regression checks both key orders and exact global/binder ID ranges.
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
 ## Next milestone: source-AST and namespace correspondence
 
