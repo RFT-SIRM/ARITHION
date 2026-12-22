@@ -12,13 +12,13 @@ The repository contains an executable Python implementation, a bounded source-la
 
 The Python core provides:
 
-- Exact rational values over \(\mathbb{Q}\) and Gaussian rationals over \(\mathbb{Q}(i)\).
-- Typed finite indices, dimension-checked vectors and matrices, and matrix-backed linear maps.
-- Recursive tensor-factor trees, Kronecker products, associators, symmetries, a distinguished tensor unit, and unitor maps.
-- Typed expressions, type checking before evaluation, canonical serialization, and exact examples.
-- Algebraic signatures whose law evidence is explicit rather than inferred from finite samples.
+- Exact arithmetic with rational numbers, ℚ, and Gaussian rational numbers, ℚ(i).
+- Finite indices with checked bounds; vectors and matrices whose dimensions are enforced by their types; and linear maps represented by matrices.
+- Tensor products that preserve their recursive factor structure, together with Kronecker products and explicit maps for changing factor parentheses, swapping factors, and inserting or removing the distinguished one-dimensional tensor unit.
+- Typed expressions that are checked before evaluation, canonical serialization, and exact worked examples.
+- Algebraic structures with explicit evidence labels for their laws; passing finite tests is never treated as a proof of a general law.
 
-Field laws declared for \(\mathbb{Q}\) and \(\mathbb{Q}(i)\) are marked **ASSUMED**. Tensor coherence identities currently have finite exact regression checks; those checks are **FINITE_TESTED**, not universal Lean proofs.
+The field laws for ℚ and ℚ(i) are marked **ASSUMED**: Arithion uses these standard laws as explicit assumptions rather than proving them. Tensor coherence identities are **FINITE_TESTED**: the implementation checks them exactly on finite regression cases, but these checks do not establish the identities for all tensor spaces.
 
 ### Source language and compiler
 
