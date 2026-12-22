@@ -845,22 +845,18 @@ private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
     (left == right) = decide (left = right) := by
   cases left <;> cases right <;> decide
 
-/--
-The true boolean-literal prefix branch consumes its identifier token,
-then inherits suffix preservation from the rest parser.
--/
 /-- Extract a token's kind and spelling from the corresponding boolean guard. -/
 private theorem sourceTokenKindValue_eq
     {token : SourceToken} {kind : SourceTokenKind} {value : String}
-    (matches : (token.kind == kind && token.value == value) = true) :
+    (guardAccepted : (token.kind == kind && token.value == value) = true) :
     token.kind = kind ∧ token.value = value := by
   cases kindMatch : (token.kind == kind) with
   | false =>
-      simp [kindMatch] at matches
+      simp [kindMatch] at guardAccepted
   | true =>
       cases valueMatch : (token.value == value) with
       | false =>
-          simp [kindMatch, valueMatch] at matches
+          simp [kindMatch, valueMatch] at guardAccepted
       | true =>
           constructor
           · simpa [sourceTokenKind_beq_eq] using kindMatch
@@ -930,6 +926,10 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
               finalExpression finalRemaining restResult
           exact sourceTokenSuffix_trans headSuffix restSuffix'
 
+/--
+The true boolean-literal prefix branch consumes its identifier token,
+then inherits suffix preservation from the rest parser.
+-/
 theorem parseExpressionPrefix_true_success_suffix
     {fuel : Nat}
     (restSuffix :
