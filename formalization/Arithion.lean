@@ -4,6 +4,7 @@ import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
 import Arithion.ResolverCertificate
 import Arithion.ResolverCertificateJson
+import Arithion.ModuleNamespaceCorrespondence
 import Arithion.SourceCoreEvaluation
 import Arithion.SourceLexing
 import Arithion.SourceParsing
