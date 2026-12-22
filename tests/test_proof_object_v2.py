@@ -249,24 +249,25 @@ class ProofObjectV2RejectionTests(unittest.TestCase):
             loads_proof(canonical(body))
 
     def test_rejects_rational_and_json_integer_edge_cases(self):
-        raw = dumps_proof(ProofContext(), Refl(q(1)))
         for candidate in (
             b'{"format":"\\ud800"}',
             b'{"version":' + b"9" * 5000 + b"}",
         ):
             with self.assertRaises(ProofObjectError):
                 loads_proof(candidate)
-        body = self._body()
+        body = json.loads(dumps_proof(ProofContext(), Refl(q(1))))
+        body.pop("sha256")
         body["statement"]["left"]["value"]["numerator"] = "02"
         with self.assertRaises(ProofObjectError):
             loads_proof(canonical(body))
-        body = self._body()
+        body = json.loads(dumps_proof(ProofContext(), Refl(q(1))))
+        body.pop("sha256")
         body["statement"]["left"]["value"]["denominator"] = "0"
         with self.assertRaises(ProofObjectError):
             loads_proof(canonical(body))
 
     def test_enforces_byte_depth_and_combined_node_budgets(self):
-        with self.assertRaisesRegex(ProofObjectError, "byte limit"):
+        with self.assertRaisesRegex(ProofObjectError, "exceeds 2097152 bytes"):
             loads_proof(b" " * (MAX_PROOF_BYTES + 1))
         nested = {"tag": "q-const", "value": {"tag": "q", "numerator": "1", "denominator": "1"}}
         for _ in range(100):
@@ -281,21 +282,18 @@ class ProofObjectV2RejectionTests(unittest.TestCase):
             loads_proof(canonical(deep))
 
         atom = {"tag": "q-const", "value": {"tag": "q", "numerator": "1", "denominator": "1"}}
-        def balanced(depth):
-            if depth == 0:
-                return atom
-            return {"tag": "q-add", "left": balanced(depth - 1), "right": balanced(depth - 1)}
-        large = balanced(12)
+        equality = {"tag": "q-equality", "left": atom, "right": atom}
         oversized = {
             "format": PROOF_FORMAT, "version": 2, "kernel": KERNEL_ID,
-            "context": {"variables": [], "assumptions": []},
-            "statement": {"tag": "q-equality", "left": large, "right": large},
-            "proof": {"tag": "refl", "expression": large},
+            "context": {"variables": [], "assumptions": [equality] * (MAX_CHECK_NODES // 2 + 1)},
+            "statement": {"tag": "q-equality", "left": atom, "right": atom},
+            "proof": {"tag": "refl", "expression": atom},
         }
         raw = canonical(oversized)
         self.assertLess(len(raw), MAX_PROOF_BYTES)
         with self.assertRaisesRegex(ProofObjectError, "node budget"):
             loads_proof(raw)
+
 
     def test_rejects_out_of_bound_intermediate_integer_growth(self):
         large = "1" + "0" * (MAX_INTEGER_DIGITS - 1)
