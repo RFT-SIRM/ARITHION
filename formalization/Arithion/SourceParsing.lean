@@ -3189,7 +3189,12 @@ theorem parseModuleSource_success_eof_suffix
                                                     afterRunEq, tailEq, Bind.bind, Except.bind,
                                                     Pure.pure, Except.pure]
 
-d", toJson span.endOffset),
+/-- Source-span JSON projection used by independent parser/certificate fixtures. -/
+def spanToJson (span : SourceLexSpan) : Json :=
+  Json.mkObj [
+    ("source", Json.str span.sourceName),
+    ("start", toJson span.startOffset),
+    ("end", toJson span.endOffset),
     ("line", toJson span.startLine),
     ("column", toJson span.startColumn),
     ("end_line", toJson span.endLine),
