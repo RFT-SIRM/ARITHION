@@ -95,10 +95,6 @@ def parseIdentifier (tokens : List SourceToken) :
   | [] => throw (parserError "E_EXPECTED_IDENTIFIER" token.span)
 
 /--
-The selected Except error instance implements the generic exception operation
-by the corresponding Except.error constructor.
--/
-/--
 The selected Except error instance implements MonadExcept.throw by the
 corresponding Except.error constructor.
 -/
@@ -119,8 +115,7 @@ theorem parseIdentifier_success_shape
       token.kind = .identifier ∧ token.value = name ∧ token.span = span := by
   cases tokens with
   | nil =>
-      simp [parseIdentifier, sourceParserThrow_eq,
-        Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+      simp [parseIdentifier, sourceParserThrow_eq] at accepted
   | cons token tail =>
       cases token with
       | mk kind value tokenSpan =>
@@ -130,33 +125,33 @@ theorem parseIdentifier_success_shape
                   (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
                 decide
               simp [parseIdentifier, hKind, sourceParserThrow_eq,
-                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+                Bind.bind, Except.bind] at accepted
           | symbol =>
               have hKind :
                   (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
                 decide
               simp [parseIdentifier, hKind, sourceParserThrow_eq,
-                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+                Bind.bind, Except.bind] at accepted
           | eof =>
               have hKind :
                   (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
                 decide
               simp [parseIdentifier, hKind, sourceParserThrow_eq,
-                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+                Bind.bind, Except.bind] at accepted
           | identifier =>
               have hKind :
                   (SourceTokenKind.identifier != SourceTokenKind.identifier) = false := by
                 decide
               by_cases hReserved : value ∈ reservedWords
               · simp [parseIdentifier, hKind, hReserved, sourceParserThrow_eq,
-                  Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+                  Bind.bind, Except.bind] at accepted
               · by_cases hTooLong : 128 < value.toList.length
                 · simp [parseIdentifier, hKind, hReserved, hTooLong,
                     sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
-                    Except.pure, Except.instMonad] at accepted
+                    Except.bind] at accepted
                 · simp [parseIdentifier, hKind, hReserved, hTooLong,
                     sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
-                    Except.pure, Except.instMonad] at accepted
+                    Except.bind] at accepted
                   rcases accepted with ⟨rfl, rfl, rfl⟩
                   exact ⟨{ kind := .identifier, value := value, span := tokenSpan },
                     rfl, rfl, rfl, rfl⟩
