@@ -865,11 +865,30 @@ theorem parseExpressionPrefix_true_success_suffix
       parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
         .ok (expression, remaining)) :
     sourceTokenSuffix remaining (token :: tail) := by
+  have notNumberProp : token.kind ≠ .number := by
+    intro kindEq
+    have numberBool : (token.kind == .number) = true := by
+      simp [kindEq]
+    rw [numberBool] at notNumber
+    cases notNumber
+  have notUnaryMinusProp : ¬ (token.kind = .symbol ∧ token.value = "-") := by
+    intro unaryMinusEq
+    have unaryMinusBool :
+        (token.kind == .symbol && token.value == "-") = true := by
+      simp [unaryMinusEq]
+    rw [unaryMinusBool] at notUnaryMinus
+    cases notUnaryMinus
+  have isTrueProp : token.kind = .identifier ∧ token.value = "true" := by
+    rcases Bool.and_eq_true.mp isTrue with ⟨kindBool, valueBool⟩
+    constructor
+    · simpa [sourceTokenKind_beq_eq] using kindBool
+    · simpa using valueBool
+
   cases restResult :
       parseExpressionRest fuel depth minimumPrecedence
         (ParsedExpr.boolean true token.span) tail with
   | error restError =>
-      simp [parseExpressionPrefix, notNumber, notUnaryMinus, isTrue,
+      simp [parseExpressionPrefix, notNumberProp, notUnaryMinusProp, isTrueProp,
         restResult, Bind.bind, Except.bind, Pure.pure, Except.pure,
         sourceTokenKind_beq_eq, Bool.and_eq_true] at accepted
   | ok restPair =>
@@ -877,7 +896,7 @@ theorem parseExpressionPrefix_true_success_suffix
       have parsed :
           parseExpressionPrefix (fuel + 1) depth minimumPrecedence
             (token :: tail) = .ok (finalExpression, finalRemaining) := by
-        simp [parseExpressionPrefix, notNumber, notUnaryMinus, isTrue,
+        simp [parseExpressionPrefix, notNumberProp, notUnaryMinusProp, isTrueProp,
           restResult, Bind.bind, Except.bind, Pure.pure, Except.pure,
           sourceTokenKind_beq_eq, Bool.and_eq_true]
       rw [parsed] at accepted
