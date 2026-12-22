@@ -827,6 +827,135 @@ private def parseImportsFuel (fuel : Nat) (reversedImports : List ParsedImport)
             (coverSpan start.span finish.span)
           parseImportsFuel remainingFuel (imported :: reversedImports) afterSemicolon
 
+
+/-- Token shape of one syntactically valid import entry. -/
+private def importEntryShapes (parts : List String) :
+    List (SourceTokenKind × String) :=
+  [(SourceTokenKind.identifier, "import")] ++
+    modulePathShapes parts ++ [(SourceTokenKind.symbol, ";")]
+
+/-- Concatenated token shape of an ordered list of import entries. -/
+private def importEntriesShapes : List (List String) → List (SourceTokenKind × String)
+  | [] => []
+  | parts :: rest => importEntryShapes parts ++ importEntriesShapes rest
+
+/--
+Every successful import-list parse consumes only import-path-semicolon entries,
+preserves their source order, and leaves the exact unconsumed token suffix.
+The resulting module-name projection agrees with the parsed paths.
+-/
+theorem parseImportsFuel_success_shapes :
+    ∀ (fuel : Nat) (reversedImports : List ParsedImport)
+      (tokens : List SourceToken) (imports : List ParsedImport)
+      (remaining : List SourceToken),
+      parseImportsFuel fuel reversedImports tokens = .ok (imports, remaining) →
+      ∃ modulePaths : List (List String),
+        imports.map ParsedImport.moduleName =
+          reversedImports.reverse.map ParsedImport.moduleName ++
+            modulePaths.map (fun parts => String.intercalate "." parts) ∧
+        sourceTokenShapes tokens =
+          importEntriesShapes modulePaths ++ sourceTokenShapes remaining := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro reversedImports tokens imports remaining accepted
+      simp [parseImportsFuel, sourceParserThrow_eq] at accepted
+  | succ fuel ih =>
+      intro reversedImports tokens imports remaining accepted
+      cases keywordResult : matchKeyword tokens "import" with
+      | none =>
+          have parsed :
+              parseImportsFuel (Nat.succ fuel) reversedImports tokens =
+                .ok (reversedImports.reverse, tokens) := by
+            simp [parseImportsFuel, keywordResult, Pure.pure, Except.pure]
+          rw [parsed] at accepted
+          have resultEquality :
+              (reversedImports.reverse, tokens) = (imports, remaining) := by
+            injection accepted
+          cases resultEquality
+          refine ⟨[], ?_, ?_⟩
+          · simp [importEntriesShapes]
+          · simp [importEntriesShapes, sourceTokenShapes]
+      | some keywordPair =>
+          obtain ⟨start, afterImport⟩ := keywordPair
+          cases pathResult :
+              parseModulePath (afterImport.length + 1) afterImport with
+          | error error =>
+              simp [parseImportsFuel, keywordResult, pathResult,
+                Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+          | ok pathTriple =>
+              obtain ⟨moduleName, moduleSpan, afterPath⟩ := pathTriple
+              cases semicolonResult : expectSymbol afterPath ";" with
+              | error error =>
+                  simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+              | ok semicolonTriple =>
+                  obtain ⟨finish, afterSemicolon⟩ := semicolonTriple
+                  let imported := ParsedImport.mk moduleName
+                    (coverSpan start.span finish.span)
+                  cases recursiveResult :
+                      parseImportsFuel fuel (imported :: reversedImports) afterSemicolon with
+                  | error error =>
+                      simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                        recursiveResult, imported, Bind.bind, Except.bind,
+                        Pure.pure, Except.pure] at accepted
+                  | ok recursivePair =>
+                      obtain ⟨imports, remaining⟩ := recursivePair
+                      have parsed :
+                          parseImportsFuel (Nat.succ fuel) reversedImports tokens =
+                            .ok (imports, remaining) := by
+                        simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
+                          recursiveResult, imported, Bind.bind, Except.bind,
+                          Pure.pure, Except.pure]
+                      rw [parsed] at accepted
+                      obtain ⟨parts, _, moduleNameEq, pathShapes⟩ :=
+                        parseModulePath_success_shapes
+                          (fuel := afterImport.length + 1) (tokens := afterImport)
+                          (moduleName := moduleName) (span := moduleSpan)
+                          (remaining := afterPath) pathResult
+                      have keywordShapes := matchKeyword_success_shapes keywordResult
+                      have semicolonShapes := expectSymbol_success_shapes semicolonResult
+                      obtain ⟨restPaths, restNames, restShapes⟩ :=
+                        ih (reversedImports := imported :: reversedImports)
+                          (tokens := afterSemicolon) (imports := imports)
+                          (remaining := remaining) recursiveResult
+                      refine ⟨parts :: restPaths, ?_, ?_⟩
+                      · rw [restNames]
+                        have reverseCons :
+                            (imported :: reversedImports).reverse =
+                              reversedImports.reverse ++ [imported] := by
+                          simp
+                        rw [reverseCons, List.map_append]
+                        simp [imported, moduleNameEq, List.append_assoc]
+                      · calc
+                          sourceTokenShapes tokens =
+                              (SourceTokenKind.identifier, "import") ::
+                                sourceTokenShapes afterImport := keywordShapes
+                          _ = [(SourceTokenKind.identifier, "import")] ++
+                                (modulePathShapes parts ++ sourceTokenShapes afterPath) := by
+                                  rw [pathShapes]
+                                  rfl
+                          _ = ([(SourceTokenKind.identifier, "import")] ++
+                                modulePathShapes parts) ++
+                                sourceTokenShapes afterPath := by
+                                  simp [List.append_assoc]
+                          _ = ([(SourceTokenKind.identifier, "import")] ++
+                                modulePathShapes parts) ++
+                                ([(SourceTokenKind.symbol, ";")] ++
+                                  sourceTokenShapes afterSemicolon) := by
+                                  rw [semicolonShapes]
+                          _ = importEntryShapes parts ++
+                                sourceTokenShapes afterSemicolon := by
+                                  simp [importEntryShapes, List.append_assoc]
+                          _ = importEntryShapes parts ++
+                                (importEntriesShapes restPaths ++
+                                  sourceTokenShapes remaining) := by
+                                  rw [restShapes]
+                          _ = importEntriesShapes (parts :: restPaths) ++
+                                sourceTokenShapes remaining := by
+                                  rfl
+
+
 private def declarationName : ParsedDeclaration → String
   | .value name _ _ _ => name
   | .function name _ _ _ _ _ => name
