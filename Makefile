@@ -12,6 +12,7 @@ examples:
 	python examples/tensor_unit.py
 	python examples/proof_object.py
 	python examples/source_parser.py
+	python examples/module_execution.py
 
 check:
 	python -m compileall -q src examples tests

@@ -404,6 +404,32 @@ def _decimal_integer(digits: str) -> int:
     return value
 
 
+def _validate_expression_depth(expression) -> None:
+    """Bound AST depth even for long left-associative operator chains."""
+    pending = [(expression, 1)]
+    while pending:
+        node, depth = pending.pop()
+        if depth > _MAX_PARSE_DEPTH:
+            raise ParseError(Diagnostic(
+                "E_PARSE_DEPTH",
+                f"expression AST depth exceeds {_MAX_PARSE_DEPTH}",
+                node.span,
+            ))
+        if isinstance(node, BinaryExpr):
+            pending.append((node.left, depth + 1))
+            pending.append((node.right, depth + 1))
+        elif isinstance(node, CallExpr):
+            pending.append((node.function, depth + 1))
+            pending.append((node.argument, depth + 1))
+        elif isinstance(node, LambdaExpr):
+            pending.append((node.body, depth + 1))
+        elif isinstance(node, LocalLetExpr):
+            pending.append((node.value, depth + 1))
+            pending.append((node.body, depth + 1))
+        elif not isinstance(node, (NumberExpr, BooleanExpr, NameExpr)):
+            raise TypeError(f"unknown expression node: {type(node).__name__}")
+
+
 def parse_module(source: str, source_name: str = "<source>") -> ModuleAst:
     """Parse one Arithion v0.1 module; name/import resolution is a later phase."""
     if not isinstance(source, str):
@@ -424,7 +450,13 @@ def parse_module(source: str, source_name: str = "<source>") -> ModuleAst:
     lexer = _Lexer(source, source_name)
     parser = _Parser(lexer.lex())
     try:
-        return parser.parse_module()
+        module = parser.parse_module()
+        for declaration in module.declarations:
+            expression = declaration.value if isinstance(declaration, ValueDeclaration) else declaration.body
+            _validate_expression_depth(expression)
+        if module.run_expression is not None:
+            _validate_expression_depth(module.run_expression)
+        return module
     except RecursionError as exc:
         raise ParseError(Diagnostic(
             "E_PARSE_DEPTH",

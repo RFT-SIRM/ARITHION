@@ -201,6 +201,12 @@ class DiagnosticAndBoundaryTests(unittest.TestCase):
             parse_module(source)
         self.assertEqual(raised.exception.diagnostic.code, "E_PARSE_DEPTH")
 
+    def test_left_associative_expression_chain_obeys_ast_depth_limit(self):
+        expression = "+".join("1" for _ in range(180))
+        with self.assertRaises(ParseError) as raised:
+            parse_module(f"module m; run {expression};")
+        self.assertEqual(raised.exception.diagnostic.code, "E_PARSE_DEPTH")
+
     def test_token_budget_is_enforced(self):
         source = "module m; run " + "+".join("1" for _ in range(50_005)) + ";"
         with self.assertRaises(ParseError) as raised:

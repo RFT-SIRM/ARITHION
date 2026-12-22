@@ -1,6 +1,6 @@
 # Arithion source language v0.1
 
-**Status:** grammar and bounded parser implemented; module resolution and elaboration are separate, unfinished phases.
+**Status:** bounded parser, explicit module resolver, and typed lowering implemented. Formal source-to-IR preservation remains open.
 
 ## Lexical rules
 
@@ -69,8 +69,30 @@ The AST is immutable and separate from the typed core IR. Parsed expressions rem
 
 The parser rejects inputs beyond these bounds with structured diagnostics. Decimal integer conversion is chunked and does not depend on the process-wide Python integer-string conversion limit.
 
-## Deliberately deferred semantics
+## Module resolution and elaboration
 
-The parser preserves import paths but does not resolve them. The next phase must define an explicit source mapping, direct-import visibility, deterministic dependency ordering, ambiguity and cycle errors, and duplicate import handling. Re-exports and filesystem search-path behavior are excluded initially.
+Compilation accepts an explicit mapping from dotted module paths to source strings and a root module name. It performs no filesystem lookup and compiles only modules reachable from the root. Imports expose declarations from the directly imported module only; transitive re-export is not supported.
 
-The elaboration phase must lower only into existing typed IR constructors, resolve every free name, verify annotations, and call the existing `infer` before evaluation. The parser proves no source-to-IR preservation theorem. No source program is `KERNEL-CHECKED` merely because it parses.
+The resolver rejects missing modules, module-header/mapping-key mismatches, duplicate imports, import cycles, imported-module `run` expressions, ambiguous directly imported names, and local declarations that shadow imported names. Top-level values and functions share one namespace. Forward references are allowed when declaration dependencies are acyclic; recursive declaration dependencies are rejected.
+
+Declaration dependencies are resolved deterministically. Internal identifiers are generated deterministically from module and declaration identity and checked against all source identifiers. Expressions lower only to existing core nodes. Each declaration is inferred and checked against its annotation; the root expression is checked; the final nested-let program is inferred again before evaluation.
+
+The executable API is `compile_sources(sources, root_module)` followed by `evaluate_program(compiled_program)`. No new core term constructors or proof rules are introduced.
+
+## Resolver resource limits
+
+| Input | Limit |
+|---|---:|
+| Source characters per module | 1,000,000 |
+| Reachable modules | 128 |
+| Source-map entries | 4,096 |
+| Total reachable source characters | 8,000,000 |
+| Top-level declarations across reachable modules | 256 |
+| Expression AST depth | 128 |
+
+The expression AST is checked iteratively, including long left-associative operator chains which do not increase recursive parser call depth.
+
+## Evidence boundary
+
+The parser, resolver, and lowering implementation are Python code covered by regression tests. The closed Q-equality Lean formalization does not prove parsing, name resolution, elaboration, or source-to-IR preservation. Source programs are not `KERNEL-CHECKED` merely because they compile. A separate formal preservation theorem is required.
+
