@@ -6,12 +6,10 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Source resolver v2 integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), squash merge `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
-- Visible-global uniqueness integration: PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5), squash merge `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
-- Direct-import external-name projection: PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6), squash merge `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
-- Canonical name-table ID allocation: PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7), squash merge and verified implementation baseline `ee21862f64b1260fa2780dd2046517dd4e3620be`.
-- Post-merge CI [51044250806](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044250806) passed both `core` and `lean` jobs on that exact baseline.
-- The merged research branch is retained at its single verified commit `31f004430010ffc9e03d566dbdbbd9a37a26d2b3` for traceability. PR #7 is closed and there are no open PRs.
+- Last verified default HEAD: `a79842ed5c419b794c77a6bb54832141546fe7d1`.
+- Last implementation CI: [51044641058](https://github.com/RFT-SIRM/ARITHION/actions/runs/51044641058), both jobs successful.
+- Merged resolver milestones: PRs #4–#7; see README and the v2 certificate specification for formal results.
+- Active branch: `research/global-declaration-namespace-correspondence-v0.1`, based on the verified HEAD above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -109,12 +107,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: source-AST and namespace correspondence
+## Next milestone: parser AST and lexical binder correspondence
 
-1. Relate the Python compiler's namespace symbol map to canonical global-name keys and their Lean-checked IDs.
-2. Prove that source parser declaration names and variable-reference spellings are preserved into the AST consumed by the compiler.
-3. Relate AST lexical binder scopes and structural binder paths to the exported binder table and IDs.
-4. Keep source-to-core denotational preservation, including the root `run` expression, as a separate obligation. Do not describe the full Python elaborator as Lean-proved until these bridges are closed.
+1. Formalize the bounded source AST fragments emitted by the parser and relate declaration/reference spellings to decoded module and name-table records.
+2. Prove that AST lambda and non-recursive-let binder sites correspond to structural binder paths and binder IDs in the certificate.
+3. Relate Python parser and namespace-builder outputs to these Lean relations using explicit deterministic intermediate data, not the implementation's hash strings as proof-level identities.
+4. Keep source-to-core denotational preservation, including the root `run` expression, as a separate final obligation.
 
 ## Change discipline
 

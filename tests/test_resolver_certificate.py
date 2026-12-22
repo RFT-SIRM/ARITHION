@@ -7,6 +7,7 @@ from pathlib import Path
 import unittest
 
 from arithion.language import ResolutionError, export_resolver_order_certificate
+import arithion.language.compiler as compiler
 from resolver_order_fixtures import MULTI_MODULE_ROOT, MULTI_MODULE_SOURCES
 
 
@@ -225,6 +226,47 @@ class ResolverOrderCertificateTests(unittest.TestCase):
             ],
         )
         self.assertNotIn(ids[("base.core", "base")], app["external_names"])
+
+    def test_python_namespace_is_exactly_local_and_direct_import_declarations(self):
+        modules, module_order = compiler._load_reachable_modules(
+            MULTI_MODULE_SOURCES, MULTI_MODULE_ROOT
+        )
+        symbols = compiler._build_symbols(modules)
+        namespaces = compiler._build_namespaces(modules, symbols, module_order)
+        certificate = export_resolver_order_certificate(
+            MULTI_MODULE_SOURCES, MULTI_MODULE_ROOT
+        )
+        global_ids = _global_ids(certificate)
+
+        for module_name, module in modules.items():
+            expected = {}
+            expected_owners = {}
+            for imported in sorted(module.imports, key=lambda item: item.module_name):
+                imported_name = imported.module_name
+                for declaration in sorted(
+                    modules[imported_name].declarations, key=lambda item: item.name
+                ):
+                    self.assertNotIn(declaration.name, expected)
+                    expected[declaration.name] = symbols[imported_name][declaration.name]
+                    expected_owners[declaration.name] = imported_name
+            for declaration in module.declarations:
+                self.assertNotIn(declaration.name, expected)
+                expected[declaration.name] = symbols[module_name][declaration.name]
+                expected_owners[declaration.name] = module_name
+
+            self.assertEqual(namespaces[module_name], expected)
+            for spelling, symbol in namespaces[module_name].items():
+                owner = expected_owners[spelling]
+                self.assertEqual(symbol, symbols[owner][spelling])
+                self.assertIn((owner, spelling), global_ids)
+
+        # app.main imports bridge.math, not base.math: no transitive re-export.
+        self.assertNotIn("x", namespaces["app.main"])
+        self.assertIn("x", namespaces["bridge.math"])
+        self.assertEqual(
+            namespaces["app.main"]["final"],
+            symbols["bridge.math"]["final"],
+        )
 
     def test_multi_module_certificate_preserves_imports_and_lexical_binders(self):
         certificate = export_resolver_order_certificate(
