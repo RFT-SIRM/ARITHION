@@ -94,6 +94,57 @@ def parseIdentifier (tokens : List SourceToken) :
   | _ :: rest => pure (token.value, token.span, rest)
   | [] => throw (parserError "E_EXPECTED_IDENTIFIER" token.span)
 
+
+/--
+Any successful identifier parse consumes exactly one identifier token and
+returns that token's spelling and span, leaving its tail unchanged.
+-/
+theorem parseIdentifier_success_shape
+    {tokens : List SourceToken} {name : String}
+    {span : SourceLexSpan} {remaining : List SourceToken}
+    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
+    ∃ token, tokens = token :: remaining ∧
+      token.kind = .identifier ∧ token.value = name ∧ token.span = span := by
+  cases tokens with
+  | nil =>
+      simp [parseIdentifier] at accepted
+  | cons token tail =>
+      cases token with
+      | mk kind value tokenSpan =>
+          cases kind with
+          | number =>
+              have kindMismatch :
+                  (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch,
+                Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+          | symbol =>
+              have kindMismatch :
+                  (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch,
+                Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+          | eof =>
+              have kindMismatch :
+                  (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch,
+                Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+          | identifier =>
+              cases reservedResult : reservedWords.contains value with
+              | true =>
+                  simp [parseIdentifier, reservedResult,
+                    Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+              | false =>
+                  by_cases tooLong : 128 < value.toList.length
+                  · simp [parseIdentifier, reservedResult, tooLong,
+                      Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+                  · simp [parseIdentifier, reservedResult, tooLong,
+                      Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+                    rcases accepted with ⟨rfl, rfl, rfl⟩
+                    exact ⟨{ kind := .identifier, value := value, span := tokenSpan },
+                      rfl, rfl, rfl, rfl⟩
+
 /-- Convert bounded ASCII decimal digits to a natural number. -/
 private def decimalNat (digits : List Char) : Nat :=
   digits.foldl

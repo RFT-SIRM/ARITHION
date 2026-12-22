@@ -141,32 +141,10 @@ private theorem parseIdentifier_success_shapes
     {span : SourceLexSpan} {remaining : List SourceToken}
     (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
     tokenShapes tokens = [("identifier", name)] ++ tokenShapes remaining := by
-  cases tokens with
-  | nil =>
-      simp [parseIdentifier] at accepted
-  | cons head tail =>
-      cases head with
-      | mk kind headValue headSpan =>
-          cases kind with
-          | number =>
-              have kindMismatch :
-                  (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
-                decide
-              simp [parseIdentifier, kindMismatch] at accepted
-          | symbol =>
-              have kindMismatch :
-                  (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
-                decide
-              simp [parseIdentifier, kindMismatch] at accepted
-          | eof =>
-              have kindMismatch :
-                  (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
-                decide
-              simp [parseIdentifier, kindMismatch] at accepted
-          | identifier =>
-              simp [parseIdentifier] at accepted
-              rcases accepted with ⟨rfl, rfl, rfl⟩
-              simp [tokenShapes, tokenShape, tokenKindLabel]
+  obtain ⟨token, tokensEq, kindEq, valueEq, spanEq⟩ :=
+    SourceParsing.parseIdentifier_success_shape accepted
+  subst tokens
+  simp [tokenShapes, tokenShape, tokenKindLabel, kindEq, valueEq, spanEq]
 
 /--
 Every successful bounded source-type parse consumes exactly the token shape
