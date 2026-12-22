@@ -518,7 +518,6 @@ private def modulePathShapes : List String → List (SourceTokenKind × String)
   | first :: rest =>
       (SourceTokenKind.identifier, first) :: modulePathSuffixShapes rest
 
-/-- A successful dotted-path separator check consumes the requested symbol. -/
 /-- A successful keyword check consumes the matching identifier token. -/
 private theorem matchKeyword_success_shapes
     {tokens : List SourceToken} {value : String}
@@ -623,6 +622,7 @@ private theorem expectSymbol_success_shapes
                     simpa using hValue
                   simp [sourceTokenShapes, valueEquality]
 
+/-- A successful dotted-path separator check consumes the requested symbol. -/
 private theorem matchSymbol_success_shapes
     {tokens : List SourceToken} {value : String}
     {token : SourceToken} {remaining : List SourceToken}
