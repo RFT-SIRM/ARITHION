@@ -364,7 +364,7 @@ class PythonAstCertificateCorrespondenceTests(unittest.TestCase):
         self.assertEqual(certificate["root_module"], AST_CORRESPONDENCE_ROOT)
         self.assertEqual(certificate["module_order"], list(module_order))
         self.assertEqual(
-            module_order, ("arith.base", "extra.gauss", "app.main")
+            module_order, ("arith.base", "deep.base", "extra.gauss", "app.main")
         )
         self.assertNotIn("unused.lib", modules)
         self.assertNotIn("unused.lib", certificate["module_order"])
@@ -416,11 +416,57 @@ class PythonAstCertificateCorrespondenceTests(unittest.TestCase):
             (entry["module"], entry["declaration"], tuple(entry["path"])): entry["id"]
             for entry in binder_entries
         }
+        nested_lambda_binders = [
+            entry for entry in binder_entries
+            if entry["module"] == AST_CORRESPONDENCE_ROOT
+            and entry["declaration"] == "nestedShadow"
+        ]
+        self.assertEqual(
+            [tuple(entry["path"]) for entry in nested_lambda_binders],
+            [
+                ("function", "lambda_body", "function", "lambda_parameter"),
+                ("function", "lambda_parameter"),
+            ],
+        )
+        self.assertEqual([entry["spelling"] for entry in nested_lambda_binders], ["x", "x"])
+        self.assertEqual(len({entry["id"] for entry in nested_lambda_binders}), 2)
+
+        nested_let_binders = [
+            entry for entry in binder_entries
+            if entry["module"] == AST_CORRESPONDENCE_ROOT
+            and entry["declaration"] == "letShadow"
+        ]
+        self.assertEqual(
+            [tuple(entry["path"]) for entry in nested_let_binders],
+            [("let_body", "let_name"), ("let_name",)],
+        )
+        self.assertEqual([entry["spelling"] for entry in nested_let_binders], ["x", "x"])
+        self.assertEqual(len({entry["id"] for entry in nested_let_binders}), 2)
+
         all_ids = [entry["id"] for entry in certificate["name_table"]]
         self.assertEqual(sorted(all_ids), list(range(len(all_ids))))
 
         module_records = certificate["modules"]
         self.assertEqual([record["module"] for record in module_records], list(module_order))
+        namespace_by_module = namespaces
+        self.assertIn("deepValue", namespace_by_module["extra.gauss"])
+        self.assertNotIn("deepValue", namespace_by_module["app.main"])
+        self.assertIn("inherited", namespace_by_module["app.main"])
+        module_record_by_name = {
+            record["module"]: record for record in module_records
+        }
+        deep_value_id = global_ids[("deep.base", "deepValue")]
+        self.assertEqual(
+            module_record_by_name["extra.gauss"]["external_names"],
+            [deep_value_id],
+        )
+        self.assertNotIn(
+            deep_value_id, module_record_by_name["app.main"]["external_names"]
+        )
+        self.assertIn(
+            global_ids[("extra.gauss", "inherited")],
+            module_record_by_name["app.main"]["external_names"],
+        )
         observed_expression_nodes = set()
         observed_type_forms = set()
 
@@ -529,6 +575,54 @@ class PythonAstCertificateCorrespondenceTests(unittest.TestCase):
         )
         # v2 serializes declarations and imports, but deliberately has no run-expression field.
         self.assertNotIn("run", module_records[-1])
+
+        declarations_by_name = {
+            declaration.name: declaration
+            for declaration in root.declarations
+        }
+        associativity = declarations_by_name["associativity"].value
+        self.assertIsInstance(associativity, BinaryExpr)
+        self.assertEqual(associativity.operator, "+")
+        self.assertIsInstance(associativity.left, BinaryExpr)
+        self.assertEqual(associativity.left.operator, "+")
+        precedence = declarations_by_name["precedence"].value
+        self.assertIsInstance(precedence, BinaryExpr)
+        self.assertEqual(precedence.operator, "+")
+        self.assertIsInstance(precedence.right, BinaryExpr)
+        self.assertEqual(precedence.right.operator, "*")
+        grouping = declarations_by_name["grouping"].value
+        self.assertIsInstance(grouping, BinaryExpr)
+        self.assertEqual(grouping.operator, "*")
+        self.assertIsInstance(grouping.left, BinaryExpr)
+        self.assertEqual(grouping.left.operator, "+")
+        repeated_calls = declarations_by_name["repeatedCalls"].value
+        self.assertIsInstance(repeated_calls, CallExpr)
+        self.assertIsInstance(repeated_calls.function, CallExpr)
+
+        nested_shadow = declarations_by_name["nestedShadow"].value
+        self.assertIsInstance(nested_shadow, CallExpr)
+        self.assertIsInstance(nested_shadow.function, LambdaExpr)
+        inner_call = nested_shadow.function.body
+        self.assertIsInstance(inner_call, CallExpr)
+        self.assertIsInstance(inner_call.function, LambdaExpr)
+        self.assertEqual(inner_call.function.parameter, "x")
+        self.assertEqual(nested_shadow.function.parameter, "x")
+
+        let_shadow = declarations_by_name["letShadow"].value
+        self.assertIsInstance(let_shadow, LocalLetExpr)
+        self.assertIsInstance(let_shadow.body, LocalLetExpr)
+        self.assertEqual(let_shadow.name, let_shadow.body.name)
+
+        lambda_in_let = declarations_by_name["lambdaInLet"].value
+        self.assertIsInstance(lambda_in_let, LocalLetExpr)
+        self.assertIsInstance(lambda_in_let.value, CallExpr)
+        self.assertIsInstance(lambda_in_let.value.function, LambdaExpr)
+
+        equality_chain = declarations_by_name["equalityChain"].value
+        self.assertIsInstance(equality_chain, BinaryExpr)
+        self.assertEqual(equality_chain.operator, "==")
+        self.assertIsInstance(equality_chain.left, BinaryExpr)
+        self.assertIsInstance(equality_chain.right, BinaryExpr)
 
         # The same source map is well-typed and the omitted run expression elaborates.
         compiled = compile_sources(AST_CORRESPONDENCE_SOURCES, AST_CORRESPONDENCE_ROOT)
