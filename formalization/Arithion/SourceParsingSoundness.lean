@@ -98,10 +98,8 @@ theorem parseSourceType_success_shapes :
   | zero =>
       intro depth tokens type remaining accepted
       by_cases depthTooLarge : 128 < depth
-      · simp [parseSourceType, depthTooLarge,
-          Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
-      · simp [parseSourceType, depthTooLarge,
-          Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+      · simp [parseSourceType, depthTooLarge, Bind.bind, Except.bind] at accepted
+      · simp [parseSourceType, depthTooLarge] at accepted
   | succ fuel ih =>
       intro depth tokens type remaining accepted
       by_cases depthTooLarge : 128 < depth
@@ -109,8 +107,7 @@ theorem parseSourceType_success_shapes :
           Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
       · cases tokens with
         | nil =>
-            simp [parseSourceType, depthTooLarge,
-              Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+            simp [parseSourceType, depthTooLarge] at accepted
         | cons token tail =>
             cases token with
             | mk kind value span =>
@@ -142,8 +139,7 @@ theorem parseSourceType_success_shapes :
                           parseSourceType (Nat.succ fuel) depth
                             (SourceToken.mk .identifier value span :: tail) =
                             .ok (.rat, tail) := by
-                        simp [parseSourceType, depthTooLarge, kindMatch, isRat,
-                          Bind.bind, Pure.pure, Except.bind, Except.pure]
+                        simp [parseSourceType, depthTooLarge, kindMatch, isRat, Pure.pure, Except.pure]
                       rw [parsed] at accepted
                       have pairEquality : (.rat, tail) = (type, remaining) := by
                         injection accepted
@@ -154,8 +150,7 @@ theorem parseSourceType_success_shapes :
                             parseSourceType (Nat.succ fuel) depth
                               (SourceToken.mk .identifier value span :: tail) =
                               .ok (.gaussianRat, tail) := by
-                          simp [parseSourceType, depthTooLarge, kindMatch, isRat,
-                            isGaussian, Bind.bind, Pure.pure, Except.bind, Except.pure]
+                          simp [parseSourceType, depthTooLarge, kindMatch, isGaussian, Pure.pure, Except.pure]
                         rw [parsed] at accepted
                         have pairEquality : (.gaussianRat, tail) = (type, remaining) := by
                           injection accepted
@@ -166,9 +161,7 @@ theorem parseSourceType_success_shapes :
                               parseSourceType (Nat.succ fuel) depth
                                 (SourceToken.mk .identifier value span :: tail) =
                                 .ok (.bool, tail) := by
-                            simp [parseSourceType, depthTooLarge, kindMatch, isRat,
-                              isGaussian, isBool, Bind.bind, Pure.pure,
-                              Except.bind, Except.pure]
+                            simp [parseSourceType, depthTooLarge, kindMatch, isBool, Pure.pure, Except.pure]
                           rw [parsed] at accepted
                           have pairEquality : (.bool, tail) = (type, remaining) := by
                             injection accepted
@@ -177,57 +170,37 @@ theorem parseSourceType_success_shapes :
                         · by_cases isFunction : value = "Fn"
                           · cases openResult : expectSymbol tail "(" with
                             | error error =>
-                                simp [parseSourceType, depthTooLarge, kindMatch,
-                                  isRat, isGaussian, isBool, isFunction, openResult,
-                                  Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+                                simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, Bind.bind, Except.bind] at accepted
                             | ok openPair =>
                                 obtain ⟨openToken, afterOpen⟩ := openPair
                                 cases domainResult :
                                     parseSourceType fuel (depth + 1) afterOpen with
                                 | error error =>
-                                    simp [parseSourceType, depthTooLarge, kindMatch,
-                                      isRat, isGaussian, isBool, isFunction,
-                                      openResult, domainResult, Bind.bind,
-                                      Pure.pure, Except.bind, Except.pure] at accepted
+                                    simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, domainResult, Bind.bind, Except.bind] at accepted
                                 | ok domainPair =>
                                     obtain ⟨domain, afterDomain⟩ := domainPair
                                     cases commaResult : expectSymbol afterDomain "," with
                                     | error error =>
-                                        simp [parseSourceType, depthTooLarge, kindMatch,
-                                          isRat, isGaussian, isBool, isFunction,
-                                          openResult, domainResult, commaResult,
-                                          Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+                                        simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, domainResult, commaResult, Bind.bind, Except.bind] at accepted
                                     | ok commaPair =>
                                         obtain ⟨commaToken, afterComma⟩ := commaPair
                                         cases codomainResult :
                                             parseSourceType fuel (depth + 1) afterComma with
                                         | error error =>
-                                            simp [parseSourceType, depthTooLarge, kindMatch,
-                                              isRat, isGaussian, isBool, isFunction,
-                                              openResult, domainResult, commaResult,
-                                              codomainResult, Bind.bind, Pure.pure,
-                                              Except.bind, Except.pure] at accepted
+                                            simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, domainResult, commaResult, codomainResult, Bind.bind, Except.bind] at accepted
                                         | ok codomainPair =>
                                             obtain ⟨codomain, afterCodomain⟩ := codomainPair
                                             cases closeResult :
                                                 expectSymbol afterCodomain ")" with
                                             | error error =>
-                                                simp [parseSourceType, depthTooLarge, kindMatch,
-                                                  isRat, isGaussian, isBool, isFunction,
-                                                  openResult, domainResult, commaResult,
-                                                  codomainResult, closeResult, Bind.bind,
-                                                  Pure.pure, Except.bind, Except.pure] at accepted
+                                                simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, domainResult, commaResult, codomainResult, closeResult, Bind.bind, Except.bind] at accepted
                                             | ok closePair =>
                                                 obtain ⟨closeToken, afterClose⟩ := closePair
                                                 have parsed :
                                                     parseSourceType (Nat.succ fuel) depth
                                                       (SourceToken.mk .identifier value span :: tail) =
                                                       .ok (.function domain codomain, afterClose) := by
-                                                  simp [parseSourceType, depthTooLarge, kindMatch,
-                                                    isRat, isGaussian, isBool, isFunction,
-                                                    openResult, domainResult, commaResult,
-                                                    codomainResult, closeResult, Bind.bind,
-                                                    Pure.pure, Except.bind, Except.pure]
+                                                  simp [parseSourceType, depthTooLarge, kindMatch, isFunction, openResult, domainResult, commaResult, codomainResult, closeResult, Bind.bind, Pure.pure, Except.bind, Except.pure]
                                                 rw [parsed] at accepted
                                                 have pairEquality :
                                                     (.function domain codomain, afterClose) =
@@ -260,7 +233,7 @@ theorem parseSourceType_success_shapes :
                                                   _ = ("identifier", "Fn") ::
                                                       ("symbol", "(") :: tokenShapes afterOpen := by
                                                     rw [openShapes]
-                                                    simp [List.append_assoc]
+                                                    simp
                                                   _ = ("identifier", "Fn") ::
                                                       ("symbol", "(") ::
                                                         (sourceTypeShapes domain ++
@@ -272,7 +245,7 @@ theorem parseSourceType_success_shapes :
                                                           ("symbol", ",") ::
                                                             tokenShapes afterComma := by
                                                     rw [commaShapes]
-                                                    simp [List.append_assoc]
+                                                    simp
                                                   _ = ("identifier", "Fn") ::
                                                       ("symbol", "(") ::
                                                         sourceTypeShapes domain ++
@@ -293,9 +266,7 @@ theorem parseSourceType_success_shapes :
                                                         (.function domain codomain) ++
                                                           tokenShapes remaining := by
                                                     simp [sourceTypeShapes, List.append_assoc]
-                          · simp [parseSourceType, depthTooLarge, kindMatch,
-                              isRat, isGaussian, isBool, isFunction,
-                              Bind.bind, Pure.pure, Except.bind, Except.pure] at accepted
+                          · simp [parseSourceType, depthTooLarge, kindMatch] at accepted
 
 end SourceParsingSoundness
 end Arithion
