@@ -55,7 +55,8 @@ jobs:
       - name: Decode and check Python certificate fixtures
         run: |
           PYTHONPATH=src python tests/generate_resolver_order_fixture.py /tmp/resolver_order_multi_v2.json
-          lake env lean --run formalization/Arithion/ResolverCertificateFixture.lean tests/fixtures/resolver_order_v2.json /tmp/resolver_order_multi_v2.json
+          PYTHONPATH=src python tests/generate_resolver_order_ast_fixture.py /tmp/resolver_order_ast_v2.json
+          lake env lean --run formalization/Arithion/ResolverCertificateFixture.lean tests/fixtures/resolver_order_v2.json /tmp/resolver_order_multi_v2.json /tmp/resolver_order_ast_v2.json
 
       - name: Audit formal theorem axioms
         run: lake env lean formalization/Arithion/AxiomAudit.lean

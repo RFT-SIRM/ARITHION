@@ -161,6 +161,34 @@ This proves consistency between the raw JSON traversal and the decoded Lean
 the Python parser constructs the same expression tree for arbitrary source
 text.
 
+## Independent Python AST/exporter correspondence regression
+
+The test `test_independent_ast_projection_matches_every_serialized_source_record`
+parses a deterministic multi-module fixture directly with `parse_module`. Its
+oracle is implemented in the test suite and does not call the exporter's
+`_expression_record`, `_collect_expression_binders`, or compiler namespace
+helpers. It independently derives:
+
+- reachable module order and direct-import namespaces;
+- sorted global declaration IDs and lexical binder IDs/path/spelling records;
+- source type records, including nested function types;
+- complete expression records, including nearest-scope identifier resolution;
+- declaration records, dependency edges, and ordered-declaration metadata.
+
+The fixture covers the seven expression node classes in the bounded grammar:
+rational literals, booleans, variable names, all three binary operators,
+one-argument calls, lambdas, and non-recursive local lets. It also covers the
+four source type forms: Rat, GaussianRat, Bool, and nested Fn types. The source
+map includes an unreachable module to ensure it is omitted from the reachable
+certificate. The root has a final run expression; the test checks that the
+parser retains and resolves it, but v2 does not serialize that expression.
+
+CI generates a certificate from this same source fixture and passes it through
+the Lean decoder. Together with the existing path/ID theorem, this checks the
+finite chain Python AST projection → exported JSON → Lean-decoded SourceExpr.
+The test is deterministic finite evidence; it is not a proof that the Python
+parser implements the grammar correctly for every possible source string.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:

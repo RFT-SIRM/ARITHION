@@ -51,6 +51,10 @@ The v2 decoder can also return `ResolvedVariableOccurrence` evidence for every v
 
 These are theorems about the decoded certificate model. They do **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
 
+A separate, independent Python regression parses a deterministic multi-module source fixture into `ModuleAst` values and constructs the expected certificate projection without calling the exporter's expression or binder helpers. It checks reachable module order, direct-import namespaces, canonical global and binder IDs, binder paths and spellings, all serialized declaration/type/expression records, and dependency edges. The fixture covers all seven bounded expression node classes (`NumberExpr`, `BooleanExpr`, `NameExpr`, `BinaryExpr`, `CallExpr`, `LambdaExpr`, and `LocalLetExpr`) and all four source type forms. CI also sends the generated certificate through the Lean decoder, which checks the JSON-to-`SourceExpr` path/ID theorem.
+
+The v2 certificate intentionally serializes declarations and imports, not the root module's final `run` expression. The parser regression verifies that the run expression is present and resolved against the root namespace, but it does not claim a JSON/Lean round trip for that omitted field. This is finite cross-implementation regression evidence, not a universal proof of Python parser refinement.
+
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 
 ### Proof checking and Lean formalization
