@@ -6,7 +6,7 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
-- Current default HEAD: `325d3ee7a2fcd453e98ac007c4da83a537a52d3e`.
+- Current default baseline before module compiler: `692068edc62db163ba5372f3af0723383636937b`.
 - Core integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash.
 - Source-language parser PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash.
 - Parser source revision: `f1cef7b941eff1809de2945126c9f73a612c4f9a`.
@@ -64,9 +64,9 @@ The parser and immutable source AST are integrated in PR #2. Source revision `f1
 - Source-parser regression tests: 28. Full suite after integration: 267 tests PASS.
 - New `examples/source_parser.py` is part of CI and Makefile examples.
 
-The parser only constructs source AST. It does not resolve imports, load files, type-check declarations, lower to the core IR, or execute source programs. It is not Lean-proved.
+The module compiler accepts explicit source mappings, resolves direct imports without re-export, rejects cycles and namespace conflicts, lowers only to existing core nodes, and type-checks declarations and the final term with `infer`. Python parsing/resolution/elaboration are not Lean-proved.
 
-## Next milestone: deterministic module resolution and typed elaboration
+## Next milestone: formal source-to-IR preservation
 
 1. Accept an explicit mapping from dotted module paths to source text; perform no implicit filesystem search.
 2. Resolve direct imports only in v0.1; no transitive re-exports.
