@@ -72,7 +72,8 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Prove that visible global candidates are exactly the local/direct-import declarations carrying the queried spelling; exercise the Python namespace builder on the multi-module graph.
 - [x] Prove that accepted binder name-table keys correspond exactly in both directions to structural binder sites extracted from decoded declarations, that binder site keys are unique, and that the Python parser-AST binder collector matches exported path/spelling records on a multi-module fixture.
 - [x] Make the Lean v2 decoder expose proof-carrying records for every validated variable occurrence, retaining module/declaration/path, source spelling, numeric ID, lexical environment, visible global IDs, and a resolver proof.
-- [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text and that source variable occurrences are preserved into the formal resolver input.
+- [x] Require the ordered `(module, declaration, path, ID)` keys collected from JSON to equal the independent projection of variable nodes from decoded `SourceExpr` trees, and expose the equality as Lean evidence.
+- [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text, including exact correspondence between arbitrary Python AST paths and the decoded Lean expression tree.
 - [ ] Prove that the Python namespace builder constructs the same name-to-symbol mapping for arbitrary source text.
 - [ ] Prove source-to-core semantic preservation before classifying the complete elaborator as proof-checked.
 

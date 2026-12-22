@@ -6,11 +6,9 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `a06a50b6b73d5f96e30d31956876e770c13f3293`.
-- PR [#10](https://github.com/RFT-SIRM/ARITHION/pull/10) merged the proof-carrying variable-occurrence resolution API.
-- Post-merge CI [51053532211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053532211) passed both `core` and `lean` on this exact HEAD.
-- Merged resolver milestones: PRs #4–#10; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
-- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
+- Current base snapshot: `3880ef08f6bdae568d3a3ae4e2a14e7199742b0d`; handoff-refresh CI [51053872760](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053872760) passed both jobs.
+- Merged resolver milestones: PRs #4–#10; see README, roadmap, and the v2 certificate specification for formal results.
+- Active branch: `research/decoded-expression-occurrence-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -140,12 +138,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: decoded-expression path/ID correspondence
+## Next milestone: arbitrary parser-AST correspondence
 
-1. Define a path-indexed projection of variable occurrences from decoded `SourceExpr` values.
-2. Require the proof-carrying occurrence list collected from JSON to match that projection exactly in structural path and numeric ID; expose the equality as Lean evidence.
-3. Exercise this independent cross-check on the fixed one-module and generated multi-module fixtures, including nested lambda/local-let shadowing.
-4. Keep arbitrary Python parser-AST refinement and source-to-core denotational preservation as separate final obligations.
+1. Relate Python parser expression nodes and source spans to the Lean-checked `SourceExpr` constructors for the entire bounded grammar.
+2. Prove or independently validate source spelling preservation for every identifier occurrence, including top-level declarations, imports, lambda binders, local-let binders, and variable uses.
+3. Connect Python namespace/module resolution to the decoded module graph for arbitrary bounded source maps, including direct-import visibility and ordering.
+4. Keep source-to-core denotational preservation and runtime evaluator correspondence as separate obligations.
 
 ## Change discipline
 

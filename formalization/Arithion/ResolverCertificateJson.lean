@@ -848,6 +848,83 @@ theorem resolvedVariableOccurrence_resolves
       occurrence.visibleGlobalIds = some occurrence.identifier :=
   resolveSourceName_complete occurrence.resolution
 
+/-- A stable key for one variable occurrence in a module declaration. -/
+abbrev VariableOccurrenceKey :=
+  String × String × List String × CertName
+
+/--
+Variable occurrence paths and numeric IDs in a decoded source expression.
+The traversal order matches the JSON expression traversal.
+-/
+def sourceExpressionVariableKeys (path : List String) :
+    SourceExpr → List (List String × CertName)
+  | .rational _ => []
+  | .boolean _ => []
+  | .variable identifier => [(path, identifier)]
+  | .add left right =>
+      sourceExpressionVariableKeys (path ++ ["left"]) left ++
+      sourceExpressionVariableKeys (path ++ ["right"]) right
+  | .multiply left right =>
+      sourceExpressionVariableKeys (path ++ ["left"]) left ++
+      sourceExpressionVariableKeys (path ++ ["right"]) right
+  | .equal left right =>
+      sourceExpressionVariableKeys (path ++ ["left"]) left ++
+      sourceExpressionVariableKeys (path ++ ["right"]) right
+  | .apply fn arg =>
+      sourceExpressionVariableKeys (path ++ ["function"]) fn ++
+      sourceExpressionVariableKeys (path ++ ["argument"]) arg
+  | .lambda _ _ body =>
+      sourceExpressionVariableKeys (path ++ ["lambda_body"]) body
+  | .letIn _ _ value body =>
+      sourceExpressionVariableKeys (path ++ ["let_value"]) value ++
+      sourceExpressionVariableKeys (path ++ ["let_body"]) body
+
+/-- Variable paths/IDs for one decoded declaration in its owner module. -/
+def decodedDeclarationVariableKeys
+    (moduleName : String) (declaration : DecodedDeclaration) :
+    List VariableOccurrenceKey :=
+  match declaration.kind, declaration.source.value with
+  | "function", .lambda _ _ body =>
+      (sourceExpressionVariableKeys ["function_body"] body).map fun item =>
+        (moduleName, declaration.declarationName, item.1, item.2)
+  | "value", expression =>
+      (sourceExpressionVariableKeys [] expression).map fun item =>
+        (moduleName, declaration.declarationName, item.1, item.2)
+  | _, _ => []
+
+/-- Variable paths/IDs from all decoded modules and declarations. -/
+def decodedDocumentVariableKeys (document : DecodedDocument) :
+    List VariableOccurrenceKey :=
+  document.modules.flatMap fun module =>
+    module.declarations.flatMap fun declaration =>
+      decodedDeclarationVariableKeys module.moduleName declaration
+
+/-- Variable paths/IDs retained by the JSON name-resolution traversal. -/
+def resolvedVariableOccurrenceKeys
+    (occurrences : List ResolvedVariableOccurrence) :
+    List VariableOccurrenceKey :=
+  occurrences.map fun occurrence =>
+    (occurrence.moduleName, occurrence.declarationName,
+      occurrence.expressionPath, occurrence.identifier)
+
+/--
+A successful name-resolution pass returns occurrence records whose ordered
+module/declaration/path/ID keys are exactly those of the decoded SourceExpr
+trees. The equality preserves multiplicity and traversal order.
+-/
+structure ValidatedVariableOccurrences (document : DecodedDocument) where
+  occurrences : List ResolvedVariableOccurrence
+  exactPathIdCorrespondence :
+    resolvedVariableOccurrenceKeys occurrences = decodedDocumentVariableKeys document
+
+/-- Projection theorem for the exact decoded-expression occurrence contract. -/
+theorem validatedVariableOccurrences_pathIdCorrespondence
+    {document : DecodedDocument}
+    (evidence : ValidatedVariableOccurrences document) :
+    resolvedVariableOccurrenceKeys evidence.occurrences =
+      decodedDocumentVariableKeys document :=
+  evidence.exactPathIdCorrespondence
+
 private def validateVariableResolution
     (entries : List DecodedNameEntry)
     (module : DecodedModule)
@@ -962,7 +1039,7 @@ resolver used by the top-level certificate decoder.
 -/
 def validateSourceNameResolution
     (document : DecodedDocument) :
-    Except String (List ResolvedVariableOccurrence) := do
+    Except String (ValidatedVariableOccurrences document) := do
   let entriesById := document.nameTable.toArray
   let mut occurrences : List ResolvedVariableOccurrence := []
   for module in document.modules do
@@ -972,7 +1049,14 @@ def validateSourceNameResolution
       let declarationOccurrences ←
         validateDeclarationNameResolution document.nameTable entriesById module declaration
       occurrences := occurrences ++ declarationOccurrences
-  pure occurrences
+  if correspondence : resolvedVariableOccurrenceKeys occurrences =
+      decodedDocumentVariableKeys document then
+    pure {
+      occurrences := occurrences
+      exactPathIdCorrespondence := correspondence
+    }
+  else
+    throw "JSON variable occurrences do not match decoded source-expression paths and IDs"
 
 private def namespaceCollisionEntries : List DecodedNameEntry :=
   [ { id := 0, kind := "global", moduleName := "left.lib",
@@ -1413,11 +1497,11 @@ theorem validModuleRecords_directImportProjection
 
 
 /--
-Decode and validate a certificate while retaining a proof-carrying record for
-every source variable occurrence checked by the nearest-binder/global resolver.
+Decode a certificate and retain the exact path/ID equality between the raw
+JSON name-resolution traversal and the independently decoded SourceExpr tree.
 -/
-def decodeResolverOrderDocumentWithOccurrences (raw : String) :
-    Except String (DecodedDocument × List ResolvedVariableOccurrence) := do
+def decodeResolverOrderDocumentWithEvidence (raw : String) :
+    Except String (Σ document : DecodedDocument, ValidatedVariableOccurrences document) := do
   let json ← parseCanonicalJson raw
   let document ← decodeDocument json
   if document.modules.length > maxModules then
@@ -1428,8 +1512,14 @@ def decodeResolverOrderDocumentWithOccurrences (raw : String) :
     throw "resolver certificate name table is inconsistent"
   if !(validModuleRecords document) then
     throw "resolver certificate module graph or order is inconsistent"
-  let occurrences ← validateSourceNameResolution document
-  pure (document, occurrences)
+  let evidence ← validateSourceNameResolution document
+  pure ⟨document, evidence⟩
+
+/-- Return the document and its resolver-checked variable occurrence records. -/
+def decodeResolverOrderDocumentWithOccurrences (raw : String) :
+    Except String (DecodedDocument × List ResolvedVariableOccurrence) := do
+  let ⟨document, evidence⟩ ← decodeResolverOrderDocumentWithEvidence raw
+  pure (document, evidence.occurrences)
 
 /-- Backward-compatible decoder that discards the optional occurrence evidence. -/
 def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument := do
