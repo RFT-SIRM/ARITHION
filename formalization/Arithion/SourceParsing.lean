@@ -845,6 +845,11 @@ private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
     (left == right) = decide (left = right) := by
   cases left <;> cases right <;> decide
 
+/-- Boolean inequality on token kinds agrees with decidable disequality. -/
+private theorem sourceTokenKind_bne_eq (left right : SourceTokenKind) :
+    (left != right) = decide (left ≠ right) := by
+  cases left <;> cases right <;> decide
+
 /-- Extract a token's kind and spelling from the corresponding boolean guard. -/
 private theorem sourceTokenKindValue_eq
     {token : SourceToken} {kind : SourceTokenKind} {value : String}
@@ -885,15 +890,12 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
     sourceTokenSuffix remaining (minusToken :: numberToken :: tail) := by
   have minusProperties := sourceTokenKindValue_eq isMinus
   have numberKind : numberToken.kind = .number := by
-    simpa [sourceTokenKind_beq_eq] using isNumber
-  have numberNotMismatch : (numberToken.kind != .number) = false := by
-    rw [numberKind]
-    decide
+    simpa [sourceTokenKind_beq_eq, sourceTokenKind_bne_eq] using isNumber
   cases numberResult : parseRationalToken numberToken true with
   | error numberError =>
       simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-        numberKind, numberNotMismatch, numberResult, Bind.bind, Except.bind,
-        sourceTokenKind_beq_eq] at accepted
+        numberKind, numberResult, Bind.bind, Except.bind,
+        sourceTokenKind_beq_eq, sourceTokenKind_bne_eq] at accepted
   | ok numberValue =>
       let negativeExpression := ParsedExpr.number numberValue
         (coverSpan minusToken.span numberToken.span)
@@ -901,9 +903,9 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
           parseExpressionRest fuel depth minimumPrecedence negativeExpression tail with
       | error restError =>
           simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-            numberKind, numberNotMismatch, numberResult, restResult, negativeExpression,
+            numberKind, numberResult, restResult, negativeExpression,
             Bind.bind, Except.bind, Pure.pure, Except.pure,
-            sourceTokenKind_beq_eq] at accepted
+            sourceTokenKind_beq_eq, sourceTokenKind_bne_eq] at accepted
       | ok restPair =>
           obtain ⟨finalExpression, finalRemaining⟩ := restPair
           have parsed :
@@ -911,9 +913,9 @@ theorem parseExpressionPrefix_unaryMinus_success_suffix
                 (minusToken :: numberToken :: tail) =
                   .ok (finalExpression, finalRemaining) := by
             simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
-              numberKind, numberNotMismatch, numberResult, restResult, negativeExpression,
+              numberKind, numberResult, restResult, negativeExpression,
               Bind.bind, Except.bind, Pure.pure, Except.pure,
-              sourceTokenKind_beq_eq]
+              sourceTokenKind_beq_eq, sourceTokenKind_bne_eq]
           rw [parsed] at accepted
           have pairEquality :
               (finalExpression, finalRemaining) = (expression, remaining) := by
