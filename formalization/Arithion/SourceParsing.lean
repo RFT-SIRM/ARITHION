@@ -599,6 +599,56 @@ mutual
         | [] => pure (left, [])
 
 end
+/--
+A successful lambda declaration branch preserves the exact source-token suffix.
+Each parser stage contributes its own suffix fact; composition follows source
+order and the final expression is handed to the rest parser.
+-/
+theorem parseExpressionLambda_success_suffix
+    {fuel depth minimumPrecedence : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    {tokens afterLambda afterParameter afterColon afterType afterArrow afterBody remaining : List SourceToken}
+    {start : SourceToken} {parameter : String} {parameterSpan : SourceLexSpan}
+    {colon arrow : SourceToken} {domain : SourceType} {body result : ParsedExpr}
+    (hStart : expectKeyword tokens "lambda" = .ok (start, afterLambda))
+    (hParameter :
+      parseIdentifier afterLambda = .ok (parameter, parameterSpan, afterParameter))
+    (hColon : expectSymbol afterParameter ":" = .ok (colon, afterColon))
+    (hDomain : parseSourceType 128 1 afterColon = .ok (domain, afterType))
+    (hArrow : expectSymbol afterType "=>" = .ok (arrow, afterArrow))
+    (hBody :
+      parseExpression fuel (depth + 1) 0 afterArrow = .ok (body, afterBody))
+    (hRest :
+      parseExpressionRest fuel depth minimumPrecedence
+        (ParsedExpr.lambda parameter domain body
+          (coverSpan start.span (parsedExprSpan body))) afterBody =
+        .ok (result, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  have s1 := expectKeyword_success_suffix hStart
+  have s2 := parseIdentifier_success_suffix hParameter
+  have s3 := expectSymbol_success_suffix hColon
+  have s4 := parseSourceType_success_suffix 128 1 afterColon domain afterType hDomain
+  have s5 := expectSymbol_success_suffix hArrow
+  have s6 := expressionSuffix (depth + 1) 0 afterArrow body afterBody hBody
+  have s7 := restSuffix depth minimumPrecedence
+    (ParsedExpr.lambda parameter domain body
+      (coverSpan start.span (parsedExprSpan body))) afterBody result remaining hRest
+  exact sourceTokenSuffix_trans s1
+    (sourceTokenSuffix_trans s2
+      (sourceTokenSuffix_trans s3
+        (sourceTokenSuffix_trans s4
+          (sourceTokenSuffix_trans s5
+            (sourceTokenSuffix_trans s6 s7)))))
+
 /-- Any classified infix operator is represented by a symbol token. -/
 theorem operatorPrecedence_some_isSymbol
     {token : SourceToken} {precedence : Nat}
