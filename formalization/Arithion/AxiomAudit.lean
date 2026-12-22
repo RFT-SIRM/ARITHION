@@ -1,4 +1,7 @@
 import Arithion.QEquality.PairRefinement
+import Arithion.SourcePreservation
+import Arithion.ResolverCertificate
+import Arithion.ResolverCertificateJson
 
 #print axioms Arithion.QEquality.normalizesTo_sound
 #print axioms Arithion.QEquality.sound
@@ -7,3 +10,26 @@ import Arithion.QEquality.PairRefinement
 #print axioms Arithion.QEquality.multiplyPair_toRat
 #print axioms Arithion.QEquality.negatePair_toRat
 #print axioms Arithion.QEquality.evalPairExpr_toExpr
+#print axioms Arithion.SourcePreservation.contextAgreement_extend
+#print axioms Arithion.SourcePreservation.lower_preserves_typing
+#print axioms Arithion.SourcePreservation.lower_declarations_preserves_typing
+#print axioms Arithion.SourcePreservation.ordered_declarations_are_typed
+#print axioms Arithion.SourcePreservation.sourceTyping_context_congr
+#print axioms Arithion.SourcePreservation.ordered_context_included
+#print axioms Arithion.SourcePreservation.ordered_declarations_final_context
+#print axioms Arithion.SourcePreservation.lower_ordered_declarations_preserves_typing
+#print axioms Arithion.ResolverCertificate.mem_sourceFreeNames_iff_sourceUses
+#print axioms Arithion.ResolverCertificate.checkOrderedFrom_sound
+#print axioms Arithion.ResolverCertificate.accepted_certificate_has_valid_shape
+#print axioms Arithion.ResolverCertificate.accepted_certificate_implies_ordered
+#print axioms Arithion.ResolverCertificate.accepted_certificate_preserves_typing
+#print axioms Arithion.ResolverCertificate.nearestLexicalName_sound
+#print axioms Arithion.ResolverCertificate.nearestLexicalName_complete
+#print axioms Arithion.ResolverCertificate.resolveSourceName_sound
+#print axioms Arithion.ResolverCertificate.resolveSourceName_complete
+#print axioms Arithion.ResolverCertificate.sourceNameIdMatches_sound
+#print axioms Arithion.ResolverCertificate.sourceNameIdMatches_complete
+#print axioms Arithion.ResolverCertificateJson.mem_visibleGlobalEntries_iff
+#print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_kind
+#print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_spelling
+#print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_module

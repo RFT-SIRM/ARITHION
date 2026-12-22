@@ -1,0 +1,80 @@
+# Resolver-order certificate v2
+
+## Purpose and compatibility
+
+Version 2 extends resolver-order certificate v1 with source identifier spellings.
+It is intentionally not accepted by a v1 decoder, and the v2 decoder rejects
+version 1. The v1 specification remains the frozen description of the old format.
+
+The certificate describes the reachable module graph, global declaration IDs,
+lexical binder IDs, local dependency edges, and dependency order. It is not a
+type-checking or execution certificate. The Python compiler still performs
+elaboration and core type checking independently.
+
+## Identifier records
+
+Global name-table entries keep the v1 shape. Their source spelling is the
+declaration field, which must be a valid language identifier.
+
+Binder entries add a required spelling field containing the exact source
+identifier used by that function parameter, lambda parameter, or local-let
+binder. The structural path and numeric ID assignments are unchanged.
+
+Every variable expression adds a required spelling field alongside its
+numeric name ID. The spelling is the source identifier token represented by
+that occurrence. Unknown fields and missing spelling fields are rejected.
+
+The identifier grammar is the language v0.1 ASCII form:
+[A-Za-z_][A-Za-z0-9_]{0,127}, excluding the reserved words
+module, import, let, fn, run, lambda, in, true, and false.
+
+## Lean name-resolution checks
+
+After structural decoding, the Lean consumer checks each declaration expression:
+
+1. A variable whose spelling matches a lexical binder must carry the ID of the
+   nearest such binder. Lexical scope is traversed from innermost to outermost.
+2. Otherwise the spelling must identify exactly one global declaration in the
+   current module or one of its direct imports, and the numeric ID must match it.
+3. Unresolved names, ambiguous direct-import names, and local declarations that
+   shadow direct-import names are rejected.
+4. Function parameters, lambda parameters, and local-let binders must match the
+   binder-table ID associated with their exact structural path.
+5. The ordered declaration copy must be identical to the declared copy,
+   including source spelling records.
+
+The decoder also keeps the v1 checks for canonical IDs, exact import visibility,
+dependency edges, topological order, bounded canonical JSON, canonical rational
+values, and exact fields/tags.
+
+The Lean formalization also defines `NearestLexicalBinding`, `SourceNameResolution`,
+and the shared executable `resolveSourceName` used by the JSON decoder.
+Soundness and completeness theorems connect the executable lookup to the relation;
+`sourceNameIdMatches_sound` proves that an accepted numeric ID satisfies that
+relation.
+
+The executable `visibleGlobalEntry` filter checks global declaration kind, exact
+source spelling, and current-module/direct-import visibility. The theorem
+`mem_visibleGlobalEntries_iff` and its projection theorems characterize exactly
+the entries returned by that filter. These results do not yet prove the separate
+cardinality statement that accepted name-table and namespace invariants imply at
+most one matching visible entry. The runtime resolver rejects zero or multiple
+candidates. Parser/exporter source-text fidelity remains unproved.
+
+
+## Deliberate boundaries
+
+The certificate's modules contain declaration expressions only. The root
+module's final run expression remains outside this certificate format.
+Accordingly, these checks establish consistency of spelling-to-ID resolution
+inside the encoded declarations; they do not establish resolution of run.
+
+The record is self-contained and does not embed the original source files.
+The Lean consumer checks the internal consistency of the supplied spelling,
+binder table, module namespace, and numeric IDs. It does not prove that the
+parser or exporter copied those spellings faithfully from source text. Parser
+correctness, source type checking, runtime evaluation, and source-to-core
+denotational preservation remain separate proof obligations.
+
+Canonical JSON byte encoding remains the v1 encoding: UTF-8 with ASCII escaping,
+sorted object keys, and compact separators.

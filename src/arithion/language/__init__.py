@@ -2,6 +2,7 @@
 
 from arithion.language.compiler import compile_sources, evaluate_program
 from arithion.language.parser import parse_module
+from arithion.language.resolver_certificate import export_resolver_order_certificate
 from arithion.language.syntax import (
     BinaryExpr, BooleanExpr, CallExpr, CompiledProgram, Declaration,
     Diagnostic, ElaborationError, FunctionDeclaration, ImportDeclaration,
@@ -11,6 +12,7 @@ from arithion.language.syntax import (
 
 __all__ = [
     "parse_module", "compile_sources", "evaluate_program",
+    "export_resolver_order_certificate",
     "BinaryExpr", "BooleanExpr", "CallExpr", "CompiledProgram",
     "Declaration", "Diagnostic", "ElaborationError", "FunctionDeclaration",
     "ImportDeclaration", "LambdaExpr", "LanguageError", "LocalLetExpr",
