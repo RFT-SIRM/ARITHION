@@ -5,6 +5,7 @@ import Arithion.ResolverCertificateJson
 import Arithion.ModuleNamespaceCorrespondence
 import Arithion.SourceCoreEvaluation
 import Arithion.SourceParsingCorrectness
+import Arithion.SourceParsingSoundness
 
 #print axioms Arithion.QEquality.normalizesTo_sound
 #print axioms Arithion.QEquality.sound
@@ -53,9 +54,9 @@ import Arithion.SourceParsingCorrectness
 #print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_eq_some_iff
 #print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_hasDeclarationOrigin
 #print axioms Arithion.ModuleNamespaceCorrespondence.moduleDeclaration_lookupModuleGlobalName
-
 #print axioms Arithion.SourcePreservation.lowerContext_agreement
 #print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
 #print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.lookup
 #print axioms Arithion.SourceCoreEvaluation.lower_preserves_evaluation
 #print axioms Arithion.SourceParsingCorrectness.parseSourceType_sourceTypeTokens
+#print axioms Arithion.SourceParsingSoundness.parseSourceType_success_shapes
