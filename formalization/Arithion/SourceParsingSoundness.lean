@@ -57,11 +57,13 @@ theorem expectKeyword_success_suffix
           (head.kind == .identifier && head.value == value) = true
       · have parsed :
             expectKeyword (head :: tail) value = .ok (head, tail) := by
-          simp [expectKeyword, isMatch, sourceParserThrow_eq]
+          simp [expectKeyword, isMatch, Pure.pure, Except.pure]
         rw [parsed] at accepted
         have pairEquality : (head, tail) = (token, remaining) := by
           injection accepted
-        cases pairEquality
+        have remainingEq : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
         exact ⟨[head], by simp⟩
       · simp [expectKeyword, isMatch, sourceParserThrow_eq] at accepted
 
@@ -79,7 +81,7 @@ theorem expectSymbol_success_suffix
           (head.kind == .symbol && head.value == value) = true
       · have parsed :
             expectSymbol (head :: tail) value = .ok (head, tail) := by
-          simp [expectSymbol, isMatch, sourceParserThrow_eq]
+          simp [expectSymbol, isMatch, Pure.pure, Except.pure]
         rw [parsed] at accepted
         have pairEquality : (head, tail) = (token, remaining) := by
           injection accepted
@@ -430,7 +432,8 @@ theorem parseSourceType_success_suffix :
                     have kindMismatch :
                         (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
                       decide
-                    simp [parseSourceType, depthTooLarge, kindMismatch] at accepted
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+                      Bind.bind, Except.bind] at accepted
                 | eof =>
                     have kindMismatch :
                         (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
@@ -552,8 +555,9 @@ theorem parseSourceType_success_suffix :
                                                     sourceTokenSuffix tail
                                                       (SourceToken.mk .identifier value span :: tail) := by
                                                   exact ⟨[SourceToken.mk .identifier value span], by simp⟩
-                                                exact sourceTokenSuffix_trans suffixFromTail tailSuffix
-                          · simp [parseSourceType, depthTooLarge, kindMatch] at accepted
+                                                exact sourceTokenSuffix_trans tailSuffix suffixFromTail
+                          · simp [parseSourceType, depthTooLarge, kindMatch, sourceParserThrow_eq,
+                                Bind.bind, Except.bind] at accepted
 
 
 end SourceParsingSoundness
