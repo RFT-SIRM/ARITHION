@@ -43,9 +43,9 @@ The Python exporter emits a deterministic v2 certificate that records:
 - Structural binder paths.
 - Direct imports, declaration dependencies, and deterministic declaration order.
 
-The bounded Lean JSON decoder checks canonical encoding and fields, identifier and binder-table consistency, module and dependency ordering, source spelling-to-ID agreement, direct-import visibility, and namespace ambiguity. The Lean model proves soundness and completeness of nearest-lexical-binder resolution and the abstract nearest-binder-or-unique-global resolver.
+The bounded Lean JSON decoder checks canonical encoding and fields, identifier and binder-table consistency, module and dependency ordering, source spelling-to-ID agreement, direct-import visibility, and namespace ambiguity. It also requires each module's `external_names` sequence to equal the canonical projection of global IDs from its direct imports: imports are traversed in canonical module order and declarations within each imported module are sorted by source spelling. Transitive imports are not re-exported.
 
-The accepted name-table and namespace invariants also have a Lean theorem showing that a spelling has at most one visible global entry. This closes the cardinality obligation inside the decoded certificate model. It does **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
+The Lean model proves soundness and completeness of nearest-lexical-binder resolution and the abstract nearest-binder-or-unique-global resolver. It also proves that accepted name-table and namespace invariants give at most one visible global entry for a spelling, and that accepted module records expose exactly their expected direct-import ID sequence. These are theorems about the decoded certificate model. They do **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 

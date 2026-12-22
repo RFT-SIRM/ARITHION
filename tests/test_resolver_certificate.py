@@ -194,19 +194,36 @@ class ResolverOrderCertificateTests(unittest.TestCase):
         self.assertNotEqual(local_let_id, imported_offset_id)
         self.assertNotEqual(function_parameter_id, local_let_id)
 
-    def test_imports_are_encoded_as_direct_external_names_only(self):
+    def test_imports_are_encoded_as_ordered_direct_external_names_only(self):
         sources = {
             "base.core": "module base.core; let base: Rat=4;",
             "middle.core": (
                 "module middle.core; import base.core; let middle: Rat=base+1;"
             ),
-            "app.main": "module app.main; import middle.core; run middle;",
+            "zeta.core": "module zeta.core; let zeta: Rat=2;",
+            "alpha.core": (
+                "module alpha.core; let omega: Rat=8; let alpha: Rat=3;"
+            ),
+            "app.main": (
+                "module app.main; import zeta.core; import middle.core; "
+                "import alpha.core; run alpha+middle+zeta;"
+            ),
         }
         certificate = export_resolver_order_certificate(sources, "app.main")
         ids = _global_ids(certificate)
         app = _module_certificate(certificate, "app.main")
-        self.assertEqual(app["imports"], ["middle.core"])
-        self.assertEqual(app["external_names"], [ids[("middle.core", "middle")]])
+        self.assertEqual(
+            app["imports"], ["alpha.core", "middle.core", "zeta.core"]
+        )
+        self.assertEqual(
+            app["external_names"],
+            [
+                ids[("alpha.core", "alpha")],
+                ids[("alpha.core", "omega")],
+                ids[("middle.core", "middle")],
+                ids[("zeta.core", "zeta")],
+            ],
+        )
         self.assertNotIn(ids[("base.core", "base")], app["external_names"])
 
     def test_multi_module_certificate_preserves_imports_and_lexical_binders(self):
