@@ -1496,6 +1496,75 @@ theorem validModuleRecords_directImportProjection
   exact of_decide_eq_true moduleChecked
 
 
+
+/--
+Build the direct-index table from canonical global IDs to their declared
+source types. Accepted name tables place every global ID in this initial
+contiguous range.
+-/
+private def globalDeclarationTypeTable (document : DecodedDocument) :
+    Array (Option SourceType) := Id.run do
+  let mut types : Array (Option SourceType) :=
+    Array.replicate (globalNameCount document.nameTable) none
+  for module in document.modules do
+    for declaration in module.declarations do
+      if declaration.source.name < types.size then
+        types := types.set! declaration.source.name (some declaration.source.type)
+  return types
+
+/--
+Construct the type environment containing exactly this module's validated
+direct-import IDs. Both visibility and type lookup use bounded array access.
+-/
+def moduleExternalContext
+    (document : DecodedDocument) (module : DecodedModule) : SourceContext := Id.run do
+  let globalTypes := globalDeclarationTypeTable document
+  let mut visible : Array Bool := Array.replicate globalTypes.size false
+  for identifier in module.externalNames do
+    if identifier < visible.size then
+      visible := visible.set! identifier true
+  return fun identifier =>
+    match visible[identifier]?, globalTypes[identifier]? with
+    | some true, some (some sourceType) => some sourceType
+    | _, _ => none
+
+/-- Check every module's ordered declaration initializers against source types. -/
+def validModuleDeclarationTyping (document : DecodedDocument) : Bool :=
+  document.modules.all fun module =>
+    checkSourceDeclarationsTyped
+      (moduleExternalContext document module)
+      (module.orderedDeclarations.map fun declaration => declaration.source)
+
+/-- Proof-carrying result for every module's certified declaration sequence. -/
+structure ValidatedModuleTyping (document : DecodedDocument) : Prop where
+  declarationsTyped :
+    ∀ module, module ∈ document.modules →
+      SourceDeclarationsTyped
+        (moduleExternalContext document module)
+        (module.orderedDeclarations.map fun declaration => declaration.source)
+
+/-- A successful module check constructs its complete typing evidence. -/
+theorem validModuleDeclarationTyping_sound
+    {document : DecodedDocument}
+    (checked : validModuleDeclarationTyping document = true) :
+    ValidatedModuleTyping document := by
+  constructor
+  intro module member
+  have allChecked :
+      document.modules.all (fun candidate =>
+        checkSourceDeclarationsTyped
+          (moduleExternalContext document candidate)
+          (candidate.orderedDeclarations.map fun declaration => declaration.source)) = true := by
+    simpa [validModuleDeclarationTyping] using checked
+  have moduleChecked := listAllTrue_of_mem allChecked module member
+  exact checkSourceDeclarationsTyped_sound moduleChecked
+
+/-- A typed decode returns both the original document and its Lean typing proof. -/
+structure TypedDecodedDocument where
+  document : DecodedDocument
+  occurrenceEvidence : ValidatedVariableOccurrences document
+  typing : ValidatedModuleTyping document
+
 /--
 Decode a certificate and retain the exact path/ID equality between the raw
 JSON name-resolution traversal and the independently decoded SourceExpr tree.
@@ -1514,6 +1583,21 @@ def decodeResolverOrderDocumentWithEvidence (raw : String) :
     throw "resolver certificate module graph or order is inconsistent"
   let evidence ← validateSourceNameResolution document
   pure ⟨document, evidence⟩
+
+
+/--
+Decode a v2 resolver certificate and additionally verify the source type of
+every declaration initializer in certified dependency order. The v2 format
+does not carry the root run expression, so this is declaration typing rather
+than a complete source-program typing certificate.
+-/
+def decodeTypedResolverOrderDocumentWithEvidence (raw : String) :
+    Except String TypedDecodedDocument := do
+  let ⟨document, occurrenceEvidence⟩ ← decodeResolverOrderDocumentWithEvidence raw
+  if checked : validModuleDeclarationTyping document = true then
+    pure ⟨document, occurrenceEvidence, validModuleDeclarationTyping_sound checked⟩
+  else
+    throw "resolver certificate declaration typing is inconsistent"
 
 /-- Return the document and its resolver-checked variable occurrence records. -/
 def decodeResolverOrderDocumentWithOccurrences (raw : String) :

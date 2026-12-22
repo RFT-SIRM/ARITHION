@@ -161,6 +161,43 @@ This proves consistency between the raw JSON traversal and the decoded Lean
 the Python parser constructs the same expression tree for arbitrary source
 text.
 
+## Optional proof-carrying source declaration typing
+
+The resolver-only v2 wire format and decoder APIs remain unchanged. The
+additional Lean entry point `decodeTypedResolverOrderDocumentWithEvidence`
+first performs all existing canonical JSON, name-table, module graph,
+dependency-order, namespace, and variable-occurrence checks. It then checks
+every module's certified declaration sequence with
+`SourcePreservation.checkSourceDeclarationsTyped`.
+
+The initial type context contains exactly the module's already validated
+direct-import global IDs and the declared source types associated with those
+IDs. Each module's declarations are checked in certified dependency order:
+an initializer must have the declaration's annotated type before the local
+identifier is inserted into the context. Type inference covers rational and
+Boolean literals, variables, rational/Gaussian-rational arithmetic,
+same-type equality over Rat, GaussianRat, and Bool, function abstractions and
+applications, and non-recursive local lets. Each successful inference result
+contains a `SourceHasType` derivation. The declaration checker soundness
+theorem builds `SourceDeclarationsTyped`, and
+`validModuleDeclarationTyping_sound` packages the evidence for every decoded
+module in `ValidatedModuleTyping`. The returned `TypedDecodedDocument` retains
+both this type evidence and the base decoder's exact variable-occurrence
+path/ID correspondence evidence.
+
+The original `decodeResolverOrderDocument`,
+`decodeResolverOrderDocumentWithOccurrences`, and
+`decodeResolverOrderDocumentWithEvidence` remain resolver-only APIs. This
+separation preserves clients that require structural resolver validation
+without requiring source-type validation.
+
+This does not yet certify a complete source program. Resolver certificate v2
+does not serialize the root module's `run` expression, so the typed decoder
+checks declarations only. It also proves properties of the decoded Lean model;
+it does not prove that the Python parser or exporter produces that model for
+every source string, and it does not establish runtime or denotational
+preservation.
+
 ## Independent Python AST/exporter correspondence regression
 
 The test `test_independent_ast_projection_matches_every_serialized_source_record`
