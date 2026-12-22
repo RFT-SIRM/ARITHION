@@ -7,6 +7,7 @@ namespace SourceParsing
 
 open SourceLexing
 open SourcePreservation
+open Lean
 
 /-- Source expression AST before name resolution; original spellings and spans remain intact. -/
 inductive ParsedExpr where
