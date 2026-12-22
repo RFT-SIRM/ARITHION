@@ -840,6 +840,60 @@ theorem parseExpressionPrefix_number_success_suffix
               finalExpression finalRemaining restResult
           exact sourceTokenSuffix_trans headSuffix restSuffix'
 
+/-- Token-kind boolean equality agrees with decidable equality. -/
+private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
+    (left == right) = decide (left = right) := by
+  cases left <;> cases right <;> decide
+
+/--
+The true boolean-literal prefix branch consumes its identifier token,
+then inherits suffix preservation from the rest parser.
+-/
+theorem parseExpressionPrefix_true_success_suffix
+    {fuel : Nat}
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (token : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (notNumber : (token.kind == .number) = false)
+    (notUnaryMinus : (token.kind == .symbol && token.value == "-") = false)
+    (isTrue : (token.kind == .identifier && token.value == "true") = true)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence (token :: tail) =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (token :: tail) := by
+  cases restResult :
+      parseExpressionRest fuel depth minimumPrecedence
+        (ParsedExpr.boolean true token.span) tail with
+  | error restError =>
+      simp [parseExpressionPrefix, notNumber, notUnaryMinus, isTrue,
+        restResult, Bind.bind, Except.bind, Pure.pure, Except.pure,
+        sourceTokenKind_beq_eq, Bool.and_eq_true] at accepted
+  | ok restPair =>
+      obtain ⟨finalExpression, finalRemaining⟩ := restPair
+      have parsed :
+          parseExpressionPrefix (fuel + 1) depth minimumPrecedence
+            (token :: tail) = .ok (finalExpression, finalRemaining) := by
+        simp [parseExpressionPrefix, notNumber, notUnaryMinus, isTrue,
+          restResult, Bind.bind, Except.bind, Pure.pure, Except.pure,
+          sourceTokenKind_beq_eq, Bool.and_eq_true]
+      rw [parsed] at accepted
+      have pairEquality :
+          (finalExpression, finalRemaining) = (expression, remaining) := by
+        injection accepted
+      have remainingEq : remaining = finalRemaining :=
+        (congrArg Prod.snd pairEquality).symm
+      subst remaining
+      have headSuffix : sourceTokenSuffix tail (token :: tail) := by
+        exact ⟨[token], by simp⟩
+      have restSuffix' :=
+        restSuffix depth minimumPrecedence
+          (ParsedExpr.boolean true token.span) tail finalExpression finalRemaining restResult
+      exact sourceTokenSuffix_trans headSuffix restSuffix'
+
 /--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long
