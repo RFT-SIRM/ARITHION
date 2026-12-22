@@ -5,7 +5,7 @@ namespace SourceCoreEvaluation
 
 open SourcePreservation
 
-/-- Source runtime values for the resolved expression fragment. -/
+-- Source runtime values for the resolved expression fragment.
 mutual
   inductive SourceValue where
     | rational : Rat → SourceValue
@@ -110,7 +110,7 @@ inductive SourceEvaluates :
       SourceEvaluates environment (.rational value) (.rational value)
   | boolean (environment : SourceEnvironment) (value : Bool) :
       SourceEvaluates environment (.boolean value) (.boolean value)
-  | variable {environment : SourceEnvironment} {name : Name}
+  | lookup {environment : SourceEnvironment} {name : Name}
       {value : SourceValue}
       (resolved : lookupSourceEnvironment environment name = some value) :
       SourceEvaluates environment (.variable name) value
@@ -194,7 +194,7 @@ inductive CoreEvaluates :
       CoreEvaluates environment (.rational value) (.rational value)
   | boolean (environment : CoreEnvironment) (value : Bool) :
       CoreEvaluates environment (.boolean value) (.boolean value)
-  | variable {environment : CoreEnvironment} {name : Name}
+  | lookup {environment : CoreEnvironment} {name : Name}
       {value : CoreValue}
       (resolved : lookupCoreEnvironment environment name = some value) :
       CoreEvaluates environment (.variable name) value
@@ -296,7 +296,7 @@ theorem lower_preserves_evaluation
   | variable resolved =>
       obtain ⟨coreValue, coreResolved, valueCorresponds⟩ :=
         EnvironmentCorrespondence.lookup environmentsCorrespond resolved
-      exact ⟨coreValue, CoreEvaluates.variable coreResolved, valueCorresponds⟩
+      exact ⟨coreValue, CoreEvaluates.lookup coreResolved, valueCorresponds⟩
   | addRat leftEvaluates rightEvaluates ihLeft ihRight =>
       obtain ⟨leftCore, leftCoreEval, leftCorresponds⟩ :=
         ihLeft environmentsCorrespond
@@ -409,10 +409,10 @@ private theorem shadowingApplication_evaluates :
   · exact SourceEvaluates.rational [] 3
   · apply SourceEvaluates.letIn
     · apply SourceEvaluates.addRat
-      · apply SourceEvaluates.variable
+      · apply SourceEvaluates.lookup
         simp [lookupSourceEnvironment]
       · exact SourceEvaluates.rational _ 2
-    · apply SourceEvaluates.variable
+    · apply SourceEvaluates.lookup
       simp [lookupSourceEnvironment]
 
 example :
