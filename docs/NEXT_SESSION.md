@@ -6,14 +6,15 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
-- Current default baseline before module compiler: `692068edc62db163ba5372f3af0723383636937b`.
+- Current default HEAD: `3198bc90d7d8298245bfec9d939234ff4803ad4b`.
 - Core integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash.
-- Source-language parser PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash.
-- Parser source revision: `f1cef7b941eff1809de2945126c9f73a612c4f9a`.
-- PR CI: [50992155876](https://github.com/RFT-SIRM/ARITHION/actions/runs/50992155876) — Python and Lean jobs passed.
-- Post-merge CI on exact default HEAD: [50992304745](https://github.com/RFT-SIRM/ARITHION/actions/runs/50992304745) — Python and Lean jobs passed.
-- Parser source branch `research/source-language-parser-v0.1` is retained for traceability.
-- Historical branches from earlier milestones remain as references; do not delete them without checking whether they contain unique tree content.
+- Parser integration PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash at `325d3ee7a2fcd453e98ac007c4da83a537a52d3e`.
+- Module compiler PR: [#3](https://github.com/RFT-SIRM/ARITHION/pull/3), merged by squash at `3198bc90d7d8298245bfec9d939234ff4803ad4b`.
+- Module compiler source head before squash: `aa32642cd9cf4755ba52436b9e2fa2e3a916b713`.
+- Module compiler push CI: [50998278587](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998278587) — both Python and Lean jobs passed.
+- Module compiler PR CI: [50998437556](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998437556) — both jobs passed.
+- Post-merge CI on exact default HEAD: [50998586847](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998586847) — both jobs passed.
+- Parser and module-compiler research branches are retained for traceability. Do not remove historical branches without checking for unique content.
 - No open pull requests remain.
 
 ## Included implementation
@@ -33,16 +34,16 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The post-merge workflow `50917102420` on exact default HEAD `c508ff0c68ddb81a7f9f5df5f6e785093485c214` completed successfully:
-- Python: all 239 unit tests passed.
+The latest verified post-merge workflow [50998586847](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998586847) ran on exact default HEAD `3198bc90d7d8298245bfec9d939234ff4803ad4b` and completed successfully:
+- Python: 299 unit tests passed.
 - `compileall`: passed.
-- All seven exact examples: passed.
+- All nine exact examples passed, including the two-module source compile-and-execute example.
 - `lake build Arithion`: passed.
 - `formalization/Arithion/AxiomAudit.lean`: passed.
 
-The axiom audit reports `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound`, `sound`, `canonical_normalization_sound`, `addPair_toRat`, `multiplyPair_toRat`, and `evalPairExpr_toExpr`. `negatePair_toRat` has no reported axiom dependencies. Do not call the full development axiom-free.
+The axiom audit continues to report `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound`, `sound`, `canonical_normalization_sound`, `addPair_toRat`, `multiplyPair_toRat`, and `evalPairExpr_toExpr`. `negatePair_toRat` has no reported axiom dependencies. Do not call the full development axiom-free.
 
-The unsigned provenance records are:
+The unsigned provenance records remain:
 - `spec/provenance/q-equality-v0.1-2026-12-22.json`
 - `spec/provenance/function-core-v0.1-2026-12-22.json`
 
@@ -52,30 +53,39 @@ They identify source revisions, blob hashes, CI runs, commands, outcomes, and th
 
 Lean formalizes the closed Q-equality semantics and selected rational-pair operation correspondences. It does not prove the Python source, JSON parser, typed IR, function closures, or general evaluator. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
 
-## Source language v0.1 — merged and verified
+## Source language v0.1 — parser, resolver, and typed lowering merged
 
-The parser and immutable source AST are integrated in PR #2. Source revision `f1cef7b941eff1809de2945126c9f73a612c4f9a`; squash merge `325d3ee7a2fcd453e98ac007c4da83a537a52d3e`.
+The parser/AST was integrated by PR #2. The deterministic module compiler and typed source lowering were integrated by PR #3; squash merge `3198bc90d7d8298245bfec9d939234ff4803ad4b`.
 
-- Module headers, dotted import declarations, top-level value/function declarations, and an optional final `run`.
-- Types: `Rat`, `GaussianRat`, `Bool`, and nested `Fn(domain,codomain)`.
-- Integer/rational literals, booleans, names, parentheses, `+`, `*`, `==`, one-argument calls, lambdas, and non-recursive local `let`.
-- Stable parse diagnostics with source spans and previous span on duplicate declarations.
-- Resource bounds: 1,000,000 source characters, 100,000 tokens including EOF, 4,096 numeric digits, and parser/type depth 128.
-- Source-parser regression tests: 28. Full suite after integration: 267 tests PASS.
-- New `examples/source_parser.py` is part of CI and Makefile examples.
+The parser supports module headers, dotted imports, top-level value/function declarations, optional final `run`, types `Rat`, `GaussianRat`, `Bool`, nested `Fn(domain,codomain)`, exact rational literals, booleans, names, arithmetic, equality, one-argument calls, lambdas, and non-recursive local `let`.
 
-The module compiler accepts explicit source mappings, resolves direct imports without re-export, rejects cycles and namespace conflicts, lowers only to existing core nodes, and type-checks declarations and the final term with `infer`. Python parsing/resolution/elaboration are not Lean-proved.
+The module compiler:
+- accepts an explicit mapping of module paths to source strings; it performs no filesystem lookup;
+- compiles only modules reachable from the root module;
+- exposes declarations from directly imported modules only; no transitive re-export;
+- rejects missing modules, module-name mismatches, duplicate imports, import cycles, imported-module `run`, ambiguous imported names, and local/import shadowing;
+- allows forward declarations only when the dependency graph is acyclic;
+- rejects recursive declaration dependencies;
+- generates deterministic internal binding names checked against source identifiers;
+- lowers only to existing typed core constructors, including `Var`, `Let`, `Lambda`, `ApplyFunction`, `Add`, `Mul`, and `Equal`;
+- checks every declaration annotation, the root expression, and the final lowered term with `infer`;
+- rechecks the recorded `CompiledProgram.result_type` before evaluation.
+
+Resource bounds include 128 reachable modules, 4,096 source-map entries, 8,000,000 reachable source characters, 256 top-level declarations, and expression AST depth 128. The AST-depth guard also catches long left-associative chains.
+
+Regression coverage: 29 parser tests and 31 resolver/elaboration tests are included in the 299-test project suite. The CI runs `examples/module_execution.py`, which compiles and executes a two-module program exactly.
+
+This frontend is implemented in Python. The Lean Q-equality development does not prove parsing, module resolution, elaboration, or source-to-IR preservation. No compiled source program is `KERNEL-CHECKED` solely because it compiles.
 
 ## Next milestone: formal source-to-IR preservation
 
-1. Accept an explicit mapping from dotted module paths to source text; perform no implicit filesystem search.
-2. Resolve direct imports only in v0.1; no transitive re-exports.
-3. Reject missing modules, duplicate imports, ambiguous names, local/import collisions, and import cycles using stable diagnostics.
-4. Resolve top-level declaration dependencies deterministically and reject recursive declaration cycles.
-5. Lower only into existing `Var`, `Let`, `Lambda`, and `ApplyFunction` core nodes.
-6. Check each declaration and the final lowered term with `infer` before evaluation.
-7. Add multi-module execution tests and targeted negative cases for resolver errors.
-8. Preserve the closed Q-equality language and its kernel identifier. Do not call source elaboration proof-checked without a separate preservation theorem.
+1. Define the source typing judgment and the exact correspondence between source lexical scopes and core typing/runtime environments.
+2. State the module resolver's assumptions: explicit finite source map, validated reachable graph, direct-import namespace policy, and acyclic declaration dependencies.
+3. Prove expression elaboration preserves typing for rational/boolean literals, names, addition, multiplication, equality, function application, lambdas, and local lets.
+4. Prove each top-level declaration's lowering preserves its declared type under the dependency environment.
+5. Prove lowering the complete acyclic declaration graph into nested core `Let` bindings preserves the root module's result type and denotation.
+6. Keep the closed Q-equality kernel and identifier unchanged. Source-to-IR preservation is a separate theorem boundary.
+7. Add Lean modules and CI targets only after theorem statements and semantic definitions have been reviewed. Until then the source frontend remains Python-tested, not formally verified.
 
 ## Change discipline
 
