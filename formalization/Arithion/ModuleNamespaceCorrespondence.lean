@@ -55,12 +55,12 @@ theorem lookupModuleGlobalName_eq_some_iff
     | cons head tail =>
         have headVisible :
             head ∈ visibleGlobalEntries document.nameTable module spelling := by
-          simp [candidates]
+          simp
         have sameEntry :=
           visibleGlobalEntries_atMostOne
             nameTableChecked namespaceChecked headVisible visible
         subst entry
-        simp [candidates, sameId]
+        simp [sameId]
 
 /--
 Every successful module-global lookup is backed by an actual declaration in
