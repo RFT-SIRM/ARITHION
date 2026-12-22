@@ -149,23 +149,24 @@ private theorem parseIdentifier_success_shapes
       | mk kind headValue headSpan =>
           cases kind with
           | number =>
-              simp [parseIdentifier] at accepted
+              have kindMismatch :
+                  (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch] at accepted
           | symbol =>
-              simp [parseIdentifier] at accepted
+              have kindMismatch :
+                  (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch] at accepted
           | eof =>
-              simp [parseIdentifier] at accepted
+              have kindMismatch :
+                  (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, kindMismatch] at accepted
           | identifier =>
               simp [parseIdentifier] at accepted
-              split at accepted
-              · simp at accepted
-              · split at accepted
-                · simp at accepted
-                · simp [Pure.pure, Except.pure] at accepted
-                  have pairEquality :
-                      (headValue, headSpan, tail) = (name, span, remaining) := by
-                    injection accepted
-                  cases pairEquality
-                  simp [tokenShapes, tokenShape, tokenKindLabel]
+              rcases accepted with ⟨rfl, rfl, rfl⟩
+              simp [tokenShapes, tokenShape, tokenKindLabel]
 
 /--
 Every successful bounded source-type parse consumes exactly the token shape
