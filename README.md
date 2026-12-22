@@ -34,6 +34,15 @@ The compiler accepts an explicit mapping from module paths to source strings; it
 
 The source parser, module resolver, Python exporter, and runtime are executable Python components. Their correctness against the original source text is not yet proved in Lean.
 
+The lexical boundary is now specified explicitly: v0.1 uses the fixed Python 3.13
+`str.isspace()` code-point set, LF-only comment termination and line counting,
+and code-point-based offsets/columns. `Arithion.SourceLexing` is a separate Lean
+reference tokenizer. CI generates token streams from the Python lexer and
+compares token kinds, text, offsets, and source positions with the Lean model,
+including every whitespace code point. This is cross-implementation regression
+evidence for the fixture corpus, not a proof of the Python parser for arbitrary
+input.
+
 ### Resolver-order certificate v2
 
 The Python exporter emits a deterministic v2 certificate that records:

@@ -4,10 +4,12 @@
 
 ## Lexical rules
 
-- Source text is Unicode, but identifiers are ASCII and case-sensitive.
+- Source text is a sequence of Unicode scalar values; lone UTF-16 surrogate code points in Python strings are rejected as unexpected characters. Identifiers are ASCII and case-sensitive.
 - An identifier matches `[A-Za-z_][A-Za-z0-9_]{0,127}`.
 - Reserved words: `module`, `import`, `let`, `fn`, `run`, `lambda`, `in`, `true`, and `false`.
-- Whitespace separates tokens. `#` starts a line comment.
+- Whitespace is exactly the Python 3.13 `str.isspace()` set: U+0009–U+000D, U+001C–U+0020, U+0085, U+00A0, U+1680, U+2000–U+200A, U+2028–U+2029, U+202F, U+205F, and U+3000. This explicit set is part of v0.1; it is not delegated to an unspecified host Unicode database.
+- `#` starts a line comment. A comment ends only at LF (U+000A) or end of input; CR and the Unicode line/paragraph separators do not terminate it.
+- Source offsets and columns count Unicode code points, not UTF-8 bytes or display cells. Lines are one-based and advance only at LF; tabs and all non-LF characters advance the column by one.
 - Numeric literals are integers or contiguous rational literals `numerator/denominator`; decimal and exponent notation are excluded.
 - A rational denominator must be nonzero; values are exact reduced fractions.
 - Multi-character symbols: `->`, `=>`, `==`. Single-character symbols: `; . , : ( ) = + * -`.

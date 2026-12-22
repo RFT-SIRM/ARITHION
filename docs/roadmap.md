@@ -52,6 +52,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add type-only v2 and term-only v3 serialization; preserve v1/v2 and reject runtime closure serialization.
 - [x] Specify source grammar, types, imports, source spans, diagnostics, and parser resource limits.
 - [x] Add immutable source AST and bounded parser, including AST-depth bounds for long operator chains.
+- [x] Pin the source-lexer whitespace set and LF/comment/span conventions; implement a bounded Lean reference tokenizer and compare Python-generated token kinds, values, offsets, and line/column spans in CI. This remains fixture-based conformance evidence, not a universal Python parser-refinement theorem.
 - [x] Resolve explicit source mappings deterministically; reject missing, duplicate, ambiguous, shadowing, and cyclic imports.
 - [x] Topologically order declarations and reject recursive dependencies.
 - [x] Lower only to existing typed core IR constructors.
@@ -80,7 +81,6 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Define big-step source/core evaluation for `Rat`, Gaussian rationals, `Bool`, lexical variables, arithmetic, equality, closures, application, and non-recursive `let`; prove that structural lowering simulates every source evaluation and preserves the result value relation.
 - [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text, including exact correspondence for every source string. The finite fixture is not a universal parser-refinement proof.
 - [ ] Prove that the Python namespace builder constructs the same name-to-symbol mapping for arbitrary source text.
-- [ ] Prove that the Python parser constructs the formal source AST for arbitrary input and that the Python namespace builder produces the same direct-import/local name environment as the Lean model.
 - [ ] Relate the Python source compiler's emitted core terms and the Python evaluator (including free-variable closure capture) to the Lean source/core operational semantics for arbitrary accepted programs. The current theorem is model-level and does not verify Python execution.
 
 ## M3 — proof objects and checker

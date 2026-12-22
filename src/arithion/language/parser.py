@@ -20,6 +20,13 @@ _MAX_PARSE_DEPTH = 128
 _KEYWORDS = frozenset({
     "module", "import", "let", "fn", "run", "lambda", "in", "true", "false"
 })
+
+# Fixed v0.1 whitespace set, matching Python 3.13 str.isspace().
+_SOURCE_WHITESPACE_CODEPOINTS = frozenset({
+    9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 133, 160, 5760,
+    8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201,
+    8202, 8232, 8233, 8239, 8287, 12288,
+})
 _MULTI_SYMBOLS = ("->", "=>", "==")
 _SINGLE_SYMBOLS = frozenset(";.,:()=+*-")
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*", re.ASCII)
@@ -60,7 +67,7 @@ class _Lexer:
         length = len(text)
         while position < length:
             char = text[position]
-            if char.isspace():
+            if ord(char) in _SOURCE_WHITESPACE_CODEPOINTS:
                 position += 1
                 continue
             if char == "#":
