@@ -849,6 +849,87 @@ private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
 The true boolean-literal prefix branch consumes its identifier token,
 then inherits suffix preservation from the rest parser.
 -/
+/-- Extract a token's kind and spelling from the corresponding boolean guard. -/
+private theorem sourceTokenKindValue_eq
+    {token : SourceToken} {kind : SourceTokenKind} {value : String}
+    (matches : (token.kind == kind && token.value == value) = true) :
+    token.kind = kind ∧ token.value = value := by
+  cases kindMatch : (token.kind == kind) with
+  | false =>
+      simp [kindMatch] at matches
+  | true =>
+      cases valueMatch : (token.value == value) with
+      | false =>
+          simp [kindMatch, valueMatch] at matches
+      | true =>
+          constructor
+          · simpa [sourceTokenKind_beq_eq] using kindMatch
+          · simpa using valueMatch
+
+/--
+The unary-minus numeric prefix consumes exactly its two leading tokens,
+then inherits suffix preservation from the precedence-climbing rest parser.
+-/
+theorem parseExpressionPrefix_unaryMinus_success_suffix
+    {fuel : Nat}
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat)
+    (minusToken numberToken : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (isMinus :
+      (minusToken.kind == .symbol && minusToken.value == "-") = true)
+    (isNumber : (numberToken.kind == .number) = true)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence
+        (minusToken :: numberToken :: tail) = .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (minusToken :: numberToken :: tail) := by
+  have minusProperties := sourceTokenKindValue_eq isMinus
+  have numberKind : numberToken.kind = .number := by
+    simpa [sourceTokenKind_beq_eq] using isNumber
+  cases numberResult : parseRationalToken numberToken true with
+  | error numberError =>
+      simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
+        numberKind, numberResult, Bind.bind, Except.bind,
+        sourceTokenKind_beq_eq] at accepted
+  | ok numberValue =>
+      let negativeExpression := ParsedExpr.number numberValue
+        (coverSpan minusToken.span numberToken.span)
+      cases restResult :
+          parseExpressionRest fuel depth minimumPrecedence negativeExpression tail with
+      | error restError =>
+          simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
+            numberKind, numberResult, restResult, negativeExpression,
+            Bind.bind, Except.bind, Pure.pure, Except.pure,
+            sourceTokenKind_beq_eq] at accepted
+      | ok restPair =>
+          obtain ⟨finalExpression, finalRemaining⟩ := restPair
+          have parsed :
+              parseExpressionPrefix (fuel + 1) depth minimumPrecedence
+                (minusToken :: numberToken :: tail) =
+                  .ok (finalExpression, finalRemaining) := by
+            simp [parseExpressionPrefix, minusProperties.1, minusProperties.2,
+              numberKind, numberResult, restResult, negativeExpression,
+              Bind.bind, Except.bind, Pure.pure, Except.pure,
+              sourceTokenKind_beq_eq]
+          rw [parsed] at accepted
+          have pairEquality :
+              (finalExpression, finalRemaining) = (expression, remaining) := by
+            injection accepted
+          have remainingEq : remaining = finalRemaining :=
+            (congrArg Prod.snd pairEquality).symm
+          subst remaining
+          have headSuffix :
+              sourceTokenSuffix tail (minusToken :: numberToken :: tail) := by
+            exact ⟨[minusToken, numberToken], by simp⟩
+          have restSuffix' :=
+            restSuffix depth minimumPrecedence negativeExpression tail
+              finalExpression finalRemaining restResult
+          exact sourceTokenSuffix_trans headSuffix restSuffix'
+
 theorem parseExpressionPrefix_true_success_suffix
     {fuel : Nat}
     (restSuffix :
