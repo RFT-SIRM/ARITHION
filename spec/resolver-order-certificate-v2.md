@@ -49,17 +49,25 @@ values, and exact fields/tags.
 
 The Lean formalization also defines `NearestLexicalBinding`, `SourceNameResolution`,
 and the shared executable `resolveSourceName` used by the JSON decoder.
-Soundness and completeness theorems connect the executable lookup to the relation;
-`sourceNameIdMatches_sound` proves that an accepted numeric ID satisfies that
-relation.
+Soundness and completeness theorems connect nearest-binder and global resolution
+to their relations; `sourceNameIdMatches_sound` proves that an accepted numeric
+ID satisfies the relation.
 
 The executable `visibleGlobalEntry` filter checks global declaration kind, exact
 source spelling, and current-module/direct-import visibility. The theorem
-`mem_visibleGlobalEntries_iff` and its projection theorems characterize exactly
-the entries returned by that filter. These results do not yet prove the separate
-cardinality statement that accepted name-table and namespace invariants imply at
-most one matching visible entry. The runtime resolver rejects zero or multiple
-candidates. Parser/exporter source-text fidelity remains unproved.
+`mem_visibleGlobalEntries_iff` and its projection theorems characterize its
+results. The additional theorem `validNameTable_globalKeys_nodup` exposes the
+global-key uniqueness invariant of an accepted name table. The theorem
+`visibleGlobalEntries_atMostOne` combines that invariant with
+`validVisibleNamespace`: two returned entries with the same spelling must be
+the same entry. Its proof covers same-module candidates through unique
+(module, declaration) keys, local/import candidates through the no-shadowing
+condition, and imported/imported candidates through imported-name nodup.
+
+This is a theorem about the decoded Lean data model and its acceptance
+invariants. It does not prove that the Python parser/exporter constructed that
+table faithfully from original source text. The runtime resolver still rejects
+zero or multiple candidates as a defensive check.
 
 
 ## Deliberate boundaries

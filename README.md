@@ -1,53 +1,107 @@
 # Arithion
 
-**A language for verified computation.**
+**A typed source language and exact mathematical computing core.**
 
-Arithion is an experimental programming-language and computing-system project. Its goal is to express mathematical structures once, preserve their meaning through a typed intermediate representation, check formal claims independently, and execute computations without silently changing exact mathematics into approximation.
+Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is the default where the domain permits it; approximate execution is a separate future layer.
 
-The executable prototype supports exact rational and Gaussian-rational values, finite indices, dimension-checked vectors and matrices, matrix-backed linear maps, recursively factored tensor products, a distinguished tensor unit, structural tensor maps, typed expressions, exact evaluation, canonical version-1 serialization, and an initial independent proof checker for closed rational equalities.
+The repository contains an executable Python implementation, a bounded source-language parser and module compiler, versioned resolver certificates, a limited rational-equality proof checker, and a Lean 4 formalization of selected semantic and certificate properties.
 
-## Project boundaries
+## What is implemented
 
-- **Language design:** source-language direction and semantics are specified separately from implementation details.
-- **Core infrastructure:** typed terms, type checking, exact domains, algebraic interfaces, finite indices, vectors, linear maps, recursive tensor values, Kronecker matrices, structural maps, evaluation, and serialization live under \`src/\`.
-- **Proof checking:** \`proof_kernel.py\` checks a deliberately limited fragment of closed rational equalities. It is independent of the execution evaluator and does not yet prove abstract algebraic or tensor statements.
-- **Mathematical examples:** SU(2), noncommutative groups and rings, semirings, block-matrix calculations, finite-dimensional linear maps, and recursive tensor products are examples of the general core, not special cases built into the language.
+### Exact mathematical core
 
-## Current status
+The Python core provides:
 
-This is the bootstrap stage. The repository contains an executable semantic prototype, not yet a complete parser, compiler, or production runtime. The Python proof checker is a small trusted component, not a machine-verified kernel. An accepted proof is labeled KERNEL-CHECKED (Q-EQUALITY v0.1); the checker implementation and Python integer/gcd semantics remain in the trusted computing base.
+- Exact rational values over \(\mathbb{Q}\) and Gaussian rationals over \(\mathbb{Q}(i)\).
+- Typed finite indices, dimension-checked vectors and matrices, and matrix-backed linear maps.
+- Recursive tensor-factor trees, Kronecker products, associators, symmetries, a distinguished tensor unit, and unitor maps.
+- Typed expressions, type checking before evaluation, canonical serialization, and exact examples.
+- Algebraic signatures whose law evidence is explicit rather than inferred from finite samples.
 
-Algebraic operations are separated from their law declarations. Built-in field laws are marked ASSUMED; finite regression checks are marked FINITE_TESTED. Neither label means that Arithion has formally proved the corresponding universal laws.
+Field laws declared for \(\mathbb{Q}\) and \(\mathbb{Q}(i)\) are marked **ASSUMED**. Tensor coherence identities currently have finite exact regression checks; those checks are **FINITE_TESTED**, not universal Lean proofs.
 
-Tensor factor trees are preserved in types and runtime values. The tensor unit is distinct from an arbitrary one-dimensional vector space. The pentagon, hexagons, naturality, and triangle identity are finite exact checks, not universal formal proofs.
+### Source language and compiler
 
-Canonical serialization v1 is data interchange, not a proof certificate. See \`spec/serialization-v1.md\`. The rational proof-kernel fragment is specified separately in \`spec/proof-kernel-v0.1.md\`.
+The bounded source-language implementation supports:
 
-## Run
+- Module headers and dotted imports.
+- Top-level value and function declarations, plus an optional final `run` expression.
+- `Rat`, `GaussianRat`, `Bool`, and structural one-argument function types `Fn(domain, codomain)`.
+- Exact rational literals, booleans, names, arithmetic, equality, function calls, lambdas, and non-recursive local `let`.
+- Lexical scoping, shadowing, direct-import name visibility, deterministic declaration ordering, and cycle rejection.
 
-Python 3.11 or newer is required. The core has no third-party runtime dependencies.
+The compiler accepts an explicit mapping from module paths to source strings; it does not perform filesystem lookup. Only directly imported declarations are visible; transitive re-export is not part of the current language. Declarations are lowered to existing typed core constructors and checked with `infer` before evaluation. Recursive declarations and general recursion are intentionally excluded.
 
-    make check
+The source parser, module resolver, Python exporter, and runtime are executable Python components. Their correctness against the original source text is not yet proved in Lean.
 
-The individual examples are:
+### Resolver-order certificate v2
 
-    python examples/su2_exact.py
-    python examples/block_flattening.py
-    python examples/linear_maps.py
-    python examples/tensor_products.py
-    python examples/tensor_coherence.py
-    python examples/tensor_unit.py
+The Python exporter emits a deterministic v2 certificate that records:
+
+- Stable global and lexical-binder identifiers.
+- Source spellings for variable occurrences and binder declarations.
+- Structural binder paths.
+- Direct imports, declaration dependencies, and deterministic declaration order.
+
+The bounded Lean JSON decoder checks canonical encoding and fields, identifier and binder-table consistency, module and dependency ordering, source spelling-to-ID agreement, direct-import visibility, and namespace ambiguity. The Lean model proves soundness and completeness of nearest-lexical-binder resolution and the abstract nearest-binder-or-unique-global resolver.
+
+The accepted name-table and namespace invariants also have a Lean theorem showing that a spelling has at most one visible global entry. This closes the cardinality obligation inside the decoded certificate model. It does **not** prove that the Python parser or exporter constructed that table faithfully from the original source text.
+
+See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
+
+### Proof checking and Lean formalization
+
+The Python proof checker accepts a deliberately limited fragment: closed rational equalities governed by the Q-EQUALITY v0.1 specification. Proof-object v1 binds a proof tree to the named kernel and is independently checked by a Fraction-based verifier. This fragment is the only part of the Python proof-object workflow eligible for the **KERNEL-CHECKED** label, and the Python checker remains in the trusted computing base.
+
+Lean 4 formalizes the closed rational-equality derivation relation and proves soundness for its seven rules. It also proves selected rational-pair correspondence results, source/core typing-preservation theorems under explicit premises, and resolver-certificate properties. The source-typing theorems concern the Lean model and do not, by themselves, verify the Python parser or compiler.
+
+The formal development is not axiom-free. The CI axiom audit prints the transitive dependencies of the selected theorems; some declarations depend on `propext`, `Classical.choice`, and `Quot.sound`. These dependencies are reported rather than suppressed.
+
+## Getting started
+
+Python 3.11 or newer is required. The package has no third-party runtime dependencies.
+
+```sh
+python -m pip install --editable .
+make check
+```
+
+`make check` compiles the Python source, runs the unit-test suite, and executes the nine exact examples. It does not run the Lean build.
+
+The Lean toolchain is pinned in `lean-toolchain` (Lean 4.33.1):
+
+```sh
+lake build Arithion
+```
+
+To regenerate the multi-module resolver fixture, run the Lean decoder fixture runner, and print the axiom audit as CI does:
+
+```sh
+PYTHONPATH=src python tests/generate_resolver_order_fixture.py /tmp/resolver_order_multi_v2.json
+lake env lean --run formalization/Arithion/ResolverCertificateFixture.lean tests/fixtures/resolver_order_v2.json /tmp/resolver_order_multi_v2.json
+lake env lean formalization/Arithion/AxiomAudit.lean
+```
+
+## Evidence and trust labels
+
+Arithion distinguishes the following evidence classes:
+
+| Label | Meaning |
+|---|---|
+| **ASSUMED** | A law or premise is explicitly supplied; it has not been derived by the system. |
+| **FINITE_TESTED** | Exact finite regression checks passed for the tested cases; no universal theorem is implied. |
+| **KERNEL-CHECKED** | A proof object was accepted by its named checker for the explicitly specified Q-EQUALITY v0.1 fragment. |
+| **OPEN** | A proof obligation or implementation-refinement bridge remains unproved. |
+
+Do not infer a universal algebraic, tensor, physical, or source-language theorem from a finite test or from successful Python compilation. In particular, source-text fidelity of the Python frontend, a proof that the exporter constructs the Lean-checked environment, and source-to-core denotational preservation remain **OPEN**.
 
 ## Repository map
 
-- \`spec/\` — language, core semantic, serialization, and proof-kernel specifications.
-- \`docs/\` — architecture, trust boundaries, research provenance, and design decisions.
-- \`src/arithion/\` — executable reference core.
-- \`examples/\` — exact mathematical examples.
-- \`tests/\` — regression and semantic tests.
+- `src/arithion/` — executable core, source parser/compiler, proof checker, and resolver-certificate exporter.
+- `formalization/` — Lean 4 semantic models, preservation theorems, resolver-certificate decoder, fixture runner, and axiom audit.
+- `spec/` — versioned language, serialization, proof-kernel, and certificate specifications.
+- `examples/` — exact mathematical and source-language examples.
+- `tests/` — unit tests, adversarial cases, and certificate fixtures.
+- `docs/` — architecture, trust boundaries, research provenance, roadmap, and continuation handoff.
 
-The initial finite-dimensional layer uses positive dimensions and exact scalar domains Q and Q(i). Empty finite sets, dual-space structures, and a machine-verified checker remain future work. The Q-equality proof-object wire format v1 is implemented, but its Python checker remains in the trusted computing base.
-
-The implementation and the specification are deliberately separate: changing an implementation detail must not silently redefine the language. See \`docs/NEXT_SESSION.md\` for the next planned milestone.
-
-The Q-equality proof-object format is separate from core data serialization. It carries the declared proposition, proof tree, exact kernel identifier, and a SHA-256 integrity digest; verification always reruns the named checker. The digest is not a signature. See spec/proof-object-v1.md.
+See [the development roadmap](docs/roadmap.md), [the trust boundary](docs/architecture/trust-boundary.md), and [the continuation handoff](docs/NEXT_SESSION.md) for current scope and remaining obligations.

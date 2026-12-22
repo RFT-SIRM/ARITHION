@@ -5,24 +5,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 ## Canonical repository state
 
 - Repository: `RFT-SIRM/ARITHION`.
-- Default branch: `Основной`.
-- Source/compiler integration baseline: `3198bc90d7d8298245bfec9d939234ff4803ad4b`.
-- Current default HEAD: `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
-- Source-resolver PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4) merged by squash on 2026-12-22 into `Основной`.
-- PR head retained as the clean one-commit snapshot `4902264a84e23886170147f94f8559878d7a0ffa` on `research/source-type-preservation-v0.1` for traceability.
-- Exact push CI [51036966616](https://github.com/RFT-SIRM/ARITHION/actions/runs/51036966616) and PR CI [51037161211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037161211) passed on the PR head. Post-merge CI [51037330872](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037330872) passed on the current default HEAD.
-- No open pull requests remain.
-- Handoff history includes refresh commits `1f04ae85bf47a0c09cb8e23fc164365bce24a674` and `8983c38f35f8c75af0b2d2d3b5f9f2cf2d486f8b`.
-- Core integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash.
-- Source parser PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash.
-- Module compiler PR: [#3](https://github.com/RFT-SIRM/ARITHION/pull/3), merged by squash.
-- Module compiler source revision: `aa32642cd9cf4755ba52436b9e2fa2e3a916b713`.
-- Module compiler push CI: [50998278587](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998278587) — Python and Lean jobs passed.
-- Module compiler PR CI: [50998437556](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998437556) — Python and Lean jobs passed.
-- Post-merge source/compiler CI: [50998586847](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998586847) — Python and Lean jobs passed.
-- Verified handoff refresh CI: [50998980143](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998980143) — Python and Lean jobs passed on commit `8983c38f35f8c75af0b2d2d3b5f9f2cf2d486f8b`.
-- Parser/compiler research branches are retained for traceability. Historical branches should not be deleted without checking their unique content.
-- PR #4 is merged. Do not reopen or duplicate it; continue with the open proof obligations below.
+- Default branch: `Основной`; always inspect the live ref and latest Actions run instead of treating a SHA in this file as current.
+- Last source-resolver integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), squash merge `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
+- The active next-stage branch is `research/visible-global-uniqueness-v0.1`, based on verified default snapshot `c72bc97a6dae448879fc645d852708bfdcbcdbf6`.
+- Base snapshot CI: [51037707432](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037707432) — both `core` and `lean` passed. It ran 312 Python unit tests, `compileall`, all nine examples, `lake build Arithion`, both v2 fixtures, 25 negative decoder cases, and the axiom audit.
+- No open pull requests were present when the next-stage branch was created. Retain the previous feature branch and historical branches for traceability; do not rewrite their history as part of the next task.
 
 ## Included implementation
 
@@ -41,20 +28,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The latest verified post-merge workflow [50998586847](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998586847) ran on exact default HEAD `3198bc90d7d8298245bfec9d939234ff4803ad4b` and completed successfully:
-- Python: 299 unit tests passed.
-- `compileall`: passed.
-- All nine exact examples passed, including the two-module source compile-and-execute example.
-- `lake build Arithion`: passed.
-- `formalization/Arithion/AxiomAudit.lean`: passed.
+The last verified default-branch snapshot before the visible-global uniqueness milestone was `c72bc97a6dae448879fc645d852708bfdcbcdbf6`; Actions [51037707432](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037707432) passed both jobs:
 
-The axiom audit continues to report `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound`, `sound`, `canonical_normalization_sound`, `addPair_toRat`, `multiplyPair_toRat`, and `evalPairExpr_toExpr`. `negatePair_toRat` has no reported axiom dependencies. Do not call the full development axiom-free.
+- Python: 312 unit tests, `compileall`, and all nine exact examples.
+- Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and `formalization/Arithion/AxiomAudit.lean`.
 
-The unsigned provenance records remain:
-- `spec/provenance/q-equality-v0.1-2026-12-22.json`
-- `spec/provenance/function-core-v0.1-2026-12-22.json`
-
-They identify source revisions, blob hashes, CI runs, commands, outcomes, and the stated trust boundary. They are not signatures or proof of Python-to-Lean refinement.
+Use the successful run as base-state evidence only. The visible-global uniqueness branch must compile and pass its own CI before merge. Axiom output is theorem-specific; the complete development is not axiom-free.
 
 ## Trust boundary
 
@@ -100,32 +79,31 @@ Feature branch: `research/source-type-preservation-v0.1`.
 
 This is a theorem about the formal Lean model and its explicit ordering premises. It does not establish that the Python resolver or Kahn-style sorter constructs a proof of `SourceDeclarationsOrdered`. Parsing, graph construction, direct-import namespace construction, identifier allocation, actual module/declaration ordering, runtime evaluation, and denotational equivalence remain outside the formal proof. Source programs are not `KERNEL-CHECKED` merely because they compile.
 
-## Source resolver-order certificate v2 — merged milestone
+## Source resolver-order certificate v2 — verified milestone
 
-- PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4) is merged into `Основной` by squash.
+PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4) merged the v2 certificate exporter, bounded Lean decoder, and source-name resolution model.
+
 - Merge commit: `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
-- PR head retained as a clean one-commit snapshot: `4902264a84e23886170147f94f8559878d7a0ffa`.
-- Post-merge Actions [51037330872](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037330872) passed both `core` and `lean` jobs on the exact merge commit.
+- The clean PR head was `4902264a84e23886170147f94f8559878d7a0ffa`; its push and pull-request CI passed.
+- Post-merge CI [51037330872](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037330872) passed on the merge commit.
+- The subsequent handoff refresh [51037707432](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037707432) also passed on the then-current default snapshot.
 
-Implementation and evidence:
+Formal results already included:
 
-- Deterministic resolver-order certificate v2 adds source spellings to variable uses and lexical binder records. The historical v1 specification is retained; its unused v1 fixture file is not carried into the merged tree.
-- The bounded Lean decoder checks canonical name-table IDs/keys, direct-import visibility, lexical binder paths, namespace collisions, spelling-to-ID agreement, canonical JSON/rationals, module/dependency order, and exact declared/ordered records.
-- The abstract nearest-binder and source-name resolver soundness/completeness theorems are proved. The decoder uses the same executable resolver.
-- The executable visible-global filter has a membership equivalence and projections for global kind, exact declaration spelling, and current/direct-import module visibility.
-- Push and pull-request verification on the exact PR head passed: 312 Python unit tests, `compileall`, nine examples, nine Lean build targets, both v2 fixtures, 14 single-module rejection cases, 11 multi-module rejection cases, and AxiomAudit. The post-merge run passed as well.
-- Six abstract resolver theorems have axiom dependency `propext` only. The four visible-global membership/projection theorems also depend on `Classical.choice` and `Quot.sound`. Existing Q-equality and resolver-order theorem dependencies remain separately recorded; the development is not axiom-free.
+- `NearestLexicalBinding`, `nearestLexicalName_sound`, and `nearestLexicalName_complete` specify and prove nearest lexical lookup.
+- `SourceNameResolution`, `resolveSourceName_sound`, and `resolveSourceName_complete` specify and prove the abstract nearest-binder-or-unique-global rule.
+- `sourceNameIdMatches_sound` and `sourceNameIdMatches_complete` connect the accepted numeric ID to that relation.
+- `mem_visibleGlobalEntries_iff` and the kind, spelling, and module projection theorems characterize the executable visible-global filter.
+- Before the current branch, the remaining cardinality obligation was to derive at-most-one visible global candidate from accepted name-table and namespace invariants. The current branch is dedicated to closing that proof.
 
-Trust boundary:
+The Python parser, module resolver, namespace builder, and certificate exporter are not yet proved to construct the spelling and candidate-ID environment faithfully from original source text. The root `run` expression is outside the certificate. Source-text fidelity and source-to-core denotational preservation remain separate obligations.
 
-The decoder's candidate filter is characterized, but the at-most-one theorem from accepted name-table and namespace invariants remains open. The Python parser, namespace builder, and exporter are not yet proved to construct the spelling and candidate-ID environment faithfully from original source text. The root `run` expression and source-to-core denotational preservation also remain open. Do not describe the complete elaborator as proof-checked.
+## Next milestone: prove parser/exporter correspondence
 
-## Next milestone: close the source-to-certificate bridge
-
-1. Prove that accepted global-key and namespace checks imply at most one matching visible global entry; keep the proof separate from executable ambiguity rejection.
-2. Relate the decoded module/import environment and name table to the source compiler's namespace construction.
-3. Prove that Python parsing and certificate export preserve each identifier spelling and its resolved global/binder ID.
-4. Then prove source-to-core denotational preservation, including the root `run` expression. Until then, retain the explicit trust boundary and do not call the full elaborator proof-checked.
+1. Relate the Python compiler's module graph, direct-import namespace, and name allocation to the decoded Lean name-table and module records.
+2. Prove that exported source spellings and lexical binder paths correspond to the source AST and the compiler's actual resolver decisions.
+3. Connect the parser/compiler output to the Lean source typing model without conflating type preservation with source-text fidelity.
+4. Prove source-to-core denotational preservation, including the root `run` expression. Until these bridges are closed, the full Python elaborator remains outside the Lean proof boundary.
 
 ## Change discipline
 
