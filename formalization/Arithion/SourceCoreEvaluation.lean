@@ -447,7 +447,8 @@ noncomputable def captureEnvironment {α : Type}
     (environment : List (Name × α)) : List (Name × α) := by
   classical
   exact environment.filter
-    (fun binding => decide (sourceClosureCaptures parameter body binding.1))
+    (fun binding =>
+      if sourceClosureCaptures parameter body binding.1 then true else false)
 
 /-- Filtering corresponding environments by the same name predicate preserves correspondence. -/
 theorem EnvironmentCorrespondence.filter
@@ -457,26 +458,23 @@ theorem EnvironmentCorrespondence.filter
       EnvironmentCorrespondence sourceEnvironment coreEnvironment)
     (keep : Name → Prop) :
     EnvironmentCorrespondence
-      (sourceEnvironment.filter fun binding => decide (keep binding.1))
-      (coreEnvironment.filter fun binding => decide (keep binding.1)) := by
+      (sourceEnvironment.filter fun binding =>
+        if keep binding.1 then true else false)
+      (coreEnvironment.filter fun binding =>
+        if keep binding.1 then true else false) := by
   classical
   induction sourceEnvironment generalizing coreEnvironment with
   | nil =>
       cases corresponds
-      rfl
+      exact EnvironmentCorrespondence.nil
   | cons head tail ih =>
       rcases head with ⟨headName, headValue⟩
       cases corresponds with
       | cons headCorresponds tailCorresponds =>
           by_cases retained : keep headName
-          · have retainedBool : decide (keep headName) = true :=
-              of_decide_eq_true retained
-            simpa [retainedBool] using
-              EnvironmentCorrespondence.cons headCorresponds
-                (ih tailCorresponds)
-          · have droppedBool : decide (keep headName) = false :=
-              of_decide_eq_false retained
-            simpa [droppedBool] using ih tailCorresponds
+          · simpa [retained] using
+              EnvironmentCorrespondence.cons headCorresponds (ih tailCorresponds)
+          · simpa [retained] using ih tailCorresponds
 
 /-- Python-style free-variable capture preserves source/core environment correspondence. -/
 theorem EnvironmentCorrespondence.capture
@@ -504,8 +502,6 @@ theorem lookupSourceEnvironment_capture
   classical
   have retained : sourceClosureCaptures parameter body name :=
     ⟨notParameter, used⟩
-  have retainedBool : decide (sourceClosureCaptures parameter body name) = true :=
-    of_decide_eq_true retained
   induction environment with
   | nil =>
       rfl
@@ -513,18 +509,12 @@ theorem lookupSourceEnvironment_capture
       rcases head with ⟨headName, headValue⟩
       by_cases same : headName = name
       · subst headName
-        simp [captureEnvironment, lookupSourceEnvironment, retainedBool]
+        simp [captureEnvironment, lookupSourceEnvironment, retained]
       · by_cases headRetained : sourceClosureCaptures parameter body headName
-        · have headRetainedBool :
-              decide (sourceClosureCaptures parameter body headName) = true :=
-            of_decide_eq_true headRetained
-          simpa [captureEnvironment, lookupSourceEnvironment, same,
-            headRetainedBool] using ih
-        · have headDroppedBool :
-              decide (sourceClosureCaptures parameter body headName) = false :=
-            of_decide_eq_false headRetained
-          simpa [captureEnvironment, lookupSourceEnvironment, same,
-            headDroppedBool] using ih
+        · simpa [captureEnvironment, lookupSourceEnvironment, same,
+            retained, headRetained] using ih
+        · simpa [captureEnvironment, lookupSourceEnvironment, same,
+            retained, headRetained] using ih
 
 /-- Filtering out unused bindings leaves core lookup unchanged for every free body name. -/
 theorem lookupCoreEnvironment_capture
@@ -538,8 +528,6 @@ theorem lookupCoreEnvironment_capture
   classical
   have retained : sourceClosureCaptures parameter body name :=
     ⟨notParameter, used⟩
-  have retainedBool : decide (sourceClosureCaptures parameter body name) = true :=
-    of_decide_eq_true retained
   induction environment with
   | nil =>
       rfl
@@ -547,18 +535,12 @@ theorem lookupCoreEnvironment_capture
       rcases head with ⟨headName, headValue⟩
       by_cases same : headName = name
       · subst headName
-        simp [captureEnvironment, lookupCoreEnvironment, retainedBool]
+        simp [captureEnvironment, lookupCoreEnvironment, retained]
       · by_cases headRetained : sourceClosureCaptures parameter body headName
-        · have headRetainedBool :
-              decide (sourceClosureCaptures parameter body headName) = true :=
-            of_decide_eq_true headRetained
-          simpa [captureEnvironment, lookupCoreEnvironment, same,
-            headRetainedBool] using ih
-        · have headDroppedBool :
-              decide (sourceClosureCaptures parameter body headName) = false :=
-            of_decide_eq_false headRetained
-          simpa [captureEnvironment, lookupCoreEnvironment, same,
-            headDroppedBool] using ih
+        · simpa [captureEnvironment, lookupCoreEnvironment, same,
+            retained, headRetained] using ih
+        · simpa [captureEnvironment, lookupCoreEnvironment, same,
+            retained, headRetained] using ih
 
 /--
 After application prepends the parameter binding, every name used by the
