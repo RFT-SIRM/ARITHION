@@ -706,121 +706,7 @@ theorem parseExpressionLet_success_suffix
               (sourceTokenSuffix_trans s7
                 (sourceTokenSuffix_trans s8 s9)))))))
 
-/--
-For every successful bounded prefix parse, the returned token list is an exact
-suffix of the input. The proof covers every prefix form in the grammar.
--/
-theorem parseExpressionPrefix_success_suffix
-    {fuel : Nat}
-    (expressionSuffix :
-      ∀ depth minimumPrecedence tokens expression remaining,
-        parseExpression fuel depth minimumPrecedence tokens =
-          .ok (expression, remaining) →
-        sourceTokenSuffix remaining tokens)
-    (restSuffix :
-      ∀ depth minimumPrecedence left tokens expression remaining,
-        parseExpressionRest fuel depth minimumPrecedence left tokens =
-          .ok (expression, remaining) →
-        sourceTokenSuffix remaining tokens)
-    (depth minimumPrecedence : Nat) (tokens : List SourceToken)
-    (expression : ParsedExpr) (remaining : List SourceToken)
-    (accepted :
-      parseExpressionPrefix (fuel + 1) depth minimumPrecedence tokens =
-        .ok (expression, remaining)) :
-    sourceTokenSuffix remaining tokens := by
-  cases tokens with
-  | nil =>
-      simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
-  | cons token tail =>
-      cases token with
-      | mk kind value span =>
-          cases kind with
-          | number =>
-              have isNumber :
-                  ((SourceToken.mk .number value span).kind == .number) = true := by
-                decide
-              exact parseExpressionPrefix_number_success_suffix
-                restSuffix depth minimumPrecedence
-                (SourceToken.mk .number value span) tail expression remaining
-                isNumber accepted
-          | symbol =>
-              by_cases isMinus : value = "-"
-              · cases tail with
-                | nil =>
-                    simp [parseExpressionPrefix, isMinus, sourceTokenKind_beq_eq,
-                      sourceParserThrow_eq] at accepted
-                | cons numberToken numberTail =>
-                    cases numberToken with
-                    | mk numberKind numberValue numberSpan =>
-                        cases numberKind with
-                        | number =>
-                            have minusToken :=
-                              SourceToken.mk .symbol value span
-                            have numericToken :=
-                              SourceToken.mk .number numberValue numberSpan
-                            have isMinusGuard :
-                                (minusToken.kind == .symbol && minusToken.value == "-") = true := by
-                              simp [minusToken, isMinus, sourceTokenKind_beq_eq]
-                            have isNumberGuard :
-                                (numericToken.kind == .number) = true := by
-                              simp [numericToken, sourceTokenKind_beq_eq]
-                            exact parseExpressionPrefix_unaryMinus_success_suffix
-                              restSuffix depth minimumPrecedence minusToken numericToken
-                              numberTail expression remaining isMinusGuard isNumberGuard accepted
-                        | identifier | symbol | eof =>
-                            have numberMismatch :
-                                (SourceTokenKind.mk numberKind numberValue numberSpan).kind != .number = true := by
-                              simp [sourceTokenKind_bne_eq]
-                            simp [parseExpressionPrefix, isMinus, numberMismatch,
-                              sourceTokenKind_beq_eq, sourceTokenKind_bne_eq,
-                              sourceParserThrow_eq] at accepted
-              · by_cases isOpen : value = "("
-                · have openToken := SourceToken.mk .symbol value span
-                  have isOpenGuard :
-                      (openToken.kind == .symbol && openToken.value == "(") = true := by
-                    simp [openToken, isOpen, sourceTokenKind_beq_eq]
-                  exact parseExpressionPrefix_parenthesized_success_suffix
-                    expressionSuffix restSuffix depth minimumPrecedence
-                    openToken tail expression remaining isOpenGuard accepted
-                · simp [parseExpressionPrefix, isMinus, isOpen,
-                    sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
-          | identifier =>
-              by_cases isTrue : value = "true"
-              · have isTrueGuard :
-                    ((SourceToken.mk .identifier value span).kind == .identifier &&
-                      (SourceToken.mk .identifier value span).value == "true") = true := by
-                  simp [isTrue, sourceTokenKind_beq_eq]
-                exact parseExpressionPrefix_true_success_suffix
-                  restSuffix depth minimumPrecedence
-                  (SourceToken.mk .identifier value span) tail expression remaining
-                  isTrueGuard accepted
-              · by_cases isFalse : value = "false"
-                · have isFalseGuard :
-                      ((SourceToken.mk .identifier value span).kind == .identifier &&
-                        (SourceToken.mk .identifier value span).value == "false") = true := by
-                    simp [isFalse, sourceTokenKind_beq_eq]
-                  exact parseExpressionPrefix_false_success_suffix
-                    restSuffix depth minimumPrecedence
-                    (SourceToken.mk .identifier value span) tail expression remaining
-                    isFalseGuard accepted
-                · cases reservedResult : reservedWords.contains value with
-                  | true =>
-                      simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
-                        sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
-                  | false =>
-                      by_cases tooLong : 128 < value.toList.length
-                      · simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
-                          tooLong, sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
-                      · have isIdentifierGuard :
-                            ((SourceToken.mk .identifier value span).kind == .identifier) = true := by
-                          simp [sourceTokenKind_beq_eq]
-                        exact parseExpressionPrefix_name_success_suffix
-                          restSuffix depth minimumPrecedence
-                          (SourceToken.mk .identifier value span) tail expression remaining
-                          isIdentifierGuard reservedResult tooLong accepted
-          | eof =>
-              simp [parseExpressionPrefix, sourceTokenKind_beq_eq,
-                sourceParserThrow_eq] at accepted
+
 
 /-- Any classified infix operator is represented by a symbol token. -/
 theorem operatorPrecedence_some_isSymbol
@@ -1425,6 +1311,143 @@ theorem parseExpressionPrefix_false_success_suffix
         restSuffix depth minimumPrecedence
           (ParsedExpr.boolean false token.span) tail finalExpression finalRemaining restResult
       exact sourceTokenSuffix_trans headSuffix restSuffix'
+
+/--
+For every successful bounded prefix parse, the returned token list is an exact
+suffix of the input. The proof covers every prefix form in the grammar.
+-/
+theorem parseExpressionPrefix_success_suffix
+    {fuel : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (tokens : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (accepted :
+      parseExpressionPrefix (fuel + 1) depth minimumPrecedence tokens =
+        .ok (expression, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
+  | cons token tail =>
+      cases token with
+      | mk kind value span =>
+          cases kind with
+          | number =>
+              have isNumber :
+                  ((SourceToken.mk .number value span).kind == .number) = true := by
+                change (SourceTokenKind.number == SourceTokenKind.number) = true
+                decide
+              exact parseExpressionPrefix_number_success_suffix
+                restSuffix depth minimumPrecedence
+                (SourceToken.mk .number value span) tail expression remaining
+                isNumber accepted
+          | symbol =>
+              by_cases isMinus : value = "-"
+              · cases tail with
+                | nil =>
+                    simp [parseExpressionPrefix, isMinus, sourceTokenKind_beq_eq,
+                      sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+                | cons numberToken numberTail =>
+                    cases numberToken with
+                    | mk numberKind numberValue numberSpan =>
+                        cases numberKind with
+                        | number =>
+                            have isMinusGuard :
+                                ((SourceToken.mk .symbol value span).kind == .symbol &&
+                                  (SourceToken.mk .symbol value span).value == "-") = true := by
+                              simp [isMinus, sourceTokenKind_beq_eq]
+                            have isNumberGuard :
+                                ((SourceToken.mk .number numberValue numberSpan).kind == .number) = true := by
+                              change (SourceTokenKind.number == SourceTokenKind.number) = true
+                              decide
+                            exact parseExpressionPrefix_unaryMinus_success_suffix
+                              restSuffix depth minimumPrecedence
+                              (SourceToken.mk .symbol value span)
+                              (SourceToken.mk .number numberValue numberSpan)
+                              numberTail expression remaining isMinusGuard isNumberGuard accepted
+                        | identifier =>
+                            have numberMismatch :
+                                (SourceTokenKind.identifier != SourceTokenKind.number) = true := by
+                              decide
+                            simp [parseExpressionPrefix, isMinus, numberMismatch,
+                              sourceTokenKind_beq_eq, sourceTokenKind_bne_eq,
+                              sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+                        | symbol =>
+                            have numberMismatch :
+                                (SourceTokenKind.symbol != SourceTokenKind.number) = true := by
+                              decide
+                            simp [parseExpressionPrefix, isMinus, numberMismatch,
+                              sourceTokenKind_beq_eq, sourceTokenKind_bne_eq,
+                              sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+                        | eof =>
+                            have numberMismatch :
+                                (SourceTokenKind.eof != SourceTokenKind.number) = true := by
+                              decide
+                            simp [parseExpressionPrefix, isMinus, numberMismatch,
+                              sourceTokenKind_beq_eq, sourceTokenKind_bne_eq,
+                              sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+              · by_cases isOpen : value = "("
+                · have isOpenGuard :
+                      ((SourceToken.mk .symbol value span).kind == .symbol &&
+                        (SourceToken.mk .symbol value span).value == "(") = true := by
+                    simp [isOpen, sourceTokenKind_beq_eq]
+                  exact parseExpressionPrefix_parenthesized_success_suffix
+                    expressionSuffix restSuffix depth minimumPrecedence
+                    (SourceToken.mk .symbol value span) tail expression remaining
+                    isOpenGuard accepted
+                · simp [parseExpressionPrefix, isMinus, isOpen,
+                    sourceTokenKind_beq_eq, sourceParserThrow_eq,
+                    Bind.bind, Except.bind] at accepted
+          | identifier =>
+              by_cases isTrue : value = "true"
+              · have isTrueGuard :
+                    ((SourceToken.mk .identifier value span).kind == .identifier &&
+                      (SourceToken.mk .identifier value span).value == "true") = true := by
+                  simp [isTrue, sourceTokenKind_beq_eq]
+                exact parseExpressionPrefix_true_success_suffix
+                  restSuffix depth minimumPrecedence
+                  (SourceToken.mk .identifier value span) tail expression remaining
+                  isTrueGuard accepted
+              · by_cases isFalse : value = "false"
+                · have isFalseGuard :
+                      ((SourceToken.mk .identifier value span).kind == .identifier &&
+                        (SourceToken.mk .identifier value span).value == "false") = true := by
+                    simp [isFalse, sourceTokenKind_beq_eq]
+                  exact parseExpressionPrefix_false_success_suffix
+                    restSuffix depth minimumPrecedence
+                    (SourceToken.mk .identifier value span) tail expression remaining
+                    isFalseGuard accepted
+                · cases reservedResult : reservedWords.contains value with
+                  | true =>
+                      simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
+                        sourceTokenKind_beq_eq, sourceParserThrow_eq,
+                        Bind.bind, Except.bind] at accepted
+                  | false =>
+                      by_cases tooLong : 128 < value.toList.length
+                      · simp [parseExpressionPrefix, isTrue, isFalse, reservedResult,
+                          tooLong, sourceTokenKind_beq_eq, sourceParserThrow_eq,
+                          Bind.bind, Except.bind] at accepted
+                      · have isIdentifierGuard :
+                            ((SourceToken.mk .identifier value span).kind == .identifier) = true := by
+                          simp [sourceTokenKind_beq_eq]
+                        exact parseExpressionPrefix_name_success_suffix
+                          restSuffix depth minimumPrecedence
+                          (SourceToken.mk .identifier value span) tail expression remaining
+                          isIdentifierGuard reservedResult tooLong accepted
+          | eof =>
+              simp [parseExpressionPrefix, sourceTokenKind_beq_eq,
+                sourceParserThrow_eq] at accepted
+
+
 
 /--
 Validate the structural AST depth independently of parser recursion depth.
