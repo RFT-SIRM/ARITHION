@@ -649,6 +649,63 @@ theorem parseExpressionLambda_success_suffix
           (sourceTokenSuffix_trans s5
             (sourceTokenSuffix_trans s6 s7)))))
 
+/--
+A successful local-let expression branch preserves the exact token suffix.
+The initializer and body are parsed recursively, and their suffix facts are
+composed with the type, delimiter, and keyword parser suffixes.
+-/
+theorem parseExpressionLet_success_suffix
+    {fuel depth minimumPrecedence : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    {tokens afterLet afterName afterColon afterType afterEquals afterValue afterIn afterBody remaining : List SourceToken}
+    {start : SourceToken} {name : String} {nameSpan : SourceLexSpan}
+    {colon equals inToken : SourceToken} {declaredType : SourceType}
+    {value body result : ParsedExpr}
+    (hStart : expectKeyword tokens "let" = .ok (start, afterLet))
+    (hName : parseIdentifier afterLet = .ok (name, nameSpan, afterName))
+    (hColon : expectSymbol afterName ":" = .ok (colon, afterColon))
+    (hType : parseSourceType 128 1 afterColon = .ok (declaredType, afterType))
+    (hEquals : expectSymbol afterType "=" = .ok (equals, afterEquals))
+    (hValue :
+      parseExpression fuel (depth + 1) 0 afterEquals = .ok (value, afterValue))
+    (hIn : expectKeyword afterValue "in" = .ok (inToken, afterIn))
+    (hBody :
+      parseExpression fuel (depth + 1) 0 afterIn = .ok (body, afterBody))
+    (hRest :
+      parseExpressionRest fuel depth minimumPrecedence
+        (ParsedExpr.localLet name declaredType value body
+          (coverSpan start.span (parsedExprSpan body))) afterBody =
+        .ok (result, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  have s1 := expectKeyword_success_suffix hStart
+  have s2 := parseIdentifier_success_suffix hName
+  have s3 := expectSymbol_success_suffix hColon
+  have s4 := parseSourceType_success_suffix 128 1 afterColon declaredType afterType hType
+  have s5 := expectSymbol_success_suffix hEquals
+  have s6 := expressionSuffix (depth + 1) 0 afterEquals value afterValue hValue
+  have s7 := expectKeyword_success_suffix hIn
+  have s8 := expressionSuffix (depth + 1) 0 afterIn body afterBody hBody
+  have s9 := restSuffix depth minimumPrecedence
+    (ParsedExpr.localLet name declaredType value body
+      (coverSpan start.span (parsedExprSpan body))) afterBody result remaining hRest
+  exact sourceTokenSuffix_trans s1
+    (sourceTokenSuffix_trans s2
+      (sourceTokenSuffix_trans s3
+        (sourceTokenSuffix_trans s4
+          (sourceTokenSuffix_trans s5
+            (sourceTokenSuffix_trans s6
+              (sourceTokenSuffix_trans s7
+                (sourceTokenSuffix_trans s8 s9)))))))
+
 /-- Any classified infix operator is represented by a symbol token. -/
 theorem operatorPrecedence_some_isSymbol
     {token : SourceToken} {precedence : Nat}
