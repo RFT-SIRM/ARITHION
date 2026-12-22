@@ -6,11 +6,9 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `9cb419fb735febf6c0210730b1e75c2b8a22035e`.
-- PR [#8](https://github.com/RFT-SIRM/ARITHION/pull/8) merged the module-declaration/global-ID and visible-namespace correspondence theorems.
-- Post-merge Actions [51048173541](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048173541) passed both `core` and `lean` on the exact current HEAD.
-- Merged resolver milestones: PRs #4–#8. Their theorem names and remaining trust boundaries are recorded in README, roadmap, and the v2 certificate specification.
-- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
+- Current base snapshot: `a8df635f323a51a65457317b9a66e562cd6be0c8`; handoff refresh CI [51048525919](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048525919) passed both jobs.
+- Merged resolver milestones: PRs #4–#8; see README and the v2 certificate specification for formal results.
+- Active branch: `research/binder-path-id-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -119,12 +117,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: parser AST and lexical binder correspondence
+## Next milestone: source occurrence spelling and nearest-binder correspondence
 
-1. Formalize the bounded source AST fragments emitted by the parser and relate declaration/reference spellings to decoded module and name-table records.
-2. Prove that AST lambda and non-recursive-let binder sites correspond to structural binder paths and binder IDs in the certificate.
-3. Relate Python parser and namespace-builder outputs to these Lean relations using explicit deterministic intermediate data, not the implementation's hash strings as proof-level identities.
-4. Keep source-to-core denotational preservation, including the root `run` expression, as a separate final obligation.
+1. Prove that each decoded variable occurrence's source spelling and numeric ID satisfy the nearest lexical binder or visible-global relation in its decoded environment.
+2. Extract a reusable theorem from the decoder's variable-resolution checks rather than relying only on successful JSON validation.
+3. Compare the Python parser NameExpr occurrences and exporter _expression_record output against that theorem on adversarial nested lambda/let shadowing fixtures.
+4. Keep arbitrary source-parser refinement and source-to-core denotational preservation as separate obligations.
 
 ## Change discipline
 

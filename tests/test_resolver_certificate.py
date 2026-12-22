@@ -8,6 +8,7 @@ import unittest
 
 from arithion.language import ResolutionError, export_resolver_order_certificate
 import arithion.language.compiler as compiler
+import arithion.language.resolver_certificate as resolver_certificate
 from resolver_order_fixtures import MULTI_MODULE_ROOT, MULTI_MODULE_SOURCES
 
 
@@ -267,6 +268,28 @@ class ResolverOrderCertificateTests(unittest.TestCase):
             namespaces["app.main"]["final"],
             symbols["bridge.math"]["final"],
         )
+
+    def test_python_binder_collector_matches_parsed_ast_sites_and_spellings(self):
+        modules, module_order = compiler._load_reachable_modules(
+            MULTI_MODULE_SOURCES, MULTI_MODULE_ROOT
+        )
+        expected = {}
+        for module_name in module_order:
+            for declaration in modules[module_name].declarations:
+                resolver_certificate._collect_declaration_binders(
+                    module_name, declaration, expected
+                )
+
+        certificate = export_resolver_order_certificate(
+            MULTI_MODULE_SOURCES, MULTI_MODULE_ROOT
+        )
+        actual = {
+            (entry["module"], entry["declaration"], tuple(entry["path"])): entry["spelling"]
+            for entry in certificate["name_table"]
+            if entry["kind"] == "binder"
+        }
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(actual), len(expected))
 
     def test_multi_module_certificate_preserves_imports_and_lexical_binders(self):
         certificate = export_resolver_order_certificate(
