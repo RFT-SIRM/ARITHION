@@ -169,6 +169,125 @@ inductive SourceHasType : SourceContext → SourceExpr → SourceType → Prop w
       SourceHasType context (.letIn name annotation value body) result
 
 
+
+/--
+A source type together with a derivation for the exact resolved expression
+and context. This keeps the proof in Prop while returning evidence in Type.
+-/
+structure InferredSourceTyping (context : SourceContext) (expression : SourceExpr) where
+  inferredType : SourceType
+  derivation : SourceHasType context expression inferredType
+
+/--
+Syntax-directed type inference for the resolved source language. Every
+successful result contains a derivation in SourceHasType; ill-typed or
+unresolved expressions return none.
+-/
+def inferSourceTypeWithEvidence (context : SourceContext) :
+    (expression : SourceExpr) → Option (InferredSourceTyping context expression)
+  | .rational value =>
+      some ⟨.rat, SourceHasType.rational context value⟩
+  | .boolean value =>
+      some ⟨.bool, SourceHasType.boolean context value⟩
+  | .variable name =>
+      match resolved : context name with
+      | none => none
+      | some type =>
+          some ⟨type, SourceHasType.lookup context name type resolved⟩
+  | .add left right =>
+      match inferSourceTypeWithEvidence context left,
+          inferSourceTypeWithEvidence context right with
+      | some ⟨.rat, leftTyped⟩, some ⟨.rat, rightTyped⟩ =>
+          some ⟨.rat, SourceHasType.addRat leftTyped rightTyped⟩
+      | some ⟨.gaussianRat, leftTyped⟩, some ⟨.gaussianRat, rightTyped⟩ =>
+          some ⟨.gaussianRat, SourceHasType.addGaussianRat leftTyped rightTyped⟩
+      | _, _ => none
+  | .multiply left right =>
+      match inferSourceTypeWithEvidence context left,
+          inferSourceTypeWithEvidence context right with
+      | some ⟨.rat, leftTyped⟩, some ⟨.rat, rightTyped⟩ =>
+          some ⟨.rat, SourceHasType.multiplyRat leftTyped rightTyped⟩
+      | some ⟨.gaussianRat, leftTyped⟩, some ⟨.gaussianRat, rightTyped⟩ =>
+          some ⟨.gaussianRat, SourceHasType.multiplyGaussianRat leftTyped rightTyped⟩
+      | _, _ => none
+  | .equal left right =>
+      match inferSourceTypeWithEvidence context left,
+          inferSourceTypeWithEvidence context right with
+      | some ⟨.rat, leftTyped⟩, some ⟨.rat, rightTyped⟩ =>
+          some ⟨.bool, SourceHasType.equalRat leftTyped rightTyped⟩
+      | some ⟨.gaussianRat, leftTyped⟩, some ⟨.gaussianRat, rightTyped⟩ =>
+          some ⟨.bool, SourceHasType.equalGaussianRat leftTyped rightTyped⟩
+      | some ⟨.bool, leftTyped⟩, some ⟨.bool, rightTyped⟩ =>
+          some ⟨.bool, SourceHasType.equalBool leftTyped rightTyped⟩
+      | _, _ => none
+  | .lambda parameter domain body =>
+      match inferSourceTypeWithEvidence
+          (extendSource context parameter domain) body with
+      | some bodyTyped =>
+          some ⟨.function domain bodyTyped.inferredType,
+            SourceHasType.lambda context parameter domain bodyTyped.derivation⟩
+      | none => none
+  | .apply function argument =>
+      match inferSourceTypeWithEvidence context function with
+      | some ⟨.function domain codomain, functionTyped⟩ =>
+          match inferSourceTypeWithEvidence context argument with
+          | some argumentTyped =>
+              if typeEq : argumentTyped.inferredType = domain then
+                have argumentTypedAtDomain :
+                    SourceHasType context argument domain := by
+                  cases typeEq
+                  exact argumentTyped.derivation
+                some ⟨codomain,
+                  SourceHasType.apply functionTyped argumentTypedAtDomain⟩
+              else
+                none
+          | none => none
+      | some ⟨.rat, _⟩ => none
+      | some ⟨.gaussianRat, _⟩ => none
+      | some ⟨.bool, _⟩ => none
+      | none => none
+  | .letIn name annotation value body =>
+      match inferSourceTypeWithEvidence context value with
+      | some valueTyped =>
+          if typeEq : valueTyped.inferredType = annotation then
+            have valueTypedAtAnnotation :
+                SourceHasType context value annotation := by
+              cases typeEq
+              exact valueTyped.derivation
+            match inferSourceTypeWithEvidence
+                (extendSource context name annotation) body with
+            | some bodyTyped =>
+                some ⟨bodyTyped.inferredType,
+                  SourceHasType.letIn context name annotation
+                    valueTypedAtAnnotation bodyTyped.derivation⟩
+            | none => none
+          else
+            none
+      | none => none
+
+/-- Check an expression against a prescribed source type. -/
+def sourceExpressionTypingCheck
+    (context : SourceContext) (expression : SourceExpr)
+    (expected : SourceType) : Bool :=
+  match inferSourceTypeWithEvidence context expression with
+  | some result => decide (result.inferredType = expected)
+  | none => false
+
+/-- Every successful executable type check yields a declarative typing proof. -/
+theorem sourceExpressionTypingCheck_sound
+    {context : SourceContext} {expression : SourceExpr} {expected : SourceType}
+    (checked : sourceExpressionTypingCheck context expression expected = true) :
+    SourceHasType context expression expected := by
+  cases inferred : inferSourceTypeWithEvidence context expression with
+  | none =>
+      simp [sourceExpressionTypingCheck, inferred] at checked
+  | some result =>
+      have typeEq : result.inferredType = expected := by
+        apply of_decide_eq_true
+        simpa [sourceExpressionTypingCheck, inferred] using checked
+      cases typeEq
+      exact result.derivation
+
 /--
 A resolved identifier occurs freely in an expression. Bound lambda and
 non-recursive let names are excluded from their bodies, while a let initializer
@@ -411,6 +530,34 @@ inductive SourceDeclarationsTyped : SourceContext → List SourceDeclaration →
         SourceDeclarationsTyped
           (extendSource context declaration.name declaration.type) rest) :
       SourceDeclarationsTyped context (declaration :: rest)
+
+
+/--
+Executable checker for dependency-ordered declarations. Each initializer is
+checked in the context of external imports and earlier declarations, and its
+binding is added only after the initializer has passed.
+-/
+def checkSourceDeclarationsTyped (context : SourceContext) :
+    List SourceDeclaration → Bool
+  | [] => true
+  | declaration :: rest =>
+      sourceExpressionTypingCheck context declaration.value declaration.type &&
+        checkSourceDeclarationsTyped
+          (extendSource context declaration.name declaration.type) rest
+
+/-- Successful declaration checking yields the complete prefix-typing derivation. -/
+theorem checkSourceDeclarationsTyped_sound
+    {context : SourceContext} {declarations : List SourceDeclaration}
+    (checked : checkSourceDeclarationsTyped context declarations = true) :
+    SourceDeclarationsTyped context declarations := by
+  induction declarations generalizing context with
+  | nil =>
+      exact SourceDeclarationsTyped.nil context
+  | cons declaration rest ih =>
+      simp only [checkSourceDeclarationsTyped, Bool.and_eq_true] at checked
+      exact SourceDeclarationsTyped.cons
+        (sourceExpressionTypingCheck_sound checked.1)
+        (ih checked.2)
 
 /-- A pointwise inclusion between the currently visible and completed contexts. -/
 def SourceSubcontext (small large : SourceContext) : Prop :=

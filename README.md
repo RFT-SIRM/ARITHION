@@ -55,6 +55,20 @@ A separate, independent Python regression parses a deterministic multi-module so
 
 The expanded corpus exercises a four-module transitive import graph: `app.main` imports `extra.gauss` and `arith.base`, while `extra.gauss` imports `deep.base`. It verifies that `deepValue` is visible in `extra.gauss` but is not re-exported into `app.main`; `inherited`, declared by `extra.gauss`, is visible in the root. Additional AST-shape assertions cover left-associative addition, multiplication precedence, parenthesized grouping, nested calls, nested lambda/local-let shadowing, lambda-in-let, and boolean equality nesting. Repeated `x` binders at distinct lambda and local-let structural paths must receive distinct canonical IDs.
 
+The v2 resolver APIs remain backward-compatible. The stricter Lean entry point
+`decodeTypedResolverOrderDocumentWithEvidence` checks every decoded module's
+ordered declaration initializers against their declared source types. Each
+initializer is checked in a context containing exactly the already validated
+direct-import globals and preceding local declarations. Successful checks
+carry `SourceHasType` derivations. The returned `TypedDecodedDocument`
+contains both the base decoder's exact variable-occurrence path/ID evidence
+and the `ValidatedModuleTyping` proof for every module. The fixture runner
+checks all three canonical fixtures and includes a negative type-mismatch
+case that the resolver-only decoder accepts but the typed decoder rejects.
+This certifies declaration typing in the decoded Lean model only: v2 omits
+the root `run` expression, and Python parser/compiler refinement remains
+unproved.
+
 The v2 certificate intentionally serializes declarations and imports, not the root module's final `run` expression. The parser regression verifies that the run expression is present and resolved against the root namespace, but it does not claim a JSON/Lean round trip for that omitted field. This is finite cross-implementation regression evidence, not a universal proof of Python parser refinement.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).

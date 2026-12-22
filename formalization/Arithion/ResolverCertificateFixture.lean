@@ -266,13 +266,49 @@ private def checkFixture (path : String) : IO DecodedDocument := do
         throw <| IO.userError s!"{path}: certificate has no modules"
       if evidence.occurrences.isEmpty then
         throw <| IO.userError s!"{path}: certificate has no checked variable occurrences"
-      IO.println s!"decoded {document.modules.length} module certificate(s), retained {evidence.occurrences.length} resolved variable occurrence(s), and proved exact path/ID correspondence: {path}"
+      let _typedDocument ← ioOfExcept
+        (decodeTypedResolverOrderDocumentWithEvidence raw)
+      IO.println s!"decoded and type-checked {document.modules.length} module certificate(s), retained {evidence.occurrences.length} resolved variable occurrence(s), and proved exact path/ID correspondence: {path}"
       pure document
 
 private def ensureRejected (label raw : String) : IO Unit := do
   match decodeResolverOrderDocument raw with
   | .error _ => pure ()
   | .ok _ => throw <| IO.userError s!"malformed certificate was accepted: {label}"
+
+
+/-- Change the first declaration type in both canonical record copies. -/
+private def setFirstDeclarationTypeAndOrderedCopy
+    (document : Json) (replacementType : Json) : IO Json := do
+  let modules ← jsonArray (← jsonField document "modules")
+  let module ← arrayAt modules 0
+  let moduleName ← jsonString (← jsonField module "module")
+  let declarations ← jsonArray (← jsonField module "declarations")
+  let declaration ← arrayAt declarations 0
+  let declarationId ← ioOfExcept ((← jsonField declaration "name").getNat?)
+  let updatedDeclaration := declaration.setObjVal! "type" replacementType
+  let updatedDeclarations :=
+    Json.arr (replaceArrayItem declarations 0 updatedDeclaration)
+  let certificate ← jsonField module "certificate"
+  let ordered ← jsonArray (← jsonField certificate "ordered_declarations")
+  let mut updatedOrdered := #[]
+  let mut found := false
+  for orderedDeclaration in ordered do
+    let orderedId ← ioOfExcept ((← jsonField orderedDeclaration "name").getNat?)
+    if orderedId == declarationId then
+      updatedOrdered := updatedOrdered.push
+        (orderedDeclaration.setObjVal! "type" replacementType)
+      found := true
+    else
+      updatedOrdered := updatedOrdered.push orderedDeclaration
+  if !found then
+    throw <| IO.userError "ordered copy of the first declaration was not found"
+  let updatedCertificate :=
+    certificate.setObjVal! "ordered_declarations" (Json.arr updatedOrdered)
+  let updatedModule :=
+    (module.setObjVal! "declarations" updatedDeclarations).setObjVal!
+      "certificate" updatedCertificate
+  replaceModuleRecord document moduleName updatedModule
 
 private def checkSingleModuleNegativeCases (raw : String) : IO Unit := do
   let parsed ← ioOfExcept (Json.parse raw)
@@ -350,6 +386,19 @@ private def checkSingleModuleNegativeCases (raw : String) : IO Unit := do
   let firstGlobalId ← ioOfExcept ((← jsonField firstName "id").getNat?)
   let redirectedReferenceDocument ← setFirstVariableName parsed firstGlobalId
   ensureRejected "valid but mismatched global identifier" redirectedReferenceDocument.compress
+
+  let wrongDeclarationType ← setFirstDeclarationTypeAndOrderedCopy parsed
+    (Json.mkObj [("tag", Json.str "bool")])
+  match decodeResolverOrderDocument wrongDeclarationType.compress with
+  | .error error =>
+      throw <| IO.userError s!"resolver-only v2 API unexpectedly rejected the type-only mutation: {error}"
+  | .ok _ => pure ()
+  match decodeTypedResolverOrderDocumentWithEvidence wrongDeclarationType.compress with
+  | .error _ => pure ()
+  | .ok _ =>
+      throw <| IO.userError "typed decoder accepted a declaration whose initializer has a different type"
+  IO.println "Typed Lean decoder rejected the type mismatch; resolver-only decoder remained compatible"
+
 
   IO.println "Lean decoder rejected fourteen single-module malformed variants"
 

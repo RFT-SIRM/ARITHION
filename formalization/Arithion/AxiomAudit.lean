@@ -12,6 +12,8 @@ import Arithion.ResolverCertificateJson
 #print axioms Arithion.QEquality.evalPairExpr_toExpr
 #print axioms Arithion.SourcePreservation.contextAgreement_extend
 #print axioms Arithion.SourcePreservation.lower_preserves_typing
+#print axioms Arithion.SourcePreservation.sourceExpressionTypingCheck_sound
+#print axioms Arithion.SourcePreservation.checkSourceDeclarationsTyped_sound
 #print axioms Arithion.SourcePreservation.lower_declarations_preserves_typing
 #print axioms Arithion.SourcePreservation.ordered_declarations_are_typed
 #print axioms Arithion.SourcePreservation.sourceTyping_context_congr
@@ -44,3 +46,4 @@ import Arithion.ResolverCertificateJson
 #print axioms Arithion.ResolverCertificateJson.validNameTable_canonicalIdSequences
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_atMostOne
 #print axioms Arithion.ResolverCertificateJson.validModuleRecords_directImportProjection
+#print axioms Arithion.ResolverCertificateJson.validModuleDeclarationTyping_sound
