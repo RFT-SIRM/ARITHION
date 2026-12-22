@@ -148,7 +148,7 @@ theorem parseSourceType_success_shapes :
                       have pairEquality : (.rat, tail) = (type, remaining) := by
                         injection accepted
                       cases pairEquality
-                      simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes]
+                      simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes, isRat]
                     · by_cases isGaussian : value = "GaussianRat"
                       · have parsed :
                             parseSourceType (Nat.succ fuel) depth
@@ -160,7 +160,7 @@ theorem parseSourceType_success_shapes :
                         have pairEquality : (.gaussianRat, tail) = (type, remaining) := by
                           injection accepted
                         cases pairEquality
-                        simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes]
+                        simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes, isGaussian]
                       · by_cases isBool : value = "Bool"
                         · have parsed :
                               parseSourceType (Nat.succ fuel) depth
@@ -173,7 +173,7 @@ theorem parseSourceType_success_shapes :
                           have pairEquality : (.bool, tail) = (type, remaining) := by
                             injection accepted
                           cases pairEquality
-                          simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes]
+                          simp [tokenShapes, tokenShape, tokenKindLabel, sourceTypeShapes, isBool]
                         · by_cases isFunction : value = "Fn"
                           · cases openResult : expectSymbol tail "(" with
                             | error error =>
@@ -260,6 +260,7 @@ theorem parseSourceType_success_shapes :
                                                   _ = ("identifier", "Fn") ::
                                                       ("symbol", "(") :: tokenShapes afterOpen := by
                                                     rw [openShapes]
+                                                    simp [List.append_assoc]
                                                   _ = ("identifier", "Fn") ::
                                                       ("symbol", "(") ::
                                                         (sourceTypeShapes domain ++
@@ -285,12 +286,12 @@ theorem parseSourceType_success_shapes :
                                                           ("symbol", ",") ::
                                                             sourceTypeShapes codomain ++
                                                               ("symbol", ")") ::
-                                                                tokenShapes afterClose := by
+                                                                tokenShapes remaining := by
                                                     rw [closeShapes]
                                                     simp [List.append_assoc]
                                                   _ = sourceTypeShapes
                                                         (.function domain codomain) ++
-                                                          tokenShapes afterClose := by
+                                                          tokenShapes remaining := by
                                                     simp [sourceTypeShapes, List.append_assoc]
                           · simp [parseSourceType, depthTooLarge, kindMatch,
                               isRat, isGaussian, isBool, isFunction,
