@@ -465,6 +465,7 @@ theorem EnvironmentCorrespondence.filter
   | nil =>
       cases corresponds
       simp [filterEnvironment]
+      exact EnvironmentCorrespondence.nil
   | cons head tail ih =>
       rcases head with ⟨headName, headValue⟩
       cases corresponds with
