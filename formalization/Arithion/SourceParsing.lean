@@ -212,6 +212,248 @@ def parseSourceType (fuel depth : Nat) (tokens : List SourceToken) :
           pure (.function domain codomain, afterClose)
       | _ => throw (parserError "E_UNKNOWN_TYPE" token.span)
 
+/-- Exact list-suffix relation; source coordinates are retained. -/
+def sourceTokenSuffix (remaining tokens : List SourceToken) : Prop :=
+  ∃ consumed, tokens = consumed ++ remaining
+
+/-- Suffix composition for successive parser stages. -/
+theorem sourceTokenSuffix_trans
+    {first middle last : List SourceToken}
+    (hFirst : sourceTokenSuffix middle first)
+    (hSecond : sourceTokenSuffix last middle) :
+    sourceTokenSuffix last first := by
+  obtain ⟨left, rfl⟩ := hFirst
+  obtain ⟨right, rfl⟩ := hSecond
+  exact ⟨left ++ right, by simp [List.append_assoc]⟩
+
+/-- A successful identifier parse leaves an exact suffix of its input. -/
+theorem parseIdentifier_success_suffix
+    {tokens : List SourceToken} {name : String}
+    {span : SourceLexSpan} {remaining : List SourceToken}
+    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  obtain ⟨token, tokensEq, _, _, _⟩ :=
+    parseIdentifier_success_shape accepted
+  exact ⟨[token], by simp [tokensEq]⟩
+
+/-- A successful keyword check leaves an exact suffix of its input. -/
+theorem expectKeyword_success_suffix
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : expectKeyword tokens value = .ok (token, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      simp [expectKeyword] at accepted
+  | cons head tail =>
+      by_cases isMatch :
+          (head.kind == .identifier && head.value == value) = true
+      · have parsed :
+            expectKeyword (head :: tail) value = .ok (head, tail) := by
+          simp [expectKeyword, isMatch, Pure.pure, Except.pure]
+        rw [parsed] at accepted
+        have pairEquality : (head, tail) = (token, remaining) := by
+          injection accepted
+        have remainingEq : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
+        exact ⟨[head], by simp⟩
+      · simp [expectKeyword, isMatch, sourceParserThrow_eq] at accepted
+
+/-- A successful punctuation check leaves an exact suffix of its input. -/
+theorem expectSymbol_success_suffix
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : expectSymbol tokens value = .ok (token, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      simp [expectSymbol] at accepted
+  | cons head tail =>
+      by_cases isMatch :
+          (head.kind == .symbol && head.value == value) = true
+      · have parsed :
+            expectSymbol (head :: tail) value = .ok (head, tail) := by
+          simp [expectSymbol, isMatch, Pure.pure, Except.pure]
+        rw [parsed] at accepted
+        have pairEquality : (head, tail) = (token, remaining) := by
+          injection accepted
+        have remainingEq : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
+        exact ⟨[head], by simp⟩
+      · simp [expectSymbol, isMatch, sourceParserThrow_eq] at accepted
+
+/--
+Every successful bounded source-type parse leaves the exact unconsumed token
+suffix unchanged. Unlike the token-shape theorem, this retains source spans.
+-/
+theorem parseSourceType_success_suffix :
+    ∀ (fuel depth : Nat) (tokens : List SourceToken)
+      (type : SourceType) (remaining : List SourceToken),
+      parseSourceType fuel depth tokens = .ok (type, remaining) →
+      sourceTokenSuffix remaining tokens := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro depth tokens type remaining accepted
+      by_cases depthTooLarge : 128 < depth
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
+  | succ fuel ih =>
+      intro depth tokens type remaining accepted
+      by_cases depthTooLarge : 128 < depth
+      · simp [parseSourceType, depthTooLarge, sourceParserThrow_eq,
+          Bind.bind, Except.bind] at accepted
+      · cases tokens with
+        | nil =>
+            simp [parseSourceType, depthTooLarge] at accepted
+        | cons token tail =>
+            cases token with
+            | mk kind value span =>
+                cases kind with
+                | number =>
+                    have kindMismatch :
+                        (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
+                      decide
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+                      Bind.bind, Except.bind] at accepted
+                | symbol =>
+                    have kindMismatch :
+                        (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
+                      decide
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+                      Bind.bind, Except.bind] at accepted
+                | eof =>
+                    have kindMismatch :
+                        (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
+                      decide
+                    simp [parseSourceType, depthTooLarge, kindMismatch, sourceParserThrow_eq,
+  Bind.bind, Except.bind] at accepted
+                | identifier =>
+                    have kindMatch :
+                        (SourceTokenKind.identifier != SourceTokenKind.identifier) = false := by
+                      decide
+                    by_cases isRat : value = "Rat"
+                    · have parsed :
+                          parseSourceType (Nat.succ fuel) depth
+                            (SourceToken.mk .identifier value span :: tail) =
+                            .ok (.rat, tail) := by
+                        simp [parseSourceType, depthTooLarge, kindMatch, isRat,
+                          Pure.pure, Except.pure]
+                      rw [parsed] at accepted
+                      have pairEquality : (.rat, tail) = (type, remaining) := by
+                        injection accepted
+                      cases pairEquality
+                      exact ⟨[SourceToken.mk .identifier value span], by simp⟩
+                    · by_cases isGaussian : value = "GaussianRat"
+                      · have parsed :
+                            parseSourceType (Nat.succ fuel) depth
+                              (SourceToken.mk .identifier value span :: tail) =
+                              .ok (.gaussianRat, tail) := by
+                          simp [parseSourceType, depthTooLarge, kindMatch, isGaussian,
+                            Pure.pure, Except.pure]
+                        rw [parsed] at accepted
+                        have pairEquality :
+                            (.gaussianRat, tail) = (type, remaining) := by
+                          injection accepted
+                        cases pairEquality
+                        exact ⟨[SourceToken.mk .identifier value span], by simp⟩
+                      · by_cases isBool : value = "Bool"
+                        · have parsed :
+                              parseSourceType (Nat.succ fuel) depth
+                                (SourceToken.mk .identifier value span :: tail) =
+                                .ok (.bool, tail) := by
+                            simp [parseSourceType, depthTooLarge, kindMatch, isBool,
+                              Pure.pure, Except.pure]
+                          rw [parsed] at accepted
+                          have pairEquality : (.bool, tail) = (type, remaining) := by
+                            injection accepted
+                          cases pairEquality
+                          exact ⟨[SourceToken.mk .identifier value span], by simp⟩
+                        · by_cases isFunction : value = "Fn"
+                          · cases openResult : expectSymbol tail "(" with
+                            | error error =>
+                                simp [parseSourceType, depthTooLarge, kindMatch,
+                                  isFunction, openResult, Bind.bind, Except.bind] at accepted
+                            | ok openPair =>
+                                obtain ⟨openToken, afterOpen⟩ := openPair
+                                cases domainResult :
+                                    parseSourceType fuel (depth + 1) afterOpen with
+                                | error error =>
+                                    simp [parseSourceType, depthTooLarge, kindMatch,
+                                      isFunction, openResult, domainResult,
+                                      Bind.bind, Except.bind] at accepted
+                                | ok domainPair =>
+                                    obtain ⟨domain, afterDomain⟩ := domainPair
+                                    cases commaResult : expectSymbol afterDomain "," with
+                                    | error error =>
+                                        simp [parseSourceType, depthTooLarge, kindMatch,
+                                          isFunction, openResult, domainResult, commaResult,
+                                          Bind.bind, Except.bind] at accepted
+                                    | ok commaPair =>
+                                        obtain ⟨commaToken, afterComma⟩ := commaPair
+                                        cases codomainResult :
+                                            parseSourceType fuel (depth + 1) afterComma with
+                                        | error error =>
+                                            simp [parseSourceType, depthTooLarge, kindMatch,
+                                              isFunction, openResult, domainResult, commaResult,
+                                              codomainResult, Bind.bind, Except.bind] at accepted
+                                        | ok codomainPair =>
+                                            obtain ⟨codomain, afterCodomain⟩ := codomainPair
+                                            cases closeResult :
+                                                expectSymbol afterCodomain ")" with
+                                            | error error =>
+                                                simp [parseSourceType, depthTooLarge, kindMatch,
+                                                  isFunction, openResult, domainResult, commaResult,
+                                                  codomainResult, closeResult,
+                                                  Bind.bind, Except.bind] at accepted
+                                            | ok closePair =>
+                                                obtain ⟨closeToken, afterClose⟩ := closePair
+                                                have parsed :
+                                                    parseSourceType (Nat.succ fuel) depth
+                                                      (SourceToken.mk .identifier value span :: tail) =
+                                                      .ok (.function domain codomain, afterClose) := by
+                                                  simp [parseSourceType, depthTooLarge, kindMatch,
+                                                    isFunction, openResult, domainResult,
+                                                    commaResult, codomainResult, closeResult,
+                                                    Bind.bind, Pure.pure, Except.bind, Except.pure]
+                                                rw [parsed] at accepted
+                                                have pairEquality :
+                                                    (.function domain codomain, afterClose) =
+                                                      (type, remaining) := by
+                                                  injection accepted
+                                                cases pairEquality
+                                                have openSuffix :=
+                                                  expectSymbol_success_suffix openResult
+                                                have domainSuffix :=
+                                                  ih (depth + 1) afterOpen domain afterDomain domainResult
+                                                have commaSuffix :=
+                                                  expectSymbol_success_suffix commaResult
+                                                have codomainSuffix :=
+                                                  ih (depth + 1) afterComma codomain afterCodomain codomainResult
+                                                have closeSuffix :=
+                                                  expectSymbol_success_suffix closeResult
+                                                have suffixFromTail :=
+                                                  sourceTokenSuffix_trans
+                                                    (sourceTokenSuffix_trans
+                                                      (sourceTokenSuffix_trans
+                                                        (sourceTokenSuffix_trans openSuffix domainSuffix)
+                                                        commaSuffix)
+                                                      codomainSuffix)
+                                                    closeSuffix
+                                                have tailSuffix :
+                                                    sourceTokenSuffix tail
+                                                      (SourceToken.mk .identifier value span :: tail) := by
+                                                  exact ⟨[SourceToken.mk .identifier value span], by simp⟩
+                                                exact sourceTokenSuffix_trans tailSuffix suffixFromTail
+                          · simp [parseSourceType, depthTooLarge, kindMatch, sourceParserThrow_eq,
+                                Bind.bind, Except.bind] at accepted
+
+
+
 /-- Recover the structural source span from a parsed expression. -/
 def parsedExprSpan : ParsedExpr → SourceLexSpan
   | .number _ span => span
@@ -287,7 +529,7 @@ mutual
 
 
   /-- Prefix worker used by the precedence-climbing expression parser. -/
-  def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
+  private def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
       (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
@@ -326,7 +568,7 @@ mutual
         parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
 
   /-- Continues a parsed expression with call and infix-operator suffixes. -/
-  def parseExpressionRest (fuel depth minimumPrecedence : Nat)
+  private def parseExpressionRest (fuel depth minimumPrecedence : Nat)
       (left : ParsedExpr) (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
