@@ -6,10 +6,12 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `78e87fe8fc102731a256a423019420bebb54b475`.
-- PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) merged the four-module transitive-import and expanded expression-AST correspondence corpus.
-- Post-merge CI [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020) passed both jobs on this exact HEAD.
-- Merged resolver milestones: PRs #4–#13; see README, roadmap, and v2 specification for exact proof results and trust boundaries.
+- Current verified source baseline: `5bdc68be222a7f95af159a1ce50b859e7a648698`.
+- PR [#14](https://github.com/RFT-SIRM/ARITHION/pull/14) added proof-carrying source declaration typing to the v2 resolver decoder.
+- PR #14 squash merge: `5bdc68be222a7f95af159a1ce50b859e7a648698`.
+- Post-merge CI [51075545802](https://github.com/RFT-SIRM/ARITHION/actions/runs/51075545802) passed both jobs on this exact HEAD.
+- PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) remains the four-module transitive-import and expanded expression-AST correspondence milestone.
+- Merged resolver milestones: PRs #4–#14; see README, roadmap, and v2 specification for exact proof results and trust boundaries.
 - No open PRs. The merged feature branch is retained for traceability; start any new work from the live default ref.
 
 ## Included implementation
@@ -29,18 +31,19 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-Latest post-merge CI: Actions [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020), successful on exact default HEAD `78e87fe8fc102731a256a423019420bebb54b475`.
+Latest post-merge CI: Actions [51075545802](https://github.com/RFT-SIRM/ARITHION/actions/runs/51075545802), successful on exact default HEAD `5bdc68be222a7f95af159a1ce50b859e7a648698`.
 
 - Python: 316 unit tests, `compileall`, and all nine exact examples.
 - The independent source-AST/certificate oracle test passed.
-- Lean: all nine build targets; fixed one-module, existing three-module, and expanded four-module certificates decoded with proof-carrying occurrence evidence and exact path/ID correspondence.
+- Lean: all nine build targets; fixed one-module, existing three-module, and expanded four-module certificates decoded and passed the typed declaration checker, preserving exact path/ID occurrence evidence.
 - Fixture occurrence counts: 1 (fixed), 11 (existing multi-module), and 38 (expanded four-module corpus).
-- Lean rejected fourteen single-module and eleven multi-module malformed variants.
-- AxiomAudit is unchanged by PR #13; this milestone added no Lean theorem or axiom.
+- The typed-decoder regression rejects a certificate whose declaration type is changed from Rat to Bool while the resolver-only v2 API still accepts that structurally valid mutation.
+- Lean also rejected fourteen single-module and eleven multi-module structural malformed variants.
+- AxiomAudit: `sourceExpressionTypingCheck_sound` and `checkSourceDeclarationsTyped_sound` depend on `propext`; `validModuleDeclarationTyping_sound` depends on `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Trust boundary
 
-Lean formalizes the closed Q-equality semantics and selected rational-pair operation correspondences. It does not prove the Python source, JSON parser, typed IR, function closures, or general evaluator. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
+Lean formalizes the closed Q-equality semantics and selected rational-pair operation correspondences. The v2 typed-decoder entry point additionally checks all decoded module declaration initializers and returns both source-typing and variable-occurrence correspondence evidence. It does not prove Python source parsing/export, the root `run` expression omitted from v2, the Python typed IR, function closures, or the general evaluator. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
 
 ## Source language v0.1 — parser, resolver, and typed lowering merged
 
@@ -103,7 +106,7 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 
 PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) expanded the independent Python-AST/certificate corpus across transitive imports and expression shapes.
 
-- Merge commit and current default HEAD: `78e87fe8fc102731a256a423019420bebb54b475`.
+- Merge commit: `78e87fe8fc102731a256a423019420bebb54b475`.
 - Post-merge Actions [51065419020](https://github.com/RFT-SIRM/ARITHION/actions/runs/51065419020) passed both jobs.
 - The source graph has four reachable modules: `app.main` directly imports `extra.gauss` and `arith.base`; `extra.gauss` directly imports `deep.base`.
 - The independent namespace oracle verifies `deepValue` is visible inside `extra.gauss` but is not re-exported into `app.main`; `inherited` is a direct export of `extra.gauss` and is visible in the root.
@@ -112,6 +115,18 @@ PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) expanded the independent 
 - No production parser, compiler, or exporter code changed; the oracle remains independent of production private helpers.
 - The rich four-module certificate carries 38 variable occurrences. Lean decodes it and checks exact ordered path/ID correspondence for every occurrence.
 - This is finite cross-implementation regression evidence, not a universal parser-refinement proof.
+
+PR [#14](https://github.com/RFT-SIRM/ARITHION/pull/14) added a proof-carrying source declaration type checker to the resolver-order v2 decoder.
+
+- Squash merge commit: `5bdc68be222a7f95af159a1ce50b859e7a648698`.
+- Push CI [51075106608](https://github.com/RFT-SIRM/ARITHION/actions/runs/51075106608), PR CI [51075367274](https://github.com/RFT-SIRM/ARITHION/actions/runs/51075367274), and post-merge CI [51075545802](https://github.com/RFT-SIRM/ARITHION/actions/runs/51075545802) passed both jobs.
+- `inferSourceTypeWithEvidence` performs syntax-directed inference and returns an `InferredSourceTyping` structure containing the inferred `SourceType` and a `SourceHasType` derivation.
+- `checkSourceDeclarationsTyped` checks initializer annotations in certified dependency order. A module's initial context contains only its validated direct-import global IDs; each local declaration is inserted only after its initializer passes.
+- `sourceExpressionTypingCheck_sound` and `checkSourceDeclarationsTyped_sound` derive the declarative typing judgments from successful executable checks.
+- `validModuleDeclarationTyping_sound` packages the proof for every decoded module. `decodeTypedResolverOrderDocumentWithEvidence` returns `TypedDecodedDocument`, preserving both the base decoder's variable-occurrence path/ID evidence and the module declaration-typing evidence.
+- The fixed one-module, generated three-module, and rich four-module fixtures all passed the typed decoder; the rich fixture retains 38 checked variable occurrences. A type-only negative mutation is accepted by the legacy resolver-only API and rejected by the typed API.
+- AxiomAudit reports `[propext]` for `sourceExpressionTypingCheck_sound` and `checkSourceDeclarationsTyped_sound`; `validModuleDeclarationTyping_sound` reports `[propext, Classical.choice, Quot.sound]`.
+- Boundary: v2 still omits the root `run` expression. This validates declarations in the decoded Lean model; it does not prove Python parser/exporter refinement or runtime/denotational preservation.
 
 PR [#12](https://github.com/RFT-SIRM/ARITHION/pull/12) added an independent Python-AST-to-certificate oracle and a full-expression Lean fixture.
 
