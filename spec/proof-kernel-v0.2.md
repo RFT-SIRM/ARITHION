@@ -1,6 +1,6 @@
 # Proof kernel v0.2 — conditional rational equality
 
-Status: specified and formalized as a Lean semantic model with a soundness theorem. The Python v0.2 checker, proof-object v2 codec, and independent v2 verifier are not yet implemented.
+Status: SPECIFIED, IMPLEMENTED, and TESTED as a separate Python checker and Lean semantic model. The canonical proof-object v2 codec and independent Fraction-based verifier are also implemented in separate modules. The Python components remain in the trusted computing base; the Lean theorem formalizes the calculus, not source-level refinement of those components.
 
 Version 0.2 is a separate extension of the closed Q-equality kernel. It does not change the accepted language, checker, kernel identifier, or proof-object format of v0.1.
 
@@ -65,7 +65,7 @@ The Lean theorem formalizes the mathematical calculus. It does not, by itself, p
 
 ## 4. Resource and input discipline
 
-The v0.2 implementation must enforce all of the following before accepting a proof:
+The implemented v0.2 checker enforces all of the following before accepting a proof:
 
 - at most 4,096 variable names;
 - at most 128 ASCII characters per variable name;
@@ -76,7 +76,18 @@ The v0.2 implementation must enforce all of the following before accepting a pro
 
 Variable and assumption indices must be exact non-negative integers, not Booleans or floating-point values. Rational integers use canonical decimal text. Unknown expression nodes, proof rules, fields, duplicate JSON keys, non-canonical encodings, and malformed values are rejected. The checker must not deserialize arbitrary objects, import names, execute input, or use pickle.
 
-## 5. Versioning and evidence
+## 5. Executable implementation
+
+The v0.2 primary checker is implemented in `src/arithion/core/proof_kernel_v2.py`:
+
+- `ProofContext(variables, assumptions)` stores an immutable, sorted variable-name tuple and an ordered tuple of equality assumptions.
+- `QVar(index)` references the canonical zero-based variable table; `Assume(index)` derives exactly the equality at that assumption position.
+- `check_proof(context, proof) -> Equality` validates the context, expression trees, proof rules, rational bounds, and derived judgment.
+- The implementation is separate from `proof_kernel.py`; v0.1 classes, identifiers, and acceptance behavior are unchanged.
+
+Adversarial unit tests are in `tests/test_proof_kernel_v2.py`. They cover all rules, exact context lookup, invalid variable and assumption indices, canonical name tables, boolean-as-integer rejection, rational canonicality, expression/proof depth, combined context/proof node budgets, and generated Fraction arithmetic comparisons.
+
+## 6. Versioning and evidence
 
 - The v0.1 kernel and proof-object v1 remain immutable.
 - The v0.2 kernel identifier is exactly `arithion-q-equality/0.2`.

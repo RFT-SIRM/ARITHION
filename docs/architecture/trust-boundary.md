@@ -21,6 +21,21 @@ The explicit CI axiom audit reports `[propext, Classical.choice, Quot.sound]` fo
 
 Portable proof object v1 records the proposition, proof tree, exact kernel identifier, and a SHA-256 integrity digest. Decoding checks the digest and then reruns the kernel; the digest is not a signature and is not evidence of truth by itself. Its grammar is separate from core data serialization.
 
+## Conditional proof kernel v0.2 and proof object v2
+
+Version 0.2 is separate; it does not alter the v0.1 kernel, proof-object v1, or v0.1 independent verifier.
+
+- `arithion.core.proof_kernel_v2` implements the v0.2 rules over exact rational pairs, indexed variables, and an immutable ordered assumption context.
+- `arithion.core.proof_object_v2` implements a strict canonical UTF-8 JSON envelope. Its digest covers the variable table, ordered assumptions, statement, proof tree, and exact kernel identifier.
+- `arithion.core.independent_proof_verifier_v2` independently parses and verifies v2 proof objects using `fractions.Fraction`. It imports neither the primary v0.2 checker nor the primary v0.2 codec.
+- Both verifiers enforce canonical encodings, allow-listed proof/expression tags, exact indices, depth and combined node limits, integer digit limits, byte limits, and exact statement/proof correspondence. Differential tests exercise every proof rule, generated contexts, generated closed arithmetic expressions, and shared adversarial cases.
+
+A non-empty assumption context produces a conditional result. The checker verifies that the derivation follows from the referenced assumptions; it does not establish those assumptions, prove the context consistent, or discharge premises. The complete context must remain attached to the returned proof. Evidence label: **CONDITIONALLY-KERNEL-CHECKED (Q-EQUALITY v0.2)**. With an empty context, the accepted fragment may be reported as **KERNEL-CHECKED (Q-EQUALITY v0.2)**.
+
+`Arithion.QEqualityContext.sound` proves soundness of the abstract Lean derivation calculus for every rational assignment satisfying the context. This theorem does not verify either Python implementation, either JSON parser, or Python-to-Lean correspondence. AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `normalizesTo_sound`, `eval_eq_default_of_closed`, and `sound`. The Python checker, codec, and independent verifier remain in the trusted computing base.
+
+The v0.1 and v0.2 wire formats are intentionally disjoint. A v1 reader must not accept v2 objects; a v2 reader must not accept v1 objects. SHA-256 provides integrity against content changes but is not authentication, a signature, or evidence that assumptions are true.
+
 ## Algebraic and finite-dimensional declarations
 
 Q and Q(i) field laws remain ASSUMED. The Boolean semiring, S3, and matrix-ring models carry explicit assumed profiles for test purposes.
@@ -37,7 +52,8 @@ The tensor implementation uses recursive left-major basis order and exact Kronec
 - FINITE_TESTED — finite cases checked; no universal theorem follows.
 - EXACT-COMPUTATION — finite computation performed in exact arithmetic.
 - CERTIFICATE-CHECKED — a designated checker validated a certificate.
-- KERNEL-CHECKED — accepted by the explicitly named Arithion proof-kernel version and fragment.
+- KERNEL-CHECKED — accepted by the explicitly named Arithion proof-kernel version and fragment, with an empty assumption context.
+- CONDITIONALLY-KERNEL-CHECKED — accepted under the explicitly retained non-empty v0.2 assumption context; the premises are not independently established.
 - FORMALLY-PROVED — reserved for a proof object accepted by a designated formal kernel with its trust assumptions stated.
 - NUMERICALLY-APPROXIMATED — result depends on approximate arithmetic.
 - OPEN — not established.

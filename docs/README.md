@@ -12,7 +12,11 @@
 - [Source language v0.1](../spec/language-v0.1.md) — module grammar, bounded parser, module resolution, typed lowering, diagnostics, and resource limits.
 - [Resolver-order certificate v2](../spec/resolver-order-certificate-v2.md) — Lean-checked source spelling, global-name, and lexical-binder ID consistency.
 - [Function-core provenance](../spec/provenance/function-core-v0.1-2026-12-22.json) — exact source revision and successful CI evidence; unsigned.
-- [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — closed rational equality judgment and proof rules.
-- [Proof object v1](../spec/proof-object-v1.md) — portable proof trees with kernel-bound verification.
-- [Q-equality provenance](../spec/provenance/q-equality-v0.1-2026-12-22.json) — content-addressed source and CI record; unsigned.
+- [Proof kernel v0.1](../spec/proof-kernel-v0.1.md) — immutable closed rational equality judgment and proof rules.
+- [Proof object v1](../spec/proof-object-v1.md) — immutable portable proof trees for the v0.1 kernel.
+- [Proof kernel v0.2](../spec/proof-kernel-v0.2.md) — conditional rational equality with indexed variables and explicit assumptions.
+- [Proof object v2](../spec/proof-object-v2.md) — canonical proof objects that bind the complete assumption context.
+- [Independent v0.2 verifier](../spec/independent-q-proof-verifier-v0.2.md) — separate Fraction-based audit implementation.
+- [Q-equality v0.1 provenance](../spec/provenance/q-equality-v0.1-2026-12-22.json) — pinned v0.1 source and CI record; unsigned.
+- [Q-equality v0.2 provenance](../spec/provenance/q-equality-v0.2-2026-12-22.json) — pinned v0.2 implementation and CI record; unsigned.
 - [Decision 0001](decisions/0001-semantics-first.md) — why development starts from semantics and typed IR.

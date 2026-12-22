@@ -98,18 +98,16 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Formalize the closed Q-equality semantics and seven proof constructors in Lean 4; prove soundness of the formal derivation relation.
 - [x] Specify and test the finite correspondence cases for Python rational-pair arithmetic and the four expression constructors against an independent Fraction oracle; this is regression evidence, not formal refinement.
 - [x] Prove in Lean that the canonical-pair addition, cross-cancelled multiplication, negation, and recursive expression mapping preserve rational denotation.
-- [x] Complete an independent review of the checker's arithmetic and proof-object parser boundary, including shared node-budget rejection in both verifiers.
-- [x] Record the source revision and checker provenance in a public, content-addressed GitHub record linked to successful CI; the record is explicitly unsigned.
+- [x] Complete an independent review of the checker's arithmetic and proof-object parser boundary, including shared node-budget rejection in both v0.1 verifiers.
+- [x] Record the v0.1 source revision and checker provenance in a public, content-addressed GitHub record linked to successful CI; the record is explicitly unsigned.
 - [x] Specify a separate conditional Q-equality calculus with indexed variables, explicit equality assumptions, and a closed-only normalization rule; preserve v0.1 unchanged.
 - [x] Formalize the conditional denotational semantics in Lean and prove soundness for every rational assignment satisfying the supplied assumptions.
-- [ ] Implement the v0.2 Python checker and strict bounded validation of contexts, assumptions, expressions, and proof rules.
-- [ ] Implement the separate proof-object v2 encoder/decoder, binding the complete context and statement while preserving v1 unchanged.
-- [ ] Add an independent Fraction-based v2 verifier and generated positive/negative differential tests.
+- [x] Implement the separately versioned v0.2 Python checker with canonical variable tables, exact context assumptions, bounded arithmetic, and strict proof-rule validation.
+- [x] Implement the separate canonical proof-object v2 encoder/decoder; bind variables, ordered assumptions, statement, proof, and kernel identifier into the digest while preserving v1 unchanged.
+- [x] Implement an independent Fraction-based v2 verifier and differential tests for generated contexts, closed arithmetic expressions, all proof rules, and adversarial inputs.
+- [x] Add an end-to-end v2 example that checks the same conditional proof with both v0.2 verifiers and include it in CI.
 
-**Acceptance:** v0.1 remains the only implemented proof-object workflow eligible for KERNEL-CHECKED (Q-EQUALITY v0.1). The v0.2 conditional calculus and Lean soundness model are specified, but v0.2 must not receive a checker-accepted label until its separate Python kernel, proof-object v2 codec, independent verifier, and adversarial tests are implemented. Any non-empty context remains an explicit premise; the kernel neither proves those assumptions nor checks context consistency. Python implementations remain in the trusted computing base, and proof-object digests are not signatures. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
-
-
-The provenance JSON records the exact code revision, relevant Git blob identifiers, CI run, toolchains, build commands, outcomes, and axiom dependencies. It is a public external anchor, not a cryptographic signature.
+**Acceptance:** v0.1 remains immutable and independently usable. V0.2 is implemented as a separate checker, codec, and independent verifier. A non-empty assumption context yields only CONDITIONALLY-KERNEL-CHECKED (Q-EQUALITY v0.2); all assumptions remain visible and are not proved, consistency-checked, or discharged by the kernel. Only an accepted proof with an empty context may receive KERNEL-CHECKED (Q-EQUALITY v0.2). The Lean theorem proves soundness of the abstract calculus, not refinement of Python code. The Python implementations remain in the trusted computing base. The v0.2 Lean theorem dependencies are reported by AxiomAudit as `[propext, Classical.choice, Quot.sound]`. The proof-object digest is an integrity check, not a signature. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
 
 ## M4 — exact and approximate execution
 
