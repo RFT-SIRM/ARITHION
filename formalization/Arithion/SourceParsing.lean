@@ -1892,6 +1892,30 @@ private def modulePathShapes : List String → List (SourceTokenKind × String)
       (SourceTokenKind.identifier, first) :: modulePathSuffixShapes rest
 
 /-- A successful keyword check consumes the matching identifier token. -/
+/-- A successful keyword lookup consumes the matching head token. -/
+private theorem matchKeyword_success_suffix
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : matchKeyword tokens value = some (token, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases tokens with
+  | nil =>
+      simp [matchKeyword] at accepted
+  | cons head tail =>
+      by_cases isMatch :
+          (head.kind == .identifier && head.value == value) = true
+      · have parsed :
+            matchKeyword (head :: tail) value = some (head, tail) := by
+          simp [matchKeyword, isMatch]
+        rw [parsed] at accepted
+        have pairEquality : (head, tail) = (token, remaining) := by
+          injection accepted
+        have remainingEquality : remaining = tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
+        exact ⟨[head], by simp⟩
+      · simp [matchKeyword, isMatch] at accepted
+
 private theorem matchKeyword_success_shapes
     {tokens : List SourceToken} {value : String}
     {token : SourceToken} {remaining : List SourceToken}
@@ -2380,6 +2404,245 @@ def parseDeclaration (tokens : List SourceToken) :
               (coverSpan start.span finish.span),
             remaining
           )
+
+/--
+Every successful value or function declaration consumes an exact prefix of
+the input token stream, including its terminating semicolon.
+-/
+theorem parseDeclaration_success_suffix
+    {tokens remaining : List SourceToken} {declaration : ParsedDeclaration}
+    (accepted : parseDeclaration tokens = .ok (declaration, remaining)) :
+    sourceTokenSuffix remaining tokens := by
+  cases letResult : matchKeyword tokens "let" with
+  | some letPair =>
+      obtain ⟨start, afterLet⟩ := letPair
+      cases nameResult : parseIdentifier afterLet with
+      | error nameError =>
+          simp [parseDeclaration, letResult, nameResult,
+            Bind.bind, Except.bind] at accepted
+      | ok nameTriple =>
+          obtain ⟨name, nameSpan, afterName⟩ := nameTriple
+          cases colonResult : expectSymbol afterName ":" with
+          | error colonError =>
+              simp [parseDeclaration, letResult, nameResult, colonResult,
+                Bind.bind, Except.bind] at accepted
+          | ok colonPair =>
+              obtain ⟨colon, afterColon⟩ := colonPair
+              cases typeResult : parseSourceType 129 1 afterColon with
+              | error typeError =>
+                  simp [parseDeclaration, letResult, nameResult, colonResult,
+                    typeResult, Bind.bind, Except.bind] at accepted
+              | ok typePair =>
+                  obtain ⟨declaredType, afterType⟩ := typePair
+                  cases equalsResult : expectSymbol afterType "=" with
+                  | error equalsError =>
+                      simp [parseDeclaration, letResult, nameResult, colonResult,
+                        typeResult, equalsResult, Bind.bind, Except.bind] at accepted
+                  | ok equalsPair =>
+                      obtain ⟨equals, afterEquals⟩ := equalsPair
+                      cases valueResult :
+                          parseExpression (tokens.length * 4 + 1) 1 0 afterEquals with
+                      | error valueError =>
+                          simp [parseDeclaration, letResult, nameResult, colonResult,
+                            typeResult, equalsResult, valueResult,
+                            Bind.bind, Except.bind] at accepted
+                      | ok valuePair =>
+                          obtain ⟨value, afterValue⟩ := valuePair
+                          cases depthResult :
+                              validateParsedExprDepth value (tokens.length + 1) with
+                          | error depthError =>
+                              simp [parseDeclaration, letResult, nameResult, colonResult,
+                                typeResult, equalsResult, valueResult, depthResult,
+                                Bind.bind, Except.bind] at accepted
+                          | ok _ =>
+                              cases semicolonResult : expectSymbol afterValue ";" with
+                              | error semicolonError =>
+                                  simp [parseDeclaration, letResult, nameResult, colonResult,
+                                    typeResult, equalsResult, valueResult, depthResult,
+                                    semicolonResult, Bind.bind, Except.bind] at accepted
+                              | ok semicolonPair =>
+                                  obtain ⟨finish, afterSemicolon⟩ := semicolonPair
+                                  let parsedDeclaration :=
+                                    ParsedDeclaration.value name declaredType value
+                                      (coverSpan start.span finish.span)
+                                  have parsed :
+                                      parseDeclaration tokens =
+                                        .ok (parsedDeclaration, afterSemicolon) := by
+                                    simp [parseDeclaration, letResult, nameResult, colonResult,
+                                      typeResult, equalsResult, valueResult, depthResult,
+                                      semicolonResult, parsedDeclaration,
+                                      Bind.bind, Except.bind, Pure.pure, Except.pure]
+                                  rw [parsed] at accepted
+                                  have resultEquality :
+                                      (parsedDeclaration, afterSemicolon) =
+                                        (declaration, remaining) := by
+                                    injection accepted
+                                  have remainingEquality : remaining = afterSemicolon :=
+                                    (congrArg Prod.snd resultEquality).symm
+                                  subst remaining
+                                  have s1 := matchKeyword_success_suffix letResult
+                                  have s2 := parseIdentifier_success_suffix nameResult
+                                  have s3 := expectSymbol_success_suffix colonResult
+                                  have s4 := parseSourceType_success_suffix 129 1
+                                    afterColon declaredType afterType typeResult
+                                  have s5 := expectSymbol_success_suffix equalsResult
+                                  have s6 := parseExpression_success_suffix valueResult
+                                  have s7 := expectSymbol_success_suffix semicolonResult
+                                  exact sourceTokenSuffix_trans s1
+                                    (sourceTokenSuffix_trans s2
+                                      (sourceTokenSuffix_trans s3
+                                        (sourceTokenSuffix_trans s4
+                                          (sourceTokenSuffix_trans s5
+                                            (sourceTokenSuffix_trans s6 s7)))))
+  | none =>
+      cases functionResult : matchKeyword tokens "fn" with
+      | none =>
+          simp [parseDeclaration, letResult, functionResult,
+            sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
+      | some functionPair =>
+          obtain ⟨start, afterFn⟩ := functionPair
+          cases nameResult : parseIdentifier afterFn with
+          | error nameError =>
+              simp [parseDeclaration, letResult, functionResult, nameResult,
+                Bind.bind, Except.bind] at accepted
+          | ok nameTriple =>
+              obtain ⟨name, nameSpan, afterName⟩ := nameTriple
+              cases openResult : expectSymbol afterName "(" with
+              | error openError =>
+                  simp [parseDeclaration, letResult, functionResult,
+                    nameResult, openResult, Bind.bind, Except.bind] at accepted
+              | ok openPair =>
+                  obtain ⟨openToken, afterOpen⟩ := openPair
+                  cases parameterResult : parseIdentifier afterOpen with
+                  | error parameterError =>
+                      simp [parseDeclaration, letResult, functionResult, nameResult,
+                        openResult, parameterResult, Bind.bind, Except.bind] at accepted
+                  | ok parameterTriple =>
+                      obtain ⟨parameter, parameterSpan, afterParameter⟩ := parameterTriple
+                      cases colonResult : expectSymbol afterParameter ":" with
+                      | error colonError =>
+                          simp [parseDeclaration, letResult, functionResult, nameResult,
+                            openResult, parameterResult, colonResult,
+                            Bind.bind, Except.bind] at accepted
+                      | ok colonPair =>
+                          obtain ⟨colon, afterColon⟩ := colonPair
+                          cases parameterTypeResult :
+                              parseSourceType 129 1 afterColon with
+                          | error typeError =>
+                              simp [parseDeclaration, letResult, functionResult, nameResult,
+                                openResult, parameterResult, colonResult, parameterTypeResult,
+                                Bind.bind, Except.bind] at accepted
+                          | ok parameterTypePair =>
+                              obtain ⟨parameterType, afterParameterType⟩ := parameterTypePair
+                              cases closeResult : expectSymbol afterParameterType ")" with
+                              | error closeError =>
+                                  simp [parseDeclaration, letResult, functionResult, nameResult,
+                                    openResult, parameterResult, colonResult, parameterTypeResult,
+                                    closeResult, Bind.bind, Except.bind] at accepted
+                              | ok closePair =>
+                                  obtain ⟨closeToken, afterClose⟩ := closePair
+                                  cases arrowResult : expectSymbol afterClose "->" with
+                                  | error arrowError =>
+                                      simp [parseDeclaration, letResult, functionResult, nameResult,
+                                        openResult, parameterResult, colonResult, parameterTypeResult,
+                                        closeResult, arrowResult, Bind.bind, Except.bind] at accepted
+                                  | ok arrowPair =>
+                                      obtain ⟨arrow, afterArrow⟩ := arrowPair
+                                      cases resultTypeResult :
+                                          parseSourceType 129 1 afterArrow with
+                                      | error resultTypeError =>
+                                          simp [parseDeclaration, letResult, functionResult,
+                                            nameResult, openResult, parameterResult, colonResult,
+                                            parameterTypeResult, closeResult, arrowResult,
+                                            resultTypeResult, Bind.bind, Except.bind] at accepted
+                                      | ok resultTypePair =>
+                                          obtain ⟨resultType, afterResultType⟩ := resultTypePair
+                                          cases equalsResult : expectSymbol afterResultType "=" with
+                                          | error equalsError =>
+                                              simp [parseDeclaration, letResult, functionResult,
+                                                nameResult, openResult, parameterResult, colonResult,
+                                                parameterTypeResult, closeResult, arrowResult,
+                                                resultTypeResult, equalsResult,
+                                                Bind.bind, Except.bind] at accepted
+                                          | ok equalsPair =>
+                                              obtain ⟨equals, afterEquals⟩ := equalsPair
+                                              cases bodyResult :
+                                                  parseExpression (tokens.length * 4 + 1) 1 0 afterEquals with
+                                              | error bodyError =>
+                                                  simp [parseDeclaration, letResult, functionResult,
+                                                    nameResult, openResult, parameterResult, colonResult,
+                                                    parameterTypeResult, closeResult, arrowResult,
+                                                    resultTypeResult, equalsResult, bodyResult,
+                                                    Bind.bind, Except.bind] at accepted
+                                              | ok bodyPair =>
+                                                  obtain ⟨body, afterBody⟩ := bodyPair
+                                                  cases depthResult :
+                                                      validateParsedExprDepth body (tokens.length + 1) with
+                                                  | error depthError =>
+                                                      simp [parseDeclaration, letResult, functionResult,
+                                                        nameResult, openResult, parameterResult, colonResult,
+                                                        parameterTypeResult, closeResult, arrowResult,
+                                                        resultTypeResult, equalsResult, bodyResult, depthResult,
+                                                        Bind.bind, Except.bind] at accepted
+                                                  | ok _ =>
+                                                      cases semicolonResult : expectSymbol afterBody ";" with
+                                                      | error semicolonError =>
+                                                          simp [parseDeclaration, letResult, functionResult,
+                                                            nameResult, openResult, parameterResult, colonResult,
+                                                            parameterTypeResult, closeResult, arrowResult,
+                                                            resultTypeResult, equalsResult, bodyResult,
+                                                            depthResult, semicolonResult,
+                                                            Bind.bind, Except.bind] at accepted
+                                                      | ok semicolonPair =>
+                                                          obtain ⟨finish, afterSemicolon⟩ := semicolonPair
+                                                          let parsedDeclaration :=
+                                                            ParsedDeclaration.function name parameter
+                                                              parameterType resultType body
+                                                              (coverSpan start.span finish.span)
+                                                          have parsed :
+                                                              parseDeclaration tokens =
+                                                                .ok (parsedDeclaration, afterSemicolon) := by
+                                                            simp [parseDeclaration, letResult, functionResult,
+                                                              nameResult, openResult, parameterResult,
+                                                              colonResult, parameterTypeResult, closeResult,
+                                                              arrowResult, resultTypeResult, equalsResult,
+                                                              bodyResult, depthResult, semicolonResult,
+                                                              parsedDeclaration, Bind.bind, Except.bind,
+                                                              Pure.pure, Except.pure]
+                                                          rw [parsed] at accepted
+                                                          have resultEquality :
+                                                              (parsedDeclaration, afterSemicolon) =
+                                                                (declaration, remaining) := by
+                                                            injection accepted
+                                                          have remainingEquality : remaining = afterSemicolon :=
+                                                            (congrArg Prod.snd resultEquality).symm
+                                                          subst remaining
+                                                          have s1 := matchKeyword_success_suffix functionResult
+                                                          have s2 := parseIdentifier_success_suffix nameResult
+                                                          have s3 := expectSymbol_success_suffix openResult
+                                                          have s4 := parseIdentifier_success_suffix parameterResult
+                                                          have s5 := expectSymbol_success_suffix colonResult
+                                                          have s6 := parseSourceType_success_suffix 129 1
+                                                            afterColon parameterType afterParameterType
+                                                            parameterTypeResult
+                                                          have s7 := expectSymbol_success_suffix closeResult
+                                                          have s8 := expectSymbol_success_suffix arrowResult
+                                                          have s9 := parseSourceType_success_suffix 129 1
+                                                            afterArrow resultType afterResultType resultTypeResult
+                                                          have s10 := expectSymbol_success_suffix equalsResult
+                                                          have s11 := parseExpression_success_suffix bodyResult
+                                                          have s12 := expectSymbol_success_suffix semicolonResult
+                                                          exact sourceTokenSuffix_trans s1
+                                                            (sourceTokenSuffix_trans s2
+                                                              (sourceTokenSuffix_trans s3
+                                                                (sourceTokenSuffix_trans s4
+                                                                  (sourceTokenSuffix_trans s5
+                                                                    (sourceTokenSuffix_trans s6
+                                                                      (sourceTokenSuffix_trans s7
+                                                                        (sourceTokenSuffix_trans s8
+                                                                          (sourceTokenSuffix_trans s9
+                                                                            (sourceTokenSuffix_trans s10
+                                                                              (sourceTokenSuffix_trans s11 s12))))))))))
 
 private def parseDeclarationsFuel (fuel : Nat)
     (reversedDeclarations : List ParsedDeclaration)
