@@ -519,6 +519,110 @@ private def modulePathShapes : List String → List (SourceTokenKind × String)
       (SourceTokenKind.identifier, first) :: modulePathSuffixShapes rest
 
 /-- A successful dotted-path separator check consumes the requested symbol. -/
+/-- A successful keyword check consumes the matching identifier token. -/
+private theorem matchKeyword_success_shapes
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : matchKeyword tokens value = some (token, remaining)) :
+    sourceTokenShapes tokens =
+      (SourceTokenKind.identifier, value) :: sourceTokenShapes remaining := by
+  cases tokens with
+  | nil =>
+      simp [matchKeyword] at accepted
+  | cons head tail =>
+      cases head with
+      | mk kind headValue headSpan =>
+          cases kind with
+          | number =>
+              have hKind :
+                  (SourceTokenKind.number == SourceTokenKind.identifier) = false := by
+                decide
+              simp [matchKeyword, hKind] at accepted
+          | symbol =>
+              have hKind :
+                  (SourceTokenKind.symbol == SourceTokenKind.identifier) = false := by
+                decide
+              simp [matchKeyword, hKind] at accepted
+          | eof =>
+              have hKind :
+                  (SourceTokenKind.eof == SourceTokenKind.identifier) = false := by
+                decide
+              simp [matchKeyword, hKind] at accepted
+          | identifier =>
+              have hKind :
+                  (SourceTokenKind.identifier == SourceTokenKind.identifier) = true := by
+                decide
+              cases hValue : (headValue == value) with
+              | false =>
+                  simp [matchKeyword, hKind, hValue] at accepted
+              | true =>
+                  have parsed :
+                      matchKeyword
+                        (SourceToken.mk .identifier headValue headSpan :: tail) value =
+                          some (SourceToken.mk .identifier headValue headSpan, tail) := by
+                    simp [matchKeyword, hKind, hValue]
+                  rw [parsed] at accepted
+                  have pairEquality :
+                      (SourceToken.mk .identifier headValue headSpan, tail) =
+                        (token, remaining) := by
+                    injection accepted
+                  cases pairEquality
+                  have valueEquality : headValue = value := by
+                    simpa using hValue
+                  simp [sourceTokenShapes, valueEquality]
+
+/-- A successful punctuation check consumes the matching symbol token. -/
+private theorem expectSymbol_success_shapes
+    {tokens : List SourceToken} {value : String}
+    {token : SourceToken} {remaining : List SourceToken}
+    (accepted : expectSymbol tokens value = .ok (token, remaining)) :
+    sourceTokenShapes tokens =
+      (SourceTokenKind.symbol, value) :: sourceTokenShapes remaining := by
+  cases tokens with
+  | nil =>
+      simp [expectSymbol] at accepted
+  | cons head tail =>
+      cases head with
+      | mk kind headValue headSpan =>
+          cases kind with
+          | identifier =>
+              have hKind :
+                  (SourceTokenKind.identifier == SourceTokenKind.symbol) = false := by
+                decide
+              simp [expectSymbol, hKind] at accepted
+          | number =>
+              have hKind :
+                  (SourceTokenKind.number == SourceTokenKind.symbol) = false := by
+                decide
+              simp [expectSymbol, hKind] at accepted
+          | eof =>
+              have hKind :
+                  (SourceTokenKind.eof == SourceTokenKind.symbol) = false := by
+                decide
+              simp [expectSymbol, hKind] at accepted
+          | symbol =>
+              have hKind :
+                  (SourceTokenKind.symbol == SourceTokenKind.symbol) = true := by
+                decide
+              cases hValue : (headValue == value) with
+              | false =>
+                  simp [expectSymbol, hKind, hValue] at accepted
+              | true =>
+                  have parsed :
+                      expectSymbol
+                        (SourceToken.mk .symbol headValue headSpan :: tail) value =
+                          .ok (SourceToken.mk .symbol headValue headSpan, tail) := by
+                    simp [expectSymbol, hKind, hValue, Pure.pure, Except.pure]
+                  rw [parsed] at accepted
+                  have pairEquality :
+                      (SourceToken.mk .symbol headValue headSpan, tail) =
+                        (token, remaining) := by
+                    injection accepted
+                  cases pairEquality
+                  have valueEquality : headValue = value := by
+                    simpa using hValue
+                  simp [sourceTokenShapes, valueEquality]
+
 private theorem matchSymbol_success_shapes
     {tokens : List SourceToken} {value : String}
     {token : SourceToken} {remaining : List SourceToken}
