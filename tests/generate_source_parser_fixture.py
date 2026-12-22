@@ -8,15 +8,18 @@ import sys
 
 from arithion.core.types import BoolType, FunctionType, GaussianRatType, RatType
 from arithion.language.parser import _Lexer, _Parser, _validate_expression_depth
+from arithion.language.parser import parse_module
 from arithion.language.syntax import (
     BinaryExpr,
     BooleanExpr,
     CallExpr,
+    FunctionDeclaration,
     LambdaExpr,
     LocalLetExpr,
     NameExpr,
     NumberExpr,
     ParseError,
+    ValueDeclaration,
 )
 
 
@@ -149,6 +152,187 @@ def parse_type_case(name: str, source: str) -> dict[str, object]:
         }
 
 
+
+def declaration_module_record(declaration) -> dict[str, object]:
+    span = span_record(declaration.span)
+    if isinstance(declaration, ValueDeclaration):
+        return {
+            "tag": "value",
+            "name": declaration.name,
+            "declared_type": type_record(declaration.declared_type),
+            "value": expression_record(declaration.value),
+            "span": span,
+        }
+    if isinstance(declaration, FunctionDeclaration):
+        return {
+            "tag": "function",
+            "name": declaration.name,
+            "parameter": declaration.parameter,
+            "parameter_type": type_record(declaration.parameter_type),
+            "result_type": type_record(declaration.result_type),
+            "body": expression_record(declaration.body),
+            "span": span,
+        }
+    raise AssertionError(f"unhandled declaration node: {type(declaration).__name__}")
+
+
+def module_record(module) -> dict[str, object]:
+    return {
+        "name": module.name,
+        "imports": [
+            {"module_name": item.module_name, "span": span_record(item.span)}
+            for item in module.imports
+        ],
+        "declarations": [
+            declaration_module_record(item) for item in module.declarations
+        ],
+        "run_expression": (
+            None if module.run_expression is None
+            else expression_record(module.run_expression)
+        ),
+        "span": span_record(module.span),
+    }
+
+
+def parse_module_case(name: str, source: str) -> dict[str, object]:
+    source_name = f"{name}.ar"
+    try:
+        module = parse_module(source, source_name)
+        return {"name": name, "source": source, "module": module_record(module)}
+    except ParseError as error:
+        diagnostic = error.diagnostic
+        return {
+            "name": name,
+            "source": source,
+            "error": {
+                "code": diagnostic.code,
+                "span": span_record(diagnostic.span),
+                "previous_span": (
+                    None if diagnostic.previous_span is None
+                    else span_record(diagnostic.previous_span)
+                ),
+            },
+        }
+
+
+def make_modules() -> list[dict[str, object]]:
+    cases = [
+        (
+            "library_module",
+            "module math.core; let value: Rat = 2;",
+        ),
+        (
+            "imports_declarations_and_run",
+            "module app.main;\n"
+            "import math.rational;\n"
+            "import logic.boolean;\n"
+            "let half: Rat = 1/2;\n"
+            "fn twice(x: Rat) -> Rat = x+x;\n"
+            "run twice(half);\n",
+        ),
+        (
+            "comments_and_empty_library",
+            "# header\nmodule math.empty; # no imports or declarations\n",
+        ),
+        (
+            "nested_function_types",
+            "module types.nested; "
+            "let transform: Fn(Rat,Fn(Bool,GaussianRat))="
+            "lambda x: Rat => lambda flag: Bool => 2;",
+        ),
+        (
+            "local_let_and_lambda_run",
+            "module app.run; run lambda f: Fn(Rat,Rat) => "
+            "let x: Rat=f(2) in x+1;",
+        ),
+        (
+            "duplicate_declarations",
+            "module m; let x: Rat=1; fn x(y: Rat)->Rat=y;",
+        ),
+        (
+            "import_after_declaration",
+            "module m; let x: Rat=1; import other.module;",
+        ),
+        (
+            "run_not_last",
+            "module m; run 1; let x: Rat=2;",
+        ),
+        (
+            "duplicate_run",
+            "module m; run 1; run 2;",
+        ),
+        (
+            "declaration_after_run",
+            "module m; run 1; fn later(x: Rat)->Rat=x;",
+        ),
+        (
+            "reserved_module_name",
+            "module run;",
+        ),
+        (
+            "malformed_module_path",
+            "module m.;",
+        ),
+        (
+            "missing_module_semicolon",
+            "module m let x: Rat=1;",
+        ),
+        (
+            "reserved_declaration_name",
+            "module m; let run: Rat=1;",
+        ),
+        (
+            "unknown_declaration_type",
+            "module m; let x: Unknown=1;",
+        ),
+        (
+            "function_missing_parameter_type",
+            "module m; fn f(x:)->Rat=x;",
+        ),
+        (
+            "missing_declaration_semicolon",
+            "module m; let x: Rat=1",
+        ),
+        (
+            "missing_run_semicolon",
+            "module m; run 1",
+        ),
+        (
+            "invalid_unary_minus_in_run",
+            "module m; run -(1+2);",
+        ),
+        (
+            "zero_denominator_in_declaration",
+            "module m; let x: Rat=1/0;",
+        ),
+        (
+            "unexpected_character",
+            "module m;\nrun @;\n",
+        ),
+        (
+            "oversized_identifier",
+            "module m; let " + "a" * 129 + ": Rat=1;",
+        ),
+        (
+            "numeric_literal_limit",
+            "module m; run " + "9" * 4097 + ";",
+        ),
+        (
+            "nested_type_depth",
+            "module m; let f: " + "Fn(Rat," * 130 + "Rat" + ")" * 130 + "=1;",
+        ),
+        (
+            "left_associative_ast_depth",
+            "module m; run " + "+".join("1" for _ in range(180)) + ";",
+        ),
+        (
+            "empty_source",
+            "",
+        ),
+    ]
+    return [parse_module_case(name, source) for name, source in cases]
+
+
 def make_expressions() -> list[dict[str, object]]:
     cases = [
         ("rational", "123/456"),
@@ -207,6 +391,7 @@ def main() -> None:
             "version": 1,
             "expressions": make_expressions(),
             "types": make_types(),
+            "modules": make_modules(),
         },
         ensure_ascii=True,
         sort_keys=True,

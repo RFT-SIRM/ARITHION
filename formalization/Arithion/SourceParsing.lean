@@ -24,6 +24,7 @@ inductive ParsedExpr where
 structure SourceParserError where
   code : String
   span : SourceLexSpan
+  previousSpan : Option SourceLexSpan := none
   deriving Repr, BEq, DecidableEq
 
 private def emptySpan (sourceName : String) : SourceLexSpan :=
@@ -368,6 +369,197 @@ def parseTypeSource (source : String) (sourceName : String := "<source>") :
   | token :: _ => throw (parserError "E_UNEXPECTED_TOKEN" token.span)
   | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
 
+
+/-- One import in the unresolved, source-spelling module AST. -/
+structure ParsedImport where
+  moduleName : String
+  span : SourceLexSpan
+  deriving Repr, BEq, DecidableEq
+
+/-- One declaration before namespace resolution. -/
+inductive ParsedDeclaration where
+  | value : String → SourceType → ParsedExpr → SourceLexSpan → ParsedDeclaration
+  | function : String → String → SourceType → SourceType → ParsedExpr →
+      SourceLexSpan → ParsedDeclaration
+  deriving Repr, BEq, DecidableEq
+
+/-- Complete module AST before name resolution. -/
+structure ParsedModule where
+  name : String
+  imports : List ParsedImport
+  declarations : List ParsedDeclaration
+  runExpression : Option ParsedExpr
+  span : SourceLexSpan
+  deriving Repr, BEq, DecidableEq
+
+private def matchKeyword (tokens : List SourceToken) (value : String) :
+    Option (SourceToken × List SourceToken) :=
+  match tokens with
+  | token :: rest =>
+      if token.kind == .identifier && token.value == value then
+        some (token, rest)
+      else none
+  | [] => none
+
+private def matchSymbol (tokens : List SourceToken) (value : String) :
+    Option (SourceToken × List SourceToken) :=
+  match tokens with
+  | token :: rest =>
+      if token.kind == .symbol && token.value == value then
+        some (token, rest)
+      else none
+  | [] => none
+
+private def parseModulePathRest (fuel : Nat) (parts : List String)
+    (lastSpan : SourceLexSpan) (tokens : List SourceToken) :
+    Except SourceParserError (String × SourceLexSpan × List SourceToken) := do
+  match fuel with
+  | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  | Nat.succ remainingFuel =>
+      match matchSymbol tokens "." with
+      | none => pure (String.intercalate "." parts, lastSpan, tokens)
+      | some (_, afterDot) =>
+          let (part, partSpan, remaining) ← parseIdentifier afterDot
+          parseModulePathRest remainingFuel (parts ++ [part]) partSpan remaining
+
+/-- Parse a dotted module name using the same identifier rules as declarations. -/
+def parseModulePath (fuel : Nat) (tokens : List SourceToken) :
+    Except SourceParserError (String × SourceLexSpan × List SourceToken) := do
+  let (first, firstSpan, remaining) ← parseIdentifier tokens
+  parseModulePathRest fuel [first] firstSpan remaining
+
+private def parseImportsFuel (fuel : Nat) (reversedImports : List ParsedImport)
+    (tokens : List SourceToken) :
+    Except SourceParserError (List ParsedImport × List SourceToken) := do
+  match fuel with
+  | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  | Nat.succ remainingFuel =>
+      match matchKeyword tokens "import" with
+      | none => pure (reversedImports.reverse, tokens)
+      | some (start, afterImport) =>
+          let (moduleName, _, afterPath) ←
+            parseModulePath (afterImport.length + 1) afterImport
+          let (finish, afterSemicolon) ← expectSymbol afterPath ";"
+          let imported := ParsedImport.mk moduleName
+            (coverSpan start.span finish.span)
+          parseImportsFuel remainingFuel (imported :: reversedImports) afterSemicolon
+
+private def declarationName : ParsedDeclaration → String
+  | .value name _ _ _ => name
+  | .function name _ _ _ _ _ => name
+
+private def declarationSpan : ParsedDeclaration → SourceLexSpan
+  | .value _ _ _ span => span
+  | .function _ _ _ _ _ span => span
+
+/-- Parse one value or function declaration, including its terminating semicolon. -/
+def parseDeclaration (tokens : List SourceToken) :
+    Except SourceParserError (ParsedDeclaration × List SourceToken) := do
+  match matchKeyword tokens "let" with
+  | some (start, afterLet) =>
+      let (name, _, afterName) ← parseIdentifier afterLet
+      let (_, afterColon) ← expectSymbol afterName ":"
+      let (declaredType, afterType) ← parseSourceType 129 1 afterColon
+      let (_, afterEquals) ← expectSymbol afterType "="
+      let (value, afterValue) ←
+        parseExpression (tokens.length * 4 + 1) 1 0 afterEquals
+      validateParsedExprDepth value (tokens.length + 1)
+      let (finish, remaining) ← expectSymbol afterValue ";"
+      pure (.value name declaredType value (coverSpan start.span finish.span), remaining)
+  | none =>
+      match matchKeyword tokens "fn" with
+      | none => throw (parserError "E_EXPECTED_KEYWORD" (currentSpan tokens))
+      | some (start, afterFn) =>
+          let (name, _, afterName) ← parseIdentifier afterFn
+          let (_, afterOpen) ← expectSymbol afterName "("
+          let (parameter, _, afterParameter) ← parseIdentifier afterOpen
+          let (_, afterColon) ← expectSymbol afterParameter ":"
+          let (parameterType, afterParameterType) ←
+            parseSourceType 129 1 afterColon
+          let (_, afterClose) ← expectSymbol afterParameterType ")"
+          let (_, afterArrow) ← expectSymbol afterClose "->"
+          let (resultType, afterResultType) ←
+            parseSourceType 129 1 afterArrow
+          let (_, afterEquals) ← expectSymbol afterResultType "="
+          let (body, afterBody) ←
+            parseExpression (tokens.length * 4 + 1) 1 0 afterEquals
+          validateParsedExprDepth body (tokens.length + 1)
+          let (finish, remaining) ← expectSymbol afterBody ";"
+          pure (
+            .function name parameter parameterType resultType body
+              (coverSpan start.span finish.span),
+            remaining
+          )
+
+private def parseDeclarationsFuel (fuel : Nat)
+    (reversedDeclarations : List ParsedDeclaration)
+    (seenNames : List (String × SourceLexSpan))
+    (tokens : List SourceToken) :
+    Except SourceParserError (List ParsedDeclaration × List SourceToken) := do
+  match fuel with
+  | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+  | Nat.succ remainingFuel =>
+      let startsDeclaration :=
+        match tokens with
+        | token :: _ =>
+            token.kind == .identifier &&
+              (token.value == "let" || token.value == "fn")
+        | [] => false
+      if !startsDeclaration then
+        pure (reversedDeclarations.reverse, tokens)
+      else
+        let (declaration, remaining) ← parseDeclaration tokens
+        let name := declarationName declaration
+        match seenNames.find? (fun entry => entry.1 == name) with
+        | some (_, previous) =>
+            throw {
+              code := "E_DUPLICATE_DECLARATION"
+              span := declarationSpan declaration
+              previousSpan := some previous
+            }
+        | none =>
+            let nextSeen := (name, declarationSpan declaration) :: seenNames
+            parseDeclarationsFuel remainingFuel
+              (declaration :: reversedDeclarations) nextSeen remaining
+
+/-- Parse a complete v0.1 module, preserving source names and source spans. -/
+def parseModuleSource (source : String) (sourceName : String := "<source>") :
+    Except SourceParserError ParsedModule := do
+  let tokens ←
+    match lexSource source sourceName with
+    | .ok tokens => pure tokens
+    | .error error => throw (lexErrorToParserError sourceName error)
+  let (start, afterModule) ← expectKeyword tokens "module"
+  let (moduleName, _, afterModulePath) ←
+    parseModulePath (tokens.length + 1) afterModule
+  let (_, afterHeader) ← expectSymbol afterModulePath ";"
+  let (imports, afterImports) ←
+    parseImportsFuel (tokens.length + 1) [] afterHeader
+  let (declarations, afterDeclarations) ←
+    parseDeclarationsFuel (tokens.length + 1) [] [] afterImports
+  let (runExpression, afterRun) ←
+    match matchKeyword afterDeclarations "run" with
+    | none => pure (none, afterDeclarations)
+    | some (_, afterRunKeyword) => do
+        let (expression, remaining) ←
+          parseExpression (tokens.length * 4 + 1) 1 0 afterRunKeyword
+        validateParsedExprDepth expression (tokens.length + 1)
+        let (_, afterSemicolon) ← expectSymbol remaining ";"
+        pure (some expression, afterSemicolon)
+  match afterRun with
+  | [eof] =>
+      if eof.kind == .eof then
+        pure {
+          name := moduleName
+          imports := imports
+          declarations := declarations
+          runExpression := runExpression
+          span := coverSpan start.span eof.span
+        }
+      else throw (parserError "E_UNEXPECTED_TOKEN" eof.span)
+  | token :: _ => throw (parserError "E_UNEXPECTED_TOKEN" token.span)
+  | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
+
 /-- Source-span JSON projection used by independent parser/certificate fixtures. -/
 def spanToJson (span : SourceLexSpan) : Json :=
   Json.mkObj [
@@ -445,6 +637,49 @@ def parsedExprToJson : ParsedExpr → Json
         ("body", parsedExprToJson body),
         ("span", spanToJson span)
       ]
+
+/-- JSON projection for one source import, retaining its original span. -/
+def parsedImportToJson (imported : ParsedImport) : Json :=
+  Json.mkObj [
+    ("module_name", Json.str imported.moduleName),
+    ("span", spanToJson imported.span)
+  ]
+
+/-- JSON projection for a source declaration before name resolution. -/
+def parsedDeclarationToJson : ParsedDeclaration → Json
+  | .value name declaredType value span =>
+      Json.mkObj [
+        ("tag", Json.str "value"),
+        ("name", Json.str name),
+        ("declared_type", sourceTypeToJson declaredType),
+        ("value", parsedExprToJson value),
+        ("span", spanToJson span)
+      ]
+  | .function name parameter parameterType resultType body span =>
+      Json.mkObj [
+        ("tag", Json.str "function"),
+        ("name", Json.str name),
+        ("parameter", Json.str parameter),
+        ("parameter_type", sourceTypeToJson parameterType),
+        ("result_type", sourceTypeToJson resultType),
+        ("body", parsedExprToJson body),
+        ("span", spanToJson span)
+      ]
+
+/-- JSON projection of a complete source module AST. -/
+def parsedModuleToJson (module : ParsedModule) : Json :=
+  Json.mkObj [
+    ("name", Json.str module.name),
+    ("imports", Json.arr (module.imports.toArray.map parsedImportToJson)),
+    ("declarations",
+      Json.arr (module.declarations.toArray.map parsedDeclarationToJson)),
+    ("run_expression",
+      match module.runExpression with
+      | none => Json.null
+      | some expression => parsedExprToJson expression),
+    ("span", spanToJson module.span)
+  ]
+
 
 end SourceParsing
 end Arithion
