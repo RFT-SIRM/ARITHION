@@ -2,6 +2,7 @@ import Arithion.QEquality.PairRefinement
 import Arithion.SourcePreservation
 import Arithion.ResolverCertificate
 import Arithion.ResolverCertificateJson
+import Arithion.ModuleNamespaceCorrespondence
 import Arithion.SourceCoreEvaluation
 import Arithion.SourceParsingCorrectness
 
@@ -49,6 +50,9 @@ import Arithion.SourceParsingCorrectness
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_atMostOne
 #print axioms Arithion.ResolverCertificateJson.validModuleRecords_directImportProjection
 #print axioms Arithion.ResolverCertificateJson.validModuleDeclarationTyping_sound
+#print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_eq_some_iff
+#print axioms Arithion.ModuleNamespaceCorrespondence.lookupModuleGlobalName_hasDeclarationOrigin
+#print axioms Arithion.ModuleNamespaceCorrespondence.moduleDeclaration_lookupModuleGlobalName
 
 #print axioms Arithion.SourcePreservation.lowerContext_agreement
 #print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
