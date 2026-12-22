@@ -58,5 +58,6 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
 #print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.lookup
 #print axioms Arithion.SourceCoreEvaluation.lower_preserves_evaluation
+#print axioms Arithion.SourceParsing.parseIdentifier_success_shape
 #print axioms Arithion.SourceParsingCorrectness.parseSourceType_sourceTypeTokens
 #print axioms Arithion.SourceParsingSoundness.parseSourceType_success_shapes

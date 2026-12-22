@@ -94,6 +94,72 @@ def parseIdentifier (tokens : List SourceToken) :
   | _ :: rest => pure (token.value, token.span, rest)
   | [] => throw (parserError "E_EXPECTED_IDENTIFIER" token.span)
 
+/--
+The selected Except error instance implements the generic exception operation
+by the corresponding Except.error constructor.
+-/
+private theorem sourceParserThrow_eq {α : Type} (error : SourceParserError) :
+    (MonadExceptOf.throw (ε := SourceParserError) error : Except SourceParserError α) =
+      Except.error error := by
+  rfl
+
+/--
+A successful identifier parse consumes one identifier token, returning its
+spelling and span without changing the remaining token suffix.
+-/
+theorem parseIdentifier_success_shape
+    {tokens : List SourceToken} {name : String}
+    {span : SourceLexSpan} {remaining : List SourceToken}
+    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
+    ∃ token, tokens = token :: remaining ∧
+      token.kind = .identifier ∧ token.value = name ∧ token.span = span := by
+  cases tokens with
+  | nil =>
+      simp [parseIdentifier, sourceParserThrow_eq,
+        Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+  | cons token tail =>
+      cases token with
+      | mk kind value tokenSpan =>
+          cases kind with
+          | number =>
+              have hKind :
+                  (SourceTokenKind.number != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, hKind, sourceParserThrow_eq,
+                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+          | symbol =>
+              have hKind :
+                  (SourceTokenKind.symbol != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, hKind, sourceParserThrow_eq,
+                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+          | eof =>
+              have hKind :
+                  (SourceTokenKind.eof != SourceTokenKind.identifier) = true := by
+                decide
+              simp [parseIdentifier, hKind, sourceParserThrow_eq,
+                Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+          | identifier =>
+              have hKind :
+                  (SourceTokenKind.identifier != SourceTokenKind.identifier) = false := by
+                decide
+              by_cases hReserved :
+                  value = "module" ∨ value = "import" ∨ value = "let" ∨
+                    value = "fn" ∨ value = "run" ∨ value = "lambda" ∨
+                    value = "in" ∨ value = "true" ∨ value = "false"
+              · simp [parseIdentifier, hKind, hReserved, sourceParserThrow_eq,
+                  Bind.bind, Pure.pure, Except.bind, Except.pure, Except.instMonad] at accepted
+              · by_cases hTooLong : 128 < value.toList.length
+                · simp [parseIdentifier, hKind, hReserved, hTooLong,
+                    sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
+                    Except.pure, Except.instMonad] at accepted
+                · simp [parseIdentifier, hKind, hReserved, hTooLong,
+                    sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
+                    Except.pure, Except.instMonad] at accepted
+                  rcases accepted with ⟨rfl, rfl, rfl⟩
+                  exact ⟨{ kind := .identifier, value := value, span := tokenSpan },
+                    rfl, rfl, rfl, rfl⟩
+
 /-- Convert bounded ASCII decimal digits to a natural number. -/
 private def decimalNat (digits : List Char) : Nat :=
   digits.foldl
