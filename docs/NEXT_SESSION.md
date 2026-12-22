@@ -6,11 +6,9 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current verified default HEAD: `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
-- PR [#11](https://github.com/RFT-SIRM/ARITHION/pull/11) merged the exact JSON-traversal/decoded-`SourceExpr` variable-occurrence path-and-ID correspondence.
-- Post-merge CI [51056002404](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056002404) passed both jobs on this exact HEAD.
-- Merged resolver milestones: PRs #4–#11; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
-- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
+- Current base snapshot: `0b3a48ef017f769af295806571b1be93a6ae2f47`; handoff CI [51056532234](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056532234) passed both jobs.
+- Merged resolver milestones: PRs #4–#11; see README, roadmap, and the v2 certificate specification for formal results.
+- Active branch: `research/python-ast-certificate-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
 
 ## Included implementation
 
@@ -152,12 +150,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: arbitrary Python parser-AST correspondence
+## Next milestone: universal parser refinement and run-expression boundary
 
-1. Relate Python parser expression constructors to decoded `SourceExpr` constructors across the complete bounded expression grammar, not only the nested-shadowing fixtures.
-2. Add a deterministic cross-check over generated bounded source expressions: parser AST → resolver certificate JSON → Lean-decoded expression, comparing type tags, structural paths, source spellings, and resolved IDs.
-3. Cover declarations, imports, module order, top-level function parameters, lambda/local-let binders, and final `run` expressions in the same generated suite.
-4. Keep a universal formal parser-refinement proof and source-to-core/runtime denotational preservation as separate obligations; do not label the Python frontend proof-complete on finite tests alone.
+1. Decide whether the root `run` expression should remain intentionally outside certificate v2 or be represented in a separately versioned source-program certificate.
+2. If universal frontend guarantees are required, formalize a grammar/decoder relation and a separate proof or verified parser for token-to-AST construction; finite Python regression coverage is not such a proof.
+3. Keep module namespace construction, name allocation, and source-to-core/runtime denotational preservation as distinct obligations.
+4. Do not describe the Python frontend/runtime as Lean-proved solely from the certificate regression chain.
 
 ## Change discipline
 

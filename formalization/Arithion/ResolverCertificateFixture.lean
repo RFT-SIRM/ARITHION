@@ -431,9 +431,12 @@ def main (args : List String) : IO Unit := do
     throw <| IO.userError "expected a one-module resolver certificate fixture path"
   let some multiPath := (args.drop 1).head? |
     throw <| IO.userError "expected a multi-module resolver certificate fixture path"
+  let some astPath := (args.drop 2).head? |
+    throw <| IO.userError "expected an all-expression-nodes AST correspondence fixture path"
   let primaryRaw ← IO.FS.readFile primaryPath
   let multiRaw ← IO.FS.readFile multiPath
   let _ ← checkFixture primaryPath
   let _ ← checkFixture multiPath
+  let _ ← checkFixture astPath
   checkSingleModuleNegativeCases primaryRaw
   checkMultiModuleNegativeCases multiRaw
