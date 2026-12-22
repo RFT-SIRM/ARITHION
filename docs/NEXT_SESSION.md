@@ -6,14 +6,16 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
-- Current verified source baseline: `aaac6ba0d0d6244d4d1878e14c0d45602bb4e770`.
+- Current verified source baseline: `dd4a6d60c7c3235c3f11136bccb713ef3a433f4c`.
+- PR [#18](https://github.com/RFT-SIRM/ARITHION/pull/18) pinned and formalized the v0.1 source-lexer contract; squash merge `dd4a6d60c7c3235c3f11136bccb713ef3a433f4c`.
+- PR #18 push CI [51088666015](https://github.com/RFT-SIRM/ARITHION/actions/runs/51088666015), PR CI [51088908766](https://github.com/RFT-SIRM/ARITHION/actions/runs/51088908766), and post-merge CI [51089142511](https://github.com/RFT-SIRM/ARITHION/actions/runs/51089142511) passed on the corresponding exact commits.
 - PR [#17](https://github.com/RFT-SIRM/ARITHION/pull/17) added Lean big-step operational semantics and the source-to-core evaluation-simulation theorem.
 - PR #17 squash merge: `aaac6ba0d0d6244d4d1878e14c0d45602bb4e770`; post-merge CI [51085070996](https://github.com/RFT-SIRM/ARITHION/actions/runs/51085070996) passed on this exact HEAD.
 - PR [#16](https://github.com/RFT-SIRM/ARITHION/pull/16) added flattened-program typing evidence; squash merge `751e8e0c297931711da08ec2df51b536a3d51de1`.
 - PR [#15](https://github.com/RFT-SIRM/ARITHION/pull/15) added the source-program certificate v1 root-`run` envelope; squash merge `d3305c6133dbad6847ef79d275b9c4b431036dc4`.
 - PR [#14](https://github.com/RFT-SIRM/ARITHION/pull/14) added proof-carrying source declaration typing to resolver v2; squash merge `5bdc68be222a7f95af159a1ce50b859e7a648698`.
 - PR [#13](https://github.com/RFT-SIRM/ARITHION/pull/13) remains the four-module transitive-import and expanded expression-AST correspondence milestone.
-- Merged resolver/source-formal milestones: PRs #4–#17; see README, roadmap, and specifications for exact proof results and trust boundaries.
+- Merged resolver/source-formal milestones: PRs #4–#18; see README, roadmap, and specifications for exact proof results and trust boundaries.
 - No open PRs. Retain merged research branches for traceability; start new work from the live default ref.
 
 ## Included implementation
@@ -33,14 +35,15 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-Latest post-merge CI: Actions [51085070996](https://github.com/RFT-SIRM/ARITHION/actions/runs/51085070996), successful on exact default HEAD `aaac6ba0d0d6244d4d1878e14c0d45602bb4e770`.
+Latest post-merge CI: Actions [51089142511](https://github.com/RFT-SIRM/ARITHION/actions/runs/51089142511), successful on exact default HEAD `dd4a6d60c7c3235c3f11136bccb713ef3a433f4c`.
 
-- Python: 318 unit tests, `compileall`, and all nine exact examples.
-- Lean: all ten build jobs.
+- Python: 325 unit tests, `compileall`, and all nine exact examples.
+- Lean: all eleven build jobs.
+- The new source-lexer fixture runner accepted 10 Python-generated cases, including every code point in the pinned whitespace set, comment termination, line/column accounting, greedy symbols, rational adjacency, Unicode non-whitespace failures, and astral-code-point offsets.
 - The fixed one-module, generated three-module, and expanded four-module certificates pass the typed resolver decoder; the four-module source-program fixture includes all 25 reachable declarations, 2 root-run local binders, and 3 resolved root-run variable occurrences.
 - The root-run negative fixture with a forged result type is rejected.
 - AxiomAudit includes the operational theorem: `EnvironmentCorrespondence.lookup` depends on `[propext]`; `lower_preserves_evaluation` depends on `[propext, Classical.choice, Quot.sound]`.
-- A pre-existing non-fatal linter warning remains at `formalization/Arithion/ResolverCertificate.lean:566` (unused simp argument `ContextDomain`). The new source/core evaluation module builds without Lean errors or `sorry` declarations.
+- The source-lexer module builds without new linter warnings or `sorry` declarations. One pre-existing non-fatal warning remains at `formalization/Arithion/ResolverCertificate.lean:566` (unused simp argument `ContextDomain`).
 
 ## Trust boundary
 
@@ -48,7 +51,23 @@ Lean formalizes the closed Q-equality semantics and selected rational-pair corre
 
 The new `Arithion.SourceCoreEvaluation` module defines big-step semantics for the resolved source/core fragment (Rat, Gaussian rationals, Bool, lexical lookup, arithmetic, equality, lambdas, call-by-value application, and non-recursive let). `lower_preserves_evaluation` proves simulation between those two Lean semantics with structurally corresponding result values and closure environments.
 
-This is not a proof of the executable Python frontend/runtime. The parser, arbitrary-input AST correspondence, Python module namespace builder, Python exporter, emitted core terms, and Python evaluator remain outside the formal theorem. In particular, the Lean semantic model stores whole corresponding lexical environments in closures, while the Python evaluator captures only free variables. Do not describe Python source programs or runtime execution as Lean-proved. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
+`Arithion.SourceLexing` now provides a bounded Lean reference tokenizer for the v0.1 lexical rules. The Python implementation uses the same fixed 29-code-point Python 3.13 whitespace set; comments terminate only at LF or EOF; line numbers advance only at LF; offsets and columns count Unicode scalar values. CI compares the actual Python lexer against the Lean reference on a 10-case generated corpus, including all whitespace code points.
+
+This is finite cross-implementation lexical evidence, not a proof that the Python tokenizer agrees for every possible input. The parser's AST construction for arbitrary input, grammar refinement, Python module namespace builder, exporter, emitted core terms, and Python evaluator remain outside the formal theorem. In particular, the Lean semantic model stores whole corresponding lexical environments in closures, while the Python evaluator captures only free variables. Do not describe Python source programs or runtime execution as Lean-proved. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
+
+## Source lexer v0.1 — fixed lexical contract and Lean reference
+
+PR [#18](https://github.com/RFT-SIRM/ARITHION/pull/18) pinned the lexical behavior already implemented by the Python lexer and added an independently executable Lean reference.
+
+- Merge commit: `dd4a6d60c7c3235c3f11136bccb713ef3a433f4c`.
+- The language specification lists the exact 29 Python 3.13 `str.isspace()` code points; the Python lexer now uses that fixed set rather than delegating behavior to the host runtime's Unicode database.
+- Line comments end only at LF or EOF. CR and U+2028/U+2029 do not terminate comments.
+- Only LF advances line numbers. Offsets and columns count Unicode scalar values; tabs count as one column. Lone surrogates are rejected as outside the source alphabet.
+- `Arithion.SourceLexing.lexSource` implements greedy `->`, `=>`, and `==`; contiguous rational tokens; ASCII identifiers; punctuation; comments; EOF token accounting; and source/token limits.
+- CI's fixture generator calls the actual Python `_Lexer`, then the Lean fixture runner compares token classes, values, offsets, line/column spans, and unexpected-character results.
+- The corpus has 10 cases. One case enumerates every whitespace code point in the explicit set; others cover CRLF, CR-only and Unicode separators, comments, greedy symbols, rational adjacency, non-whitespace Unicode, and astral characters.
+- Post-merge CI [51089142511](https://github.com/RFT-SIRM/ARITHION/actions/runs/51089142511) passed: 325 Python tests and 11 Lean build jobs; all 10 lexer cases were accepted by the Lean reference.
+- Boundary: this is finite cross-implementation evidence for the tokenizer. It is not a proof of Python lexer equivalence for arbitrary strings or a parser/AST refinement theorem.
 
 ## Source language v0.1 — parser, resolver, and typed lowering merged
 
@@ -70,7 +89,7 @@ The module compiler:
 
 Resource bounds include 128 reachable modules, 4,096 source-map entries, 8,000,000 reachable source characters, 256 top-level declarations, and expression AST depth 128. The AST-depth guard also catches long left-associative chains.
 
-Regression coverage: the project suite now contains 316 unit tests. The independent source-AST/certificate regression covers the complete bounded serialized expression grammar, source type forms, four-module transitive imports, direct-import-only visibility, precedence/associativity, nested calls, and repeated-name binder identity. The CI runs `examples/module_execution.py`, which compiles and executes a two-module program exactly.
+Regression coverage: the project suite now contains 325 unit tests. The independent source-AST/certificate regression covers the complete bounded serialized expression grammar, source type forms, four-module transitive imports, direct-import-only visibility, precedence/associativity, nested calls, and repeated-name binder identity. The CI runs `examples/module_execution.py`, which compiles and executes a two-module program exactly.
 
 This frontend is implemented in Python. The Lean Q-equality development does not prove parsing, module resolution, elaboration, or source-to-IR preservation. No compiled source program is `KERNEL-CHECKED` solely because it compiles.
 
@@ -226,14 +245,16 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: connect the Python frontend/runtime to the Lean model
+## Next milestone: formal parser and frontend refinement
 
-1. Formalize the bounded token and grammar model from `spec/language-v0.1.md`. Begin with lexical/tokenizer conformance and exact source-span rules; do not claim universal parser refinement from the finite AST oracle.
-2. Prove or construct a checkable correspondence from arbitrary bounded Python parser output to the Lean source AST. Keep malformed-input rejection and resource limits explicit.
-3. Relate Python module graph ordering, direct-import namespace construction, generated internal IDs, and the Lean decoded namespace model for arbitrary accepted source maps.
-4. Define the Python runtime closure relation against the Lean closure semantics. The relation must account for Python's free-variable capture subset rather than assuming whole-environment identity.
-5. Establish that Python compilation emits exactly the core term represented by the Lean lowering, then connect Python evaluation results to `CoreEvaluates`. Do not merge these proof obligations into one theorem before each interface is explicit.
-6. Preserve the versioned v2/v1 certificate formats; do not reopen them absent a concrete mismatch or soundness defect.
+1. Implement a Lean parser over `SourceLexing.lexSource` tokens for the declared v0.1 grammar. Keep parser cursor, precedence climbing, nesting limits, error codes, and half-open spans explicit.
+2. Map Lean parser outputs to the existing `SourceExpr`/`SourceType` model and module/declaration structures. Resolve representation differences deliberately: declaration annotations and names are syntactic before they become certified numeric IDs.
+3. Generate parser fixtures from the actual Python `parse_module` and compare the complete AST projection, including spans and diagnostics, against the Lean parser. Treat these fixtures as finite evidence only.
+4. After the parser model is stable, prove parser correctness for arbitrary bounded token streams by structural induction over grammar productions, and separately show Python parser correspondence or replace the executable parser with the verified implementation.
+5. Relate Python module graph ordering, direct-import namespace construction, generated internal IDs, and the Lean decoded namespace model for arbitrary accepted source maps.
+6. Define the Python runtime closure relation against the Lean closure semantics; account for Python's free-variable capture subset rather than assuming whole-environment identity.
+7. Establish Python compiler-output correspondence with the Lean lowering, then connect Python evaluation results to `CoreEvaluates`. Keep each interface and proof obligation separate.
+8. Preserve resolver certificate v2 and source-program certificate v1; do not reopen them without a concrete mismatch or soundness defect.
 
 ## Change discipline
 
