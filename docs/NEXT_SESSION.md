@@ -6,9 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current base snapshot: `0b3a48ef017f769af295806571b1be93a6ae2f47`; handoff CI [51056532234](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056532234) passed both jobs.
-- Merged resolver milestones: PRs #4–#11; see README, roadmap, and the v2 certificate specification for formal results.
-- Active branch: `research/python-ast-certificate-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
+- Current verified default HEAD: `833ee57d717214f9185fb6908561798a92d06c36`.
+- PR [#12](https://github.com/RFT-SIRM/ARITHION/pull/12) merged an independent Python-AST-to-v2-certificate correspondence regression and a third Lean-decoded grammar fixture.
+- Post-merge CI [51060908196](https://github.com/RFT-SIRM/ARITHION/actions/runs/51060908196) passed both jobs on this exact HEAD.
+- Merged resolver milestones: PRs #4–#12; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
+- No open PRs. The merged feature branch is retained for traceability; start the next coherent branch from the live default ref.
 
 ## Included implementation
 
@@ -27,12 +29,14 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-Latest post-merge CI: Actions [51056002404](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056002404), successful on exact default HEAD `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
+Latest post-merge CI: Actions [51060908196](https://github.com/RFT-SIRM/ARITHION/actions/runs/51060908196), successful on exact default HEAD `833ee57d717214f9185fb6908561798a92d06c36`.
 
-- Python: 315 unit tests, `compileall`, and all nine exact examples.
-- Lean: all nine build targets; fixed one-module and generated three-module v2 fixtures decoded with proof-carrying variable-occurrence evidence and exact path/ID correspondence; fourteen single-module and eleven multi-module malformed variants rejected.
-- Fixture evidence counts: 1 variable occurrence in the fixed document and 11 in the generated three-module document.
-- AxiomAudit includes `validatedVariableOccurrences_pathIdCorrespondence`; transitive dependencies are `propext`, `Classical.choice`, and `Quot.sound`. No project-specific axiom was introduced.
+- Python: 316 unit tests, `compileall`, and all nine exact examples.
+- The new independent AST oracle test passed and also compiled the rich source map to a `Rat` root result.
+- Lean: all nine build targets; fixed one-module, existing three-module, and new rich three-module certificates decoded with proof-carrying occurrence evidence and exact path/ID correspondence.
+- Fixture occurrence counts: 1 (fixed), 11 (existing multi-module), and 20 (rich full-expression fixture).
+- Lean rejected fourteen single-module and eleven multi-module malformed variants.
+- AxiomAudit remains unchanged by this regression-only milestone; no theorem or axiom was added.
 
 ## Trust boundary
 
@@ -97,6 +101,16 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
 
+PR [#12](https://github.com/RFT-SIRM/ARITHION/pull/12) added an independent Python-AST-to-certificate oracle and a full-expression Lean fixture.
+
+- Merge commit and current default HEAD: `833ee57d717214f9185fb6908561798a92d06c36`.
+- Post-merge Actions [51060908196](https://github.com/RFT-SIRM/ARITHION/actions/runs/51060908196) passed both jobs.
+- The oracle parses source modules directly and independently projects module order, direct-import namespaces, global/binder IDs and paths, spelling, types, expressions, dependency edges, and ordered declarations; it does not call exporter or compiler-private helpers.
+- Coverage includes all seven expression AST classes and all four source type forms. The source map includes an unreachable module and a root `run` expression.
+- The rich source map compiles to a `Rat` result. Resolver certificate v2 intentionally omits the root `run` expression.
+- CI decodes the generated rich three-module certificate in Lean and confirms exact path/ID correspondence for all 20 variable occurrences.
+- This is finite implementation evidence, not a universal proof of the Python lexer/parser.
+
 PR [#11](https://github.com/RFT-SIRM/ARITHION/pull/11) completed exact correspondence between JSON variable occurrence traversal and the decoded Lean `SourceExpr` tree.
 
 - Merge commit and current implementation HEAD: `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
@@ -150,12 +164,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: universal parser refinement and run-expression boundary
+## Next milestone: direct-import graph breadth and remaining formal boundary
 
-1. Decide whether the root `run` expression should remain intentionally outside certificate v2 or be represented in a separately versioned source-program certificate.
-2. If universal frontend guarantees are required, formalize a grammar/decoder relation and a separate proof or verified parser for token-to-AST construction; finite Python regression coverage is not such a proof.
-3. Keep module namespace construction, name allocation, and source-to-core/runtime denotational preservation as distinct obligations.
-4. Do not describe the Python frontend/runtime as Lean-proved solely from the certificate regression chain.
+1. Extend the independent AST oracle to a transitive import graph and assert that namespaces and external-name IDs contain direct imports only, not re-exports.
+2. Add a small deterministic corpus of expression trees with varied associativity, precedence, and nested shadowing, then run each through the same independent AST → JSON → Lean fixture chain.
+3. Keep the universal Python lexer/parser refinement, serialization of the root `run` expression (if desired), and source-to-core/runtime denotational preservation as separate obligations.
+4. Do not describe the Python frontend as formally verified based only on finite regression coverage.
 
 ## Change discipline
 
