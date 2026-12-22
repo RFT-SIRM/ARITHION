@@ -5,7 +5,7 @@ Start from the live repository state and this file. Verify the latest Actions ru
 ## Current repository state — 2026-12-22
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is still named `Основной`, now at `e9f8912148680d62898fffba692edee148fdc758`. The separate `main` branch remains an older, non-default ref at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`. The branch-name cleanup is pending; do not create another `main` branch.
+- GitHub's configured default branch is still named `Основной`, now at `1a7217a7ff997af7a3d861fbc96636bcb624af71`. The separate `main` branch remains an older, non-default ref at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`. The branch-name cleanup is pending; do not create another `main` branch.
 - PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications. Curated squash merge: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
 - PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed on that exact default HEAD.
 - M2 — source language and elaboration — is complete. Its Lean-model theorems, finite Python conformance evidence, and explicit trust boundary remain documented below and in README.
@@ -38,7 +38,7 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Latest verified implementation evidence
 
-The integrated M3 implementation is at default-branch HEAD [`e9f8912148680d62898fffba692edee148fdc758`](https://github.com/RFT-SIRM/ARITHION/commit/e9f8912148680d62898fffba692edee148fdc758). Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed on that exact SHA.
+The integrated M3 implementation is at default-branch HEAD [`1a7217a7ff997af7a3d861fbc96636bcb624af71`](https://github.com/RFT-SIRM/ARITHION/commit/1a7217a7ff997af7a3d861fbc96636bcb624af71). Default-branch CI [#51159621830](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159621830) passed on that exact SHA; it includes the PR #25 merge and current continuation handoff.
 
 - Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 example checked by both v0.2 verifiers.
 - Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.
