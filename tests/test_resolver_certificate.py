@@ -269,7 +269,30 @@ class ResolverOrderCertificateTests(unittest.TestCase):
                 ("bridge.math", "through", ("let_name",)),
             },
         )
-        all_ids = [item["id"] for item in certificate["name_table"]]
+        name_table = certificate["name_table"]
+        global_entries = [item for item in name_table if item["kind"] == "global"]
+        binder_entries = [item for item in name_table if item["kind"] == "binder"]
+
+        global_keys = [
+            (item["module"], item["declaration"]) for item in global_entries
+        ]
+        self.assertEqual(global_keys, sorted(global_keys))
+        self.assertEqual(
+            [item["id"] for item in global_entries],
+            list(range(len(global_entries))),
+        )
+
+        binder_keys = [
+            (item["module"], item["declaration"], tuple(item["path"]))
+            for item in binder_entries
+        ]
+        self.assertEqual(binder_keys, sorted(binder_keys))
+        self.assertEqual(
+            [item["id"] for item in binder_entries],
+            list(range(len(global_entries), len(name_table))),
+        )
+
+        all_ids = [item["id"] for item in name_table]
         self.assertEqual(sorted(all_ids), list(range(len(all_ids))))
 
         higher = next(
