@@ -7,7 +7,7 @@ Start from the live default branch and this file. Verify the latest Actions run 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`.
 - Source/compiler integration HEAD: `3198bc90d7d8298245bfec9d939234ff4803ad4b`.
-- This handoff refresh is recorded in commit `1f04ae85bf47a0c09cb8e23fc164365bce24a674`.
+- Handoff history includes refresh commits `1f04ae85bf47a0c09cb8e23fc164365bce24a674` and `8983c38f35f8c75af0b2d2d3b5f9f2cf2d486f8b`.
 - Core integration PR: [#1](https://github.com/RFT-SIRM/ARITHION/pull/1), merged by squash.
 - Source parser PR: [#2](https://github.com/RFT-SIRM/ARITHION/pull/2), merged by squash.
 - Module compiler PR: [#3](https://github.com/RFT-SIRM/ARITHION/pull/3), merged by squash.
@@ -15,7 +15,7 @@ Start from the live default branch and this file. Verify the latest Actions run 
 - Module compiler push CI: [50998278587](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998278587) — Python and Lean jobs passed.
 - Module compiler PR CI: [50998437556](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998437556) — Python and Lean jobs passed.
 - Post-merge source/compiler CI: [50998586847](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998586847) — Python and Lean jobs passed.
-- Handoff refresh CI: [50998836816](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998836816) — verify status before further work.
+- Verified handoff refresh CI: [50998980143](https://github.com/RFT-SIRM/ARITHION/actions/runs/50998980143) — Python and Lean jobs passed on commit `8983c38f35f8c75af0b2d2d3b5f9f2cf2d486f8b`.
 - Parser/compiler research branches are retained for traceability. Historical branches should not be deleted without checking their unique content.
 - No open pull requests remain.
 
