@@ -88,4 +88,10 @@ import Arithion.SourceParsingSoundness
 #print axioms Arithion.SourceParsing.parseExpression_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionLambda_success_suffix
 #print axioms Arithion.SourceParsing.parseExpressionLet_success_suffix
-
+#print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.filter
+#print axioms Arithion.SourceCoreEvaluation.EnvironmentCorrespondence.capture
+#print axioms Arithion.SourceCoreEvaluation.lookupSourceEnvironment_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupCoreEnvironment_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupSourceEnvironment_after_capture
+#print axioms Arithion.SourceCoreEvaluation.lookupCoreEnvironment_after_capture
+#print axioms Arithion.SourceCoreEvaluation.ValueCorrespondence.closure_captured

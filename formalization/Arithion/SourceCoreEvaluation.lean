@@ -428,5 +428,191 @@ example :
   lower_preserves_evaluation EnvironmentCorrespondence.nil
     shadowingApplication_evaluates
 
+
+/--
+The names retained by a source closure are exactly the names used freely in
+its body, excluding the lambda parameter. SourceUses is the structural
+free-use relation used by source typing and lowering.
+-/
+def sourceClosureCaptures (parameter : Name) (body : SourceExpr) (name : Name) : Prop :=
+  name ≠ parameter ∧ SourceUses name body
+
+/--
+Restrict an environment to bindings whose names are free in the lambda body.
+Filtering preserves the original order, including shadowed bindings with the
+same name, so first-binding lookup remains unchanged.
+-/
+noncomputable def captureEnvironment {α : Type}
+    (parameter : Name) (body : SourceExpr)
+    (environment : List (Name × α)) : List (Name × α) := by
+  classical
+  exact environment.filter
+    (fun binding => decide (sourceClosureCaptures parameter body binding.1))
+
+/-- Filtering corresponding environments by the same name predicate preserves correspondence. -/
+theorem EnvironmentCorrespondence.filter
+    {sourceEnvironment : SourceEnvironment}
+    {coreEnvironment : CoreEnvironment}
+    (corresponds :
+      EnvironmentCorrespondence sourceEnvironment coreEnvironment)
+    (keep : Name → Prop) :
+    EnvironmentCorrespondence
+      (sourceEnvironment.filter fun binding => decide (keep binding.1))
+      (coreEnvironment.filter fun binding => decide (keep binding.1)) := by
+  classical
+  induction sourceEnvironment generalizing coreEnvironment with
+  | nil =>
+      cases corresponds
+      rfl
+  | cons head tail ih =>
+      rcases head with ⟨headName, headValue⟩
+      cases corresponds with
+      | cons headCorresponds tailCorresponds =>
+          by_cases retained : keep headName
+          · have retainedBool : decide (keep headName) = true :=
+              of_decide_eq_true retained
+            simpa [retainedBool] using
+              EnvironmentCorrespondence.cons headCorresponds
+                (ih tailCorresponds)
+          · have droppedBool : decide (keep headName) = false :=
+              of_decide_eq_false retained
+            simpa [droppedBool] using ih tailCorresponds
+
+/-- Python-style free-variable capture preserves source/core environment correspondence. -/
+theorem EnvironmentCorrespondence.capture
+    {sourceEnvironment : SourceEnvironment}
+    {coreEnvironment : CoreEnvironment}
+    (corresponds :
+      EnvironmentCorrespondence sourceEnvironment coreEnvironment)
+    (parameter : Name) (body : SourceExpr) :
+    EnvironmentCorrespondence
+      (captureEnvironment parameter body sourceEnvironment)
+      (captureEnvironment parameter body coreEnvironment) := by
+  classical
+  exact EnvironmentCorrespondence.filter corresponds
+    (sourceClosureCaptures parameter body)
+
+/-- Filtering out unused bindings leaves source lookup unchanged for every free body name. -/
+theorem lookupSourceEnvironment_capture
+    {environment : SourceEnvironment}
+    {parameter name : Name} {body : SourceExpr}
+    (notParameter : name ≠ parameter)
+    (used : SourceUses name body) :
+    lookupSourceEnvironment
+      (captureEnvironment parameter body environment) name =
+      lookupSourceEnvironment environment name := by
+  classical
+  have retained : sourceClosureCaptures parameter body name :=
+    ⟨notParameter, used⟩
+  have retainedBool : decide (sourceClosureCaptures parameter body name) = true :=
+    of_decide_eq_true retained
+  induction environment with
+  | nil =>
+      rfl
+  | cons head tail ih =>
+      rcases head with ⟨headName, headValue⟩
+      by_cases same : headName = name
+      · subst headName
+        simp [captureEnvironment, lookupSourceEnvironment, retainedBool]
+      · by_cases headRetained : sourceClosureCaptures parameter body headName
+        · have headRetainedBool :
+              decide (sourceClosureCaptures parameter body headName) = true :=
+            of_decide_eq_true headRetained
+          simpa [captureEnvironment, lookupSourceEnvironment, same,
+            headRetainedBool] using ih
+        · have headDroppedBool :
+              decide (sourceClosureCaptures parameter body headName) = false :=
+            of_decide_eq_false headRetained
+          simpa [captureEnvironment, lookupSourceEnvironment, same,
+            headDroppedBool] using ih
+
+/-- Filtering out unused bindings leaves core lookup unchanged for every free body name. -/
+theorem lookupCoreEnvironment_capture
+    {environment : CoreEnvironment}
+    {parameter name : Name} {body : SourceExpr}
+    (notParameter : name ≠ parameter)
+    (used : SourceUses name body) :
+    lookupCoreEnvironment
+      (captureEnvironment parameter body environment) name =
+      lookupCoreEnvironment environment name := by
+  classical
+  have retained : sourceClosureCaptures parameter body name :=
+    ⟨notParameter, used⟩
+  have retainedBool : decide (sourceClosureCaptures parameter body name) = true :=
+    of_decide_eq_true retained
+  induction environment with
+  | nil =>
+      rfl
+  | cons head tail ih =>
+      rcases head with ⟨headName, headValue⟩
+      by_cases same : headName = name
+      · subst headName
+        simp [captureEnvironment, lookupCoreEnvironment, retainedBool]
+      · by_cases headRetained : sourceClosureCaptures parameter body headName
+        · have headRetainedBool :
+              decide (sourceClosureCaptures parameter body headName) = true :=
+            of_decide_eq_true headRetained
+          simpa [captureEnvironment, lookupCoreEnvironment, same,
+            headRetainedBool] using ih
+        · have headDroppedBool :
+              decide (sourceClosureCaptures parameter body headName) = false :=
+            of_decide_eq_false headRetained
+          simpa [captureEnvironment, lookupCoreEnvironment, same,
+            headDroppedBool] using ih
+
+/--
+After application prepends the parameter binding, every name used by the
+lambda body resolves identically in the full environment and in the
+Python-style captured environment. The parameter itself is deliberately
+absent from the closure snapshot and supplied by the new head binding.
+-/
+theorem lookupSourceEnvironment_after_capture
+    {environment : SourceEnvironment}
+    {parameter name : Name} {body : SourceExpr} {argument : SourceValue}
+    (used : SourceUses name body) :
+    lookupSourceEnvironment
+      ((parameter, argument) ::
+        captureEnvironment parameter body environment) name =
+      lookupSourceEnvironment ((parameter, argument) :: environment) name := by
+  by_cases same : name = parameter
+  · subst name
+    simp [lookupSourceEnvironment]
+  · have parameterDifferent : parameter ≠ name := Ne.symm same
+    simp [lookupSourceEnvironment, parameterDifferent,
+      lookupSourceEnvironment_capture same used]
+
+/-- The corresponding lookup equality for core application environments. -/
+theorem lookupCoreEnvironment_after_capture
+    {environment : CoreEnvironment}
+    {parameter name : Name} {body : SourceExpr} {argument : CoreValue}
+    (used : SourceUses name body) :
+    lookupCoreEnvironment
+      ((parameter, argument) ::
+        captureEnvironment parameter body environment) name =
+      lookupCoreEnvironment ((parameter, argument) :: environment) name := by
+  by_cases same : name = parameter
+  · subst name
+    simp [lookupCoreEnvironment]
+  · have parameterDifferent : parameter ≠ name := Ne.symm same
+    simp [lookupCoreEnvironment, parameterDifferent,
+      lookupCoreEnvironment_capture same used]
+
+/-- Closures remain related when both environments are pruned to free-variable captures. -/
+theorem ValueCorrespondence.closure_captured
+    {parameter : Name} {domain : SourceType} {body : SourceExpr}
+    {sourceEnvironment : SourceEnvironment}
+    {coreEnvironment : CoreEnvironment}
+    (corresponds :
+      EnvironmentCorrespondence sourceEnvironment coreEnvironment) :
+    ValueCorrespondence
+      (.closure parameter domain body
+        (captureEnvironment parameter body sourceEnvironment))
+      (.closure parameter (lowerType domain) (lower body)
+        (captureEnvironment parameter body coreEnvironment)) :=
+  ValueCorrespondence.closure parameter domain body
+    (captureEnvironment parameter body sourceEnvironment)
+    (captureEnvironment parameter body coreEnvironment)
+    (EnvironmentCorrespondence.capture corresponds parameter body)
+
 end SourceCoreEvaluation
 end Arithion
