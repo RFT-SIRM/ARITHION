@@ -648,6 +648,148 @@ theorem parseExpressionRest_stops_at_end
   simp [parseExpressionRest, Pure.pure, Except.pure]
 
 /--
+One recursive step of the precedence-climbing rest parser preserves the exact
+unconsumed token suffix, assuming the expression and rest subparsers do so
+at the smaller fuel bound.
+-/
+theorem parseExpressionRest_success_suffix_step
+    {fuel : Nat}
+    (expressionSuffix :
+      ∀ depth minimumPrecedence tokens expression remaining,
+        parseExpression fuel depth minimumPrecedence tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (restSuffix :
+      ∀ depth minimumPrecedence left tokens expression remaining,
+        parseExpressionRest fuel depth minimumPrecedence left tokens =
+          .ok (expression, remaining) →
+        sourceTokenSuffix remaining tokens)
+    (depth minimumPrecedence : Nat) (left : ParsedExpr)
+    (token : SourceToken) (tail : List SourceToken)
+    (expression : ParsedExpr) (remaining : List SourceToken)
+    (accepted :
+      parseExpressionRest (fuel + 1) depth minimumPrecedence left
+        (token :: tail) = .ok (expression, remaining)) :
+    sourceTokenSuffix remaining (token :: tail) := by
+  by_cases isCall :
+      (token.kind == .symbol && token.value == "(" &&
+        minimumPrecedence <= 30) = true
+  · cases argumentResult :
+      parseExpression fuel (depth + 1) 0 tail with
+    | error argumentError =>
+        simp [parseExpressionRest, isCall, argumentResult,
+          Bind.bind, Except.bind] at accepted
+    | ok argumentPair =>
+        obtain ⟨argument, afterArgument⟩ := argumentPair
+        cases closeResult : expectSymbol afterArgument ")" with
+        | error closeError =>
+            simp [parseExpressionRest, isCall, argumentResult, closeResult,
+              Bind.bind, Except.bind] at accepted
+        | ok closePair =>
+            obtain ⟨closeToken, afterClose⟩ := closePair
+            let called := ParsedExpr.call left argument
+              (coverSpan (parsedExprSpan left) closeToken.span)
+            cases restResult :
+                parseExpressionRest fuel depth minimumPrecedence called afterClose with
+            | error restError =>
+                simp [parseExpressionRest, isCall, argumentResult, closeResult,
+                  restResult, called, Bind.bind, Except.bind] at accepted
+            | ok restPair =>
+                obtain ⟨finalExpression, finalRemaining⟩ := restPair
+                have parsed :
+                    parseExpressionRest (fuel + 1) depth minimumPrecedence left
+                      (token :: tail) =
+                      .ok (finalExpression, finalRemaining) := by
+                  simp [parseExpressionRest, isCall, argumentResult, closeResult,
+                    restResult, called, Bind.bind, Except.bind,
+                    Pure.pure, Except.pure]
+                rw [parsed] at accepted
+                have pairEquality :
+                    (finalExpression, finalRemaining) = (expression, remaining) := by
+                  injection accepted
+                have remainingEq : remaining = finalRemaining :=
+                  (congrArg Prod.snd pairEquality).symm
+                subst remaining
+                have headSuffix : sourceTokenSuffix tail (token :: tail) := by
+                  exact ⟨[token], by simp⟩
+                have argumentSuffix :=
+                  expressionSuffix (depth + 1) 0 tail argument afterArgument argumentResult
+                have closeSuffix := expectSymbol_success_suffix closeResult
+                have restSuffix' :=
+                  restSuffix depth minimumPrecedence called afterClose
+                    finalExpression finalRemaining restResult
+                exact sourceTokenSuffix_trans headSuffix
+                  (sourceTokenSuffix_trans argumentSuffix
+                    (sourceTokenSuffix_trans closeSuffix restSuffix'))
+  · cases operatorResult : operatorPrecedence token with
+    | none =>
+        have parsed :
+            parseExpressionRest (fuel + 1) depth minimumPrecedence left
+              (token :: tail) = .ok (left, token :: tail) := by
+          simp [parseExpressionRest, isCall, operatorResult,
+            Pure.pure, Except.pure]
+        rw [parsed] at accepted
+        have pairEquality : (left, token :: tail) = (expression, remaining) := by
+          injection accepted
+        have remainingEq : remaining = token :: tail :=
+          (congrArg Prod.snd pairEquality).symm
+        subst remaining
+        exact ⟨[], by simp⟩
+    | some precedence =>
+        by_cases operatorAllowed : precedence >= minimumPrecedence
+        · cases rightResult :
+            parseExpression fuel (depth + 1) (precedence + 1) tail with
+          | error rightError =>
+              simp [parseExpressionRest, isCall, operatorResult, operatorAllowed,
+                rightResult, Bind.bind, Except.bind] at accepted
+          | ok rightPair =>
+              obtain ⟨rightExpression, afterRight⟩ := rightPair
+              let combined := ParsedExpr.binary token.value left rightExpression
+                (coverSpan (parsedExprSpan left) (parsedExprSpan rightExpression))
+              cases restResult :
+                  parseExpressionRest fuel depth minimumPrecedence combined afterRight with
+              | error restError =>
+                  simp [parseExpressionRest, isCall, operatorResult, operatorAllowed,
+                    rightResult, restResult, combined, Bind.bind, Except.bind] at accepted
+              | ok restPair =>
+                  obtain ⟨finalExpression, finalRemaining⟩ := restPair
+                  have parsed :
+                      parseExpressionRest (fuel + 1) depth minimumPrecedence left
+                        (token :: tail) = .ok (finalExpression, finalRemaining) := by
+                    simp [parseExpressionRest, isCall, operatorResult, operatorAllowed,
+                      rightResult, restResult, combined, Bind.bind, Except.bind,
+                      Pure.pure, Except.pure]
+                  rw [parsed] at accepted
+                  have pairEquality :
+                      (finalExpression, finalRemaining) = (expression, remaining) := by
+                    injection accepted
+                  have remainingEq : remaining = finalRemaining :=
+                    (congrArg Prod.snd pairEquality).symm
+                  subst remaining
+                  have headSuffix : sourceTokenSuffix tail (token :: tail) := by
+                    exact ⟨[token], by simp⟩
+                  have rightSuffix :=
+                    expressionSuffix (depth + 1) (precedence + 1) tail
+                      rightExpression afterRight rightResult
+                  have restSuffix' :=
+                    restSuffix depth minimumPrecedence combined afterRight
+                      finalExpression finalRemaining restResult
+                  exact sourceTokenSuffix_trans headSuffix
+                    (sourceTokenSuffix_trans rightSuffix restSuffix')
+        · have parsed :
+              parseExpressionRest (fuel + 1) depth minimumPrecedence left
+                (token :: tail) = .ok (left, token :: tail) := by
+            simp [parseExpressionRest, isCall, operatorResult, operatorAllowed,
+              Pure.pure, Except.pure]
+          rw [parsed] at accepted
+          have pairEquality : (left, token :: tail) = (expression, remaining) := by
+            injection accepted
+          have remainingEq : remaining = token :: tail :=
+            (congrArg Prod.snd pairEquality).symm
+          subst remaining
+          exact ⟨[], by simp⟩
+
+/--
 Validate the structural AST depth independently of parser recursion depth.
 This matches Python's post-parse iterative walk, which catches long
 left-associative chains that do not require deep recursive descent.
