@@ -12,6 +12,11 @@ from arithion.language import (
     export_resolver_order_certificate,
     parse_module,
 )
+from arithion.language.compiler import (
+    _build_namespaces,
+    _build_symbols,
+    _load_reachable_modules,
+)
 from arithion.language.syntax import (
     BinaryExpr,
     BooleanExpr,
