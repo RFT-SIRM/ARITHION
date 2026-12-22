@@ -13,11 +13,13 @@ from arithion.language.syntax import (
     BinaryExpr,
     BooleanExpr,
     CallExpr,
+    FunctionDeclaration,
     LambdaExpr,
     LocalLetExpr,
     NameExpr,
     NumberExpr,
     ParseError,
+    ValueDeclaration,
 )
 
 
