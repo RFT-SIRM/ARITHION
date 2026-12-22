@@ -9,11 +9,6 @@ open SourceLexing
 open SourcePreservation
 open Lean
 
-/-- The derived token-kind boolean equality agrees with decidable equality. -/
-@[simp] private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
-    (left == right) = decide (left = right) := by
-  cases left <;> cases right <;> decide
-
 /-- Source expression AST before name resolution; original spellings and spans remain intact. -/
 inductive ParsedExpr where
   | number : Rat → SourceLexSpan → ParsedExpr
@@ -607,6 +602,11 @@ end
 
 /-- A successful expression parse leaves an exact suffix of its input.
 The three mutually recursive parser stages share one fuel-indexed invariant. -/
+/-- Token-kind boolean equality agrees with decidable equality. -/
+private theorem sourceTokenKind_beq_eq (left right : SourceTokenKind) :
+    (left == right) = decide (left = right) := by
+  cases left <;> cases right <;> decide
+
 private theorem expressionParsers_success_suffix :
     ∀ fuel,
       (∀ depth minimumPrecedence tokens expression remaining,
@@ -626,12 +626,16 @@ private theorem expressionParsers_success_suffix :
   | zero =>
       refine ⟨?_, ?_, ?_⟩
       · intro depth minimumPrecedence tokens expression remaining accepted
-        simp [parseExpression, sourceParserThrow_eq] at accepted
+        by_cases depthTooLarge : 128 < depth
+        · simp [parseExpression, depthTooLarge, sourceParserThrow_eq] at accepted
+          cases accepted
+        · simp [parseExpression, depthTooLarge, sourceParserThrow_eq] at accepted
+          cases accepted
         cases accepted
       · intro depth minimumPrecedence tokens expression remaining accepted
-        simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
+        simp [parseExpressionPrefix, sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
       · intro depth minimumPrecedence left tokens expression remaining accepted
-        simp [parseExpressionRest, sourceParserThrow_eq] at accepted
+        simp [parseExpressionRest, sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
   | succ fuel ih =>
       obtain ⟨ihExpression, ihPrefix, ihRest⟩ := ih
       refine ⟨?_, ?_, ?_⟩
@@ -849,7 +853,7 @@ private theorem expressionParsers_success_suffix :
       · intro depth minimumPrecedence tokens expression remaining accepted
         cases tokens with
         | nil =>
-            simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
+            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
         | cons token tail =>
             cases token with
             | mk kind value span =>
@@ -859,14 +863,14 @@ private theorem expressionParsers_success_suffix :
                         parseRationalToken
                           (SourceToken.mk .number value span) false with
                     | error numberError =>
-                        simp [parseExpressionPrefix, numberResult,
+                        simp [parseExpressionPrefix, sourceTokenKind_beq_eq, numberResult,
                           Bind.bind, Except.bind] at accepted
                     | ok numberValue =>
                         cases restResult :
                             parseExpressionRest fuel depth minimumPrecedence
                               (ParsedExpr.number numberValue span) tail with
                         | error restError =>
-                            simp [parseExpressionPrefix, numberResult, restResult,
+                            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, numberResult, restResult,
                               Bind.bind, Except.bind] at accepted
                         | ok restPair =>
                             obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -874,7 +878,7 @@ private theorem expressionParsers_success_suffix :
                                 parseExpressionPrefix (Nat.succ fuel) depth minimumPrecedence
                                   (SourceToken.mk .number value span :: tail) =
                                   .ok (finalExpression, finalRemaining) := by
-                              simp [parseExpressionPrefix, numberResult, restResult,
+                              simp [parseExpressionPrefix, sourceTokenKind_beq_eq, numberResult, restResult,
                                 Bind.bind, Except.bind, Pure.pure, Except.pure]
                             rw [parsed] at accepted
                             have resultEquality :
@@ -894,7 +898,7 @@ private theorem expressionParsers_success_suffix :
                     by_cases isMinus : value = "-"
                     · cases tail with
                       | nil =>
-                          simp [parseExpressionPrefix, isMinus,
+                          simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus,
                             sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
                       | cons numberToken numberTail =>
                           cases numberToken with
@@ -905,7 +909,7 @@ private theorem expressionParsers_success_suffix :
                                       parseRationalToken
                                         (SourceToken.mk .number numberValue numberSpan) true with
                                   | error numberError =>
-                                      simp [parseExpressionPrefix, isMinus, numberResult,
+                                      simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, numberResult,
                                         Bind.bind, Except.bind] at accepted
                                   | ok negativeValue =>
                                       cases restResult :
@@ -913,7 +917,7 @@ private theorem expressionParsers_success_suffix :
                                             (ParsedExpr.number negativeValue
                                               (coverSpan span numberSpan)) numberTail with
                                       | error restError =>
-                                          simp [parseExpressionPrefix, isMinus, numberResult,
+                                          simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, numberResult,
                                             restResult, Bind.bind, Except.bind] at accepted
                                       | ok restPair =>
                                           obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -922,7 +926,7 @@ private theorem expressionParsers_success_suffix :
                                                 (SourceToken.mk .symbol value span ::
                                                   SourceToken.mk .number numberValue numberSpan :: numberTail) =
                                                 .ok (finalExpression, finalRemaining) := by
-                                            simp [parseExpressionPrefix, isMinus, numberResult,
+                                            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, numberResult,
                                               restResult, Bind.bind, Except.bind,
                                               Pure.pure, Except.pure]
                                           rw [parsed] at accepted
@@ -943,19 +947,19 @@ private theorem expressionParsers_success_suffix :
                                             numberTail finalExpression finalRemaining restResult
                                           exact sourceTokenSuffix_trans hHead hRest
                               | identifier | symbol | eof =>
-                                  simp [parseExpressionPrefix, isMinus,
+                                  simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus,
                                     Bind.bind, Except.bind] at accepted
                     · by_cases isOpen : value = "("
                       · cases innerResult :
                           parseExpression fuel (depth + 1) 0 tail with
                         | error innerError =>
-                            simp [parseExpressionPrefix, isMinus, isOpen,
+                            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, isOpen,
                               Bind.bind, Except.bind] at accepted
                         | ok innerPair =>
                             obtain ⟨innerExpression, afterInner⟩ := innerPair
                             cases closeResult : expectSymbol afterInner ")" with
                             | error closeError =>
-                                simp [parseExpressionPrefix, isMinus, isOpen,
+                                simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, isOpen,
                                   innerResult, closeResult, Bind.bind, Except.bind] at accepted
                             | ok closePair =>
                                 obtain ⟨closeToken, afterClose⟩ := closePair
@@ -965,7 +969,7 @@ private theorem expressionParsers_success_suffix :
                                     parseExpressionRest fuel depth minimumPrecedence
                                       groupedExpression afterClose with
                                 | error restError =>
-                                    simp [parseExpressionPrefix, isMinus, isOpen,
+                                    simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, isOpen,
                                       innerResult, closeResult, restResult,
                                       groupedExpression, Bind.bind, Except.bind] at accepted
                                 | ok restPair =>
@@ -974,7 +978,7 @@ private theorem expressionParsers_success_suffix :
                                         parseExpressionPrefix (Nat.succ fuel) depth minimumPrecedence
                                           (SourceToken.mk .symbol value span :: tail) =
                                           .ok (finalExpression, finalRemaining) := by
-                                      simp [parseExpressionPrefix, isMinus, isOpen,
+                                      simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, isOpen,
                                         innerResult, closeResult, restResult,
                                         groupedExpression, Bind.bind, Except.bind,
                                         Pure.pure, Except.pure]
@@ -996,14 +1000,14 @@ private theorem expressionParsers_success_suffix :
                                     exact sourceTokenSuffix_trans hHead
                                       (sourceTokenSuffix_trans hInner
                                         (sourceTokenSuffix_trans hClose hRest))
-                      · simp [parseExpressionPrefix, isMinus, isOpen] at accepted
+                      · simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isMinus, isOpen] at accepted
                 | identifier =>
                     by_cases isTrue : value = "true"
                     · cases restResult :
                         parseExpressionRest fuel depth minimumPrecedence
                           (ParsedExpr.boolean true span) tail with
                       | error restError =>
-                          simp [parseExpressionPrefix, isTrue, restResult,
+                          simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, restResult,
                             Bind.bind, Except.bind] at accepted
                       | ok restPair =>
                           obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -1011,7 +1015,7 @@ private theorem expressionParsers_success_suffix :
                               parseExpressionPrefix (Nat.succ fuel) depth minimumPrecedence
                                 (SourceToken.mk .identifier value span :: tail) =
                                 .ok (finalExpression, finalRemaining) := by
-                            simp [parseExpressionPrefix, isTrue, restResult,
+                            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, restResult,
                               Bind.bind, Except.bind, Pure.pure, Except.pure]
                           rw [parsed] at accepted
                           have resultEquality :
@@ -1032,7 +1036,7 @@ private theorem expressionParsers_success_suffix :
                           parseExpressionRest fuel depth minimumPrecedence
                             (ParsedExpr.boolean false span) tail with
                         | error restError =>
-                            simp [parseExpressionPrefix, isTrue, isFalse, restResult,
+                            simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, restResult,
                               Bind.bind, Except.bind] at accepted
                         | ok restPair =>
                             obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -1040,7 +1044,7 @@ private theorem expressionParsers_success_suffix :
                                 parseExpressionPrefix (Nat.succ fuel) depth minimumPrecedence
                                   (SourceToken.mk .identifier value span :: tail) =
                                   .ok (finalExpression, finalRemaining) := by
-                              simp [parseExpressionPrefix, isTrue, isFalse, restResult,
+                              simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, restResult,
                                 Bind.bind, Except.bind, Pure.pure, Except.pure]
                             rw [parsed] at accepted
                             have resultEquality :
@@ -1057,15 +1061,15 @@ private theorem expressionParsers_success_suffix :
                               finalExpression finalRemaining restResult
                             exact sourceTokenSuffix_trans hHead hRest
                       · by_cases isReserved : reservedWords.contains value = true
-                        · simp [parseExpressionPrefix, isTrue, isFalse, isReserved] at accepted
+                        · simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, isReserved] at accepted
                         · by_cases tooLong : 128 < value.toList.length
-                          · simp [parseExpressionPrefix, isTrue, isFalse, isReserved,
+                          · simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, isReserved,
                               tooLong, sourceParserThrow_eq] at accepted
                           · cases restResult :
                               parseExpressionRest fuel depth minimumPrecedence
                                 (ParsedExpr.name value span) tail with
                             | error restError =>
-                                simp [parseExpressionPrefix, isTrue, isFalse, isReserved,
+                                simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, isReserved,
                                   tooLong, restResult, Bind.bind, Except.bind] at accepted
                             | ok restPair =>
                                 obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -1073,7 +1077,7 @@ private theorem expressionParsers_success_suffix :
                                     parseExpressionPrefix (Nat.succ fuel) depth minimumPrecedence
                                       (SourceToken.mk .identifier value span :: tail) =
                                       .ok (finalExpression, finalRemaining) := by
-                                  simp [parseExpressionPrefix, isTrue, isFalse, isReserved,
+                                  simp [parseExpressionPrefix, sourceTokenKind_beq_eq, isTrue, isFalse, isReserved,
                                     tooLong, restResult, Bind.bind, Except.bind,
                                     Pure.pure, Except.pure]
                                 rw [parsed] at accepted
@@ -1091,14 +1095,14 @@ private theorem expressionParsers_success_suffix :
                                   finalExpression finalRemaining restResult
                                 exact sourceTokenSuffix_trans hHead hRest
                 | eof =>
-                    simp [parseExpressionPrefix, sourceParserThrow_eq] at accepted
+                    simp [parseExpressionPrefix, sourceTokenKind_beq_eq, sourceParserThrow_eq] at accepted
       · intro depth minimumPrecedence left tokens expression remaining accepted
         cases tokens with
         | nil =>
             have parsed :
                 parseExpressionRest (Nat.succ fuel) depth minimumPrecedence left [] =
                   .ok (left, []) := by
-              simp [parseExpressionRest, Pure.pure, Except.pure]
+              simp [parseExpressionRest, sourceTokenKind_beq_eq, Pure.pure, Except.pure]
             rw [parsed] at accepted
             have resultEquality : (left, []) = (expression, remaining) := by
               injection accepted
@@ -1113,13 +1117,13 @@ private theorem expressionParsers_success_suffix :
             · cases argumentResult :
                 parseExpression fuel (depth + 1) 0 tail with
               | error argumentError =>
-                  simp [parseExpressionRest, isCall, argumentResult,
+                  simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, argumentResult,
                     Bind.bind, Except.bind] at accepted
               | ok argumentPair =>
                   obtain ⟨argument, afterArgument⟩ := argumentPair
                   cases closeResult : expectSymbol afterArgument ")" with
                   | error closeError =>
-                      simp [parseExpressionRest, isCall, argumentResult,
+                      simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, argumentResult,
                         closeResult, Bind.bind, Except.bind] at accepted
                   | ok closePair =>
                       obtain ⟨closeToken, afterClose⟩ := closePair
@@ -1128,7 +1132,7 @@ private theorem expressionParsers_success_suffix :
                       cases restResult :
                           parseExpressionRest fuel depth minimumPrecedence called afterClose with
                       | error restError =>
-                          simp [parseExpressionRest, isCall, argumentResult,
+                          simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, argumentResult,
                             closeResult, restResult, called, Bind.bind, Except.bind] at accepted
                       | ok restPair =>
                           obtain ⟨finalExpression, finalRemaining⟩ := restPair
@@ -1136,7 +1140,7 @@ private theorem expressionParsers_success_suffix :
                               parseExpressionRest (Nat.succ fuel) depth minimumPrecedence
                                 left (token :: tail) =
                                 .ok (finalExpression, finalRemaining) := by
-                            simp [parseExpressionRest, isCall, argumentResult,
+                            simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, argumentResult,
                               closeResult, restResult, called, Bind.bind, Except.bind,
                               Pure.pure, Except.pure]
                           rw [parsed] at accepted
@@ -1161,7 +1165,7 @@ private theorem expressionParsers_success_suffix :
                   have parsed :
                       parseExpressionRest (Nat.succ fuel) depth minimumPrecedence
                         left (token :: tail) = .ok (left, token :: tail) := by
-                    simp [parseExpressionRest, isCall, operatorResult,
+                    simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, operatorResult,
                       Pure.pure, Except.pure]
                   rw [parsed] at accepted
                   have resultEquality : (left, token :: tail) = (expression, remaining) := by
@@ -1175,7 +1179,7 @@ private theorem expressionParsers_success_suffix :
                   · cases rightResult :
                       parseExpression fuel (depth + 1) (precedence + 1) tail with
                     | error rightError =>
-                        simp [parseExpressionRest, isCall, operatorResult,
+                        simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, operatorResult,
                           operatorAllowed, rightResult, Bind.bind, Except.bind] at accepted
                     | ok rightPair =>
                         obtain ⟨rightExpression, afterRight⟩ := rightPair
@@ -1184,7 +1188,7 @@ private theorem expressionParsers_success_suffix :
                         cases restResult :
                             parseExpressionRest fuel depth minimumPrecedence combined afterRight with
                         | error restError =>
-                            simp [parseExpressionRest, isCall, operatorResult,
+                            simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, operatorResult,
                               operatorAllowed, rightResult, restResult, combined,
                               Bind.bind, Except.bind] at accepted
                         | ok restPair =>
@@ -1193,7 +1197,7 @@ private theorem expressionParsers_success_suffix :
                                 parseExpressionRest (Nat.succ fuel) depth minimumPrecedence
                                   left (token :: tail) =
                                   .ok (finalExpression, finalRemaining) := by
-                              simp [parseExpressionRest, isCall, operatorResult,
+                              simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, operatorResult,
                                 operatorAllowed, rightResult, restResult, combined,
                                 Bind.bind, Except.bind, Pure.pure, Except.pure]
                             rw [parsed] at accepted
@@ -1214,7 +1218,7 @@ private theorem expressionParsers_success_suffix :
                   · have parsed :
                         parseExpressionRest (Nat.succ fuel) depth minimumPrecedence
                           left (token :: tail) = .ok (left, token :: tail) := by
-                      simp [parseExpressionRest, isCall, operatorResult,
+                      simp [parseExpressionRest, sourceTokenKind_beq_eq, isCall, operatorResult,
                         operatorAllowed, Pure.pure, Except.pure]
                     rw [parsed] at accepted
                     have resultEquality : (left, token :: tail) = (expression, remaining) := by
