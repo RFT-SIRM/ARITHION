@@ -5,12 +5,13 @@ Start from the live default branch and this file. Verify the latest Actions run 
 ## Canonical repository state
 
 - Repository: `RFT-SIRM/ARITHION`.
-- Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Source resolver v2 integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), merge commit `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
-- Visible-global uniqueness integration: PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5), merge commit `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
-- Post-merge CI [51040116935](https://github.com/RFT-SIRM/ARITHION/actions/runs/51040116935) passed both `core` and `lean` jobs on the exact current default HEAD.
-- The active next-stage branch is `research/external-name-projection-v0.1`, based on `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
-- No open pull requests were present when this branch was created. Retain merged feature branches and historical branches for traceability.
+- Default branch: `Основной`.
+- Current verified default HEAD: `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
+- Source resolver v2 integration: PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4), squash merge `5609fde2e6bb6c9b8ea83354498250a5e55a9831`.
+- Visible-global uniqueness integration: PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5), squash merge `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
+- Direct-import external-name projection: PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6), squash merge `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
+- Exact post-merge CI [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both `core` and `lean` jobs on this HEAD.
+- Merged research branches are retained at their clean one-commit snapshots for traceability. There are no active feature branches or open pull requests for the next milestone; start from the live default ref when creating the next coherent branch.
 
 ## Included implementation
 
@@ -29,12 +30,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The last verified default-branch snapshot before the visible-global uniqueness milestone was `c72bc97a6dae448879fc645d852708bfdcbcdbf6`; Actions [51037707432](https://github.com/RFT-SIRM/ARITHION/actions/runs/51037707432) passed both jobs:
+The latest post-merge verification is Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158), successful on exact default HEAD `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
 
 - Python: 312 unit tests, `compileall`, and all nine exact examples.
 - Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and `formalization/Arithion/AxiomAudit.lean`.
-
-Use the successful run as base-state evidence only. The visible-global uniqueness branch must compile and pass its own CI before merge. Axiom output is theorem-specific; the complete development is not axiom-free.
+- The audit includes `validNameTable_globalKeys_nodup`, `visibleGlobalEntries_atMostOne`, and `validModuleRecords_directImportProjection`.
+- The new direct-import projection theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. Axiom output remains theorem-specific; the complete development is not axiom-free.
 
 ## Trust boundary
 
@@ -90,8 +91,16 @@ PR [#4](https://github.com/RFT-SIRM/ARITHION/pull/4) merged the v2 certificate e
 PR [#5](https://github.com/RFT-SIRM/ARITHION/pull/5) proved visible-global uniqueness from accepted name-table and namespace invariants.
 
 - Merge commit: `5fc17007637d5255bdc6d1796a8a09aedad5d50d`.
-- Post-merge Actions [51040116935](https://github.com/RFT-SIRM/ARITHION/actions/runs/51040116935) passed both jobs on the exact default HEAD.
+- Post-merge Actions [51040116935](https://github.com/RFT-SIRM/ARITHION/actions/runs/51040116935) passed both jobs on that exact HEAD.
 - `validNameTable_globalKeys_nodup` and `visibleGlobalEntries_atMostOne` are included in AxiomAudit. Their transitive dependencies are `propext`, `Classical.choice`, and `Quot.sound`.
+
+PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import external-name projection.
+
+- Merge commit and current default HEAD: `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
+- Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
+- `expectedDirectImportIds` defines the canonical sequence; `validModuleRecords_directImportProjection` proves each accepted module record has exactly that `external_names` sequence.
+- The Python regression checks multiple direct imports, canonical module/declaration ordering, and exclusion of a transitive dependency.
+- The new theorem's transitive dependencies are `propext`, `Classical.choice`, and `Quot.sound`.
 
 Formal results already included:
 
@@ -101,12 +110,13 @@ Formal results already included:
 - `mem_visibleGlobalEntries_iff` and the kind, spelling, and module projection theorems.
 - `validNameTable_globalKeys_nodup` and `visibleGlobalEntries_atMostOne`.
 
-The current branch exposes `expectedDirectImportIds` and proves
+The decoded model exposes `expectedDirectImportIds` and proves
 `validModuleRecords_directImportProjection`: every accepted module record's
 external-name sequence equals the canonical global-ID projection of its direct
 imports, with imports sorted by module path and declarations sorted by spelling.
-The accompanying Python regression covers several direct imports and a
-transitive dependency that must not be re-exported.
+The Python exporter is regression-tested on multiple direct imports and a
+transitive dependency that must not be re-exported. The Python compiler's
+namespace map, symbol allocation, and AST correspondence remain open.
 
 ## Next milestone: source-AST and namespace correspondence
 
