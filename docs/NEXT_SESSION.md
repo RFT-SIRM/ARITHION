@@ -6,9 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current base snapshot: `3880ef08f6bdae568d3a3ae4e2a14e7199742b0d`; handoff-refresh CI [51053872760](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053872760) passed both jobs.
-- Merged resolver milestones: PRs #4–#10; see README, roadmap, and the v2 certificate specification for formal results.
-- Active branch: `research/decoded-expression-occurrence-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
+- Current verified default HEAD: `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
+- PR [#11](https://github.com/RFT-SIRM/ARITHION/pull/11) merged the exact JSON-traversal/decoded-`SourceExpr` variable-occurrence path-and-ID correspondence.
+- Post-merge CI [51056002404](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056002404) passed both jobs on this exact HEAD.
+- Merged resolver milestones: PRs #4–#11; see README, roadmap, and the v2 certificate specification for formal results and trust boundaries.
+- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
 
 ## Included implementation
 
@@ -27,12 +29,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-Latest post-merge CI: Actions [51053532211](https://github.com/RFT-SIRM/ARITHION/actions/runs/51053532211), successful on exact default HEAD `a06a50b6b73d5f96e30d31956876e770c13f3293`.
+Latest post-merge CI: Actions [51056002404](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056002404), successful on exact default HEAD `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
 
 - Python: 315 unit tests, `compileall`, and all nine exact examples.
-- Lean: all nine build targets; fixed one-module and generated three-module v2 fixtures decoded with proof-carrying variable-occurrence evidence; fourteen single-module and eleven multi-module malformed variants rejected.
-- Evidence API retained 1 resolved variable occurrence for the fixed fixture and 11 for the generated multi-module fixture.
-- AxiomAudit includes `resolvedVariableOccurrence_resolves`; its transitive dependency is only `propext`.
+- Lean: all nine build targets; fixed one-module and generated three-module v2 fixtures decoded with proof-carrying variable-occurrence evidence and exact path/ID correspondence; fourteen single-module and eleven multi-module malformed variants rejected.
+- Fixture evidence counts: 1 variable occurrence in the fixed document and 11 in the generated three-module document.
+- AxiomAudit includes `validatedVariableOccurrences_pathIdCorrespondence`; transitive dependencies are `propext`, `Classical.choice`, and `Quot.sound`. No project-specific axiom was introduced.
 
 ## Trust boundary
 
@@ -97,6 +99,18 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
 
+PR [#11](https://github.com/RFT-SIRM/ARITHION/pull/11) completed exact correspondence between JSON variable occurrence traversal and the decoded Lean `SourceExpr` tree.
+
+- Merge commit and current implementation HEAD: `9f18426a3bd5e2be70d701b745e85fd4f3b93b52`.
+- Post-merge Actions [51056002404](https://github.com/RFT-SIRM/ARITHION/actions/runs/51056002404) passed both jobs.
+- `sourceExpressionVariableKeys` independently projects variable paths/IDs from the decoded `SourceExpr` grammar.
+- `decodedDocumentVariableKeys` and `resolvedVariableOccurrenceKeys` produce ordered keys `(module, declaration, path, ID)` from the decoded tree and JSON traversal respectively.
+- `validateSourceNameResolution` rejects the document unless these sequences are exactly equal, including order and multiplicity.
+- `ValidatedVariableOccurrences` retains the equality proof; `validatedVariableOccurrences_pathIdCorrespondence` exposes it as a reusable Lean theorem.
+- `decodeResolverOrderDocumentWithEvidence` returns the dependent evidence bundle; the original document-only API and list-returning convenience API remain available.
+- CI confirmed exact correspondence for the fixed one-module fixture (1 occurrence) and generated three-module fixture (11 occurrences).
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the equality theorem.
+
 PR [#10](https://github.com/RFT-SIRM/ARITHION/pull/10) exposed proof-carrying source variable occurrence resolution.
 
 - Merge commit and current default HEAD: `a06a50b6b73d5f96e30d31956876e770c13f3293`.
@@ -138,12 +152,12 @@ PR [#7](https://github.com/RFT-SIRM/ARITHION/pull/7) completed the canonical glo
 - The multi-module regression checks both key orders and exact global/binder ID ranges.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
-## Next milestone: arbitrary parser-AST correspondence
+## Next milestone: arbitrary Python parser-AST correspondence
 
-1. Relate Python parser expression nodes and source spans to the Lean-checked `SourceExpr` constructors for the entire bounded grammar.
-2. Prove or independently validate source spelling preservation for every identifier occurrence, including top-level declarations, imports, lambda binders, local-let binders, and variable uses.
-3. Connect Python namespace/module resolution to the decoded module graph for arbitrary bounded source maps, including direct-import visibility and ordering.
-4. Keep source-to-core denotational preservation and runtime evaluator correspondence as separate obligations.
+1. Relate Python parser expression constructors to decoded `SourceExpr` constructors across the complete bounded expression grammar, not only the nested-shadowing fixtures.
+2. Add a deterministic cross-check over generated bounded source expressions: parser AST → resolver certificate JSON → Lean-decoded expression, comparing type tags, structural paths, source spellings, and resolved IDs.
+3. Cover declarations, imports, module order, top-level function parameters, lambda/local-let binders, and final `run` expressions in the same generated suite.
+4. Keep a universal formal parser-refinement proof and source-to-core/runtime denotational preservation as separate obligations; do not label the Python frontend proof-complete on finite tests alone.
 
 ## Change discipline
 
