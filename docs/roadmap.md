@@ -50,8 +50,13 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Implement immutable lexical closures that capture exactly free variables excluding the parameter.
 - [x] Reject function extensional equality; exclude recursive bindings and general recursion.
 - [x] Add type-only v2 and term-only v3 serialization; preserve v1/v2 and reject runtime closure serialization.
-- [ ] Specify named declarations, modules, imports, and source spans.
-- [ ] Define a minimal source grammar and elaborate it into typed IR with mandatory re-checking.
+- [x] Specify source identifiers, module/declaration grammar, imports, types, expression precedence, source spans, diagnostics, and parser resource limits.
+- [x] Add an immutable source AST and bounded v0.1 parser with exact rational literals.
+- [ ] Resolve explicit module sets deterministically; reject missing, duplicate, ambiguous, and cyclic imports.
+- [ ] Topologically resolve declaration dependencies and reject recursive declarations.
+- [ ] Lower source declarations and expressions into the existing typed IR without adding ad hoc core terms.
+- [ ] Re-check every elaborated declaration and final program with `infer` before evaluation.
+- [ ] Prove a source-to-IR preservation theorem before classifying elaboration as proof-checked.
 
 ## M3 — proof objects and checker
 

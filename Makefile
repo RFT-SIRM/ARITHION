@@ -11,6 +11,7 @@ examples:
 	python examples/tensor_coherence.py
 	python examples/tensor_unit.py
 	python examples/proof_object.py
+	python examples/source_parser.py
 
 check:
 	python -m compileall -q src examples tests

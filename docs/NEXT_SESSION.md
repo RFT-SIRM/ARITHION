@@ -52,19 +52,30 @@ They identify source revisions, blob hashes, CI runs, commands, outcomes, and th
 
 Lean formalizes the closed Q-equality semantics and selected rational-pair operation correspondences. It does not prove the Python source, JSON parser, typed IR, function closures, or general evaluator. Tensor coherence remains finite-tested; algebraic law profiles retain their stated evidence status.
 
-## Next milestone: source language and modules
+## Source language v0.1
 
-This is still open. No parser, module resolver, source compiler, or source-level elaboration layer was included in PR #1. A prior design draft was not committed or verified; treat it as unimplemented.
+A bounded parser and immutable source AST have been implemented on branch `research/source-language-parser-v0.1`, commit candidate `b6ee6fb0e631941596e21a49384d1a03f76664a6`.
 
-Proceed in this order:
-1. Specify source syntax, module declarations, imports, source spans, and stable structured diagnostic codes.
-2. Define namespace policy, deterministic import resolution, and whether re-exports exist. Reject import cycles and recursive declarations in the first version.
-3. Parse into a separate source AST; keep the existing typed core IR unchanged.
-4. Lower declarations and expressions into the existing `Var`/`Let`/`Lambda`/`ApplyFunction` nodes.
-5. Resolve every name and validate annotations; run `infer` on each declaration and on the final lowered program before evaluation.
-6. Add negative tests for missing/duplicate/ambiguous names, import/declaration cycles, invalid annotations, parser depth/size bounds, and source-span correctness; add multi-module end-to-end examples.
-7. Only claim proof-checked elaboration after a formal preservation theorem and an explicit source-to-IR correspondence are implemented.
+- Module headers, dotted import declarations, top-level value/function declarations, and an optional final `run`.
+- Types: `Rat`, `GaussianRat`, `Bool`, and nested `Fn(domain,codomain)`.
+- Integer/rational literals, booleans, names, parentheses, `+`, `*`, `==`, one-argument calls, lambdas, and non-recursive local `let`.
+- Stable parse diagnostics with source spans and prior span on duplicate declarations.
+- Resource bounds: 1,000,000 source characters, 100,000 tokens including EOF, 4,096 numeric digits, and parser/type depth 128.
+- Local parser-specific regression tests: 28 PASS in an isolated Python package harness. Full project CI is still required to establish integration.
+
+The parser only constructs source AST. It does not resolve imports, load files, type-check declarations, lower to the core IR, or execute source programs. It is not Lean-proved.
+
+## Next milestone: deterministic module resolution and typed elaboration
+
+1. Accept an explicit mapping from dotted module paths to source text; perform no implicit filesystem search.
+2. Resolve direct imports only in v0.1; no transitive re-exports.
+3. Reject missing modules, duplicate imports, ambiguous names, local/import collisions, and import cycles using stable diagnostics.
+4. Resolve top-level declaration dependencies deterministically and reject recursive declaration cycles.
+5. Lower only into existing `Var`, `Let`, `Lambda`, and `ApplyFunction` core nodes.
+6. Check each declaration and the final lowered term with `infer` before evaluation.
+7. Add multi-module execution tests and targeted negative cases for resolver errors.
+8. Preserve the closed Q-equality language and its kernel identifier. Do not call source elaboration proof-checked without a separate preservation theorem.
 
 ## Change discipline
 
-Work directly from the default branch for sequential tasks unless a reviewable isolated change is genuinely needed. Do not create multiple concurrent CI runs. Make one coherent change, inspect its exact diff, run one CI, and do not start another change while that CI is unresolved. Preserve the closed Q-equality proof language and its kernel identifier unless a separately justified versioned change is required.
+Use one branch for one coherent change. Inspect the exact diff, perform local checks, then run one CI on the exact candidate revision. Do not start another commit while that CI is unresolved. Do not overstate Python implementation or regression tests as Lean proofs.
