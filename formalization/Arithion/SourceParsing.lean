@@ -1891,7 +1891,6 @@ private def modulePathShapes : List String → List (SourceTokenKind × String)
   | first :: rest =>
       (SourceTokenKind.identifier, first) :: modulePathSuffixShapes rest
 
-/-- A successful keyword check consumes the matching identifier token. -/
 /-- A successful keyword lookup consumes the matching head token. -/
 private theorem matchKeyword_success_suffix
     {tokens : List SourceToken} {value : String}
@@ -1916,6 +1915,7 @@ private theorem matchKeyword_success_suffix
         exact ⟨[head], by simp⟩
       · simp [matchKeyword, isMatch] at accepted
 
+/-- A successful keyword check consumes the matching identifier token. -/
 private theorem matchKeyword_success_shapes
     {tokens : List SourceToken} {value : String}
     {token : SourceToken} {remaining : List SourceToken}
