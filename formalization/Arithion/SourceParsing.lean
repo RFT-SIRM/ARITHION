@@ -286,7 +286,8 @@ mutual
                 parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
 
 
-  private def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
+  /-- Prefix worker used by the precedence-climbing expression parser. -/
+  def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
       (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
@@ -324,7 +325,8 @@ mutual
             throw (parserError "E_EXPECTED_EXPRESSION" token.span)
         parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
 
-  private def parseExpressionRest (fuel depth minimumPrecedence : Nat)
+  /-- Continues a parsed expression with call and infix-operator suffixes. -/
+  def parseExpressionRest (fuel depth minimumPrecedence : Nat)
       (left : ParsedExpr) (tokens : List SourceToken) :
       Except SourceParserError (ParsedExpr × List SourceToken) := do
     match fuel with
