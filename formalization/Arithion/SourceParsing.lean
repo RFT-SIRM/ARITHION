@@ -147,11 +147,9 @@ theorem parseIdentifier_success_shape
                   Bind.bind, Except.bind] at accepted
               · by_cases hTooLong : 128 < value.toList.length
                 · simp [parseIdentifier, hKind, hReserved, hTooLong,
-                    sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
-                    Except.bind] at accepted
+                    sourceParserThrow_eq, Bind.bind, Except.bind] at accepted
                 · simp [parseIdentifier, hKind, hReserved, hTooLong,
-                    sourceParserThrow_eq, Bind.bind, Pure.pure, Except.bind,
-                    Except.bind] at accepted
+                    Pure.pure, Except.pure] at accepted
                   rcases accepted with ⟨rfl, rfl, rfl⟩
                   exact ⟨{ kind := .identifier, value := value, span := tokenSpan },
                     rfl, rfl, rfl, rfl⟩
