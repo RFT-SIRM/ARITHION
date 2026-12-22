@@ -5,9 +5,9 @@ namespace SourceCoreEvaluation
 
 open SourcePreservation
 
--- Source runtime values for the resolved expression fragment.
+-- Source and core runtime values are mutually recursive data types.
 mutual
-  inductive SourceValue where
+  inductive SourceValue : Type where
     | rational : Rat → SourceValue
     | gaussian : Rat → Rat → SourceValue
     | boolean : Bool → SourceValue
@@ -16,19 +16,21 @@ mutual
           List (Name × SourceValue) → SourceValue
 
   /-- Corresponding runtime values for the core expression fragment. -/
-  inductive CoreValue where
+  inductive CoreValue : Type where
     | rational : Rat → CoreValue
     | gaussian : Rat → Rat → CoreValue
     | boolean : Bool → CoreValue
     | closure :
         Name → CoreType → CoreTerm →
           List (Name × CoreValue) → CoreValue
+end
 
-  /--
-  Source and core values correspond structurally. Function values relate when
-  their parameters, lowered domains, lowered bodies, and captured environments
-  correspond; no function extensionality principle is required.
-  -/
+/--
+Source and core values correspond structurally. Function values relate when
+their parameters, lowered domains, lowered bodies, and captured environments
+correspond; no function extensionality principle is required.
+-/
+mutual
   inductive ValueCorrespondence : SourceValue → CoreValue → Prop where
     | rational (value : Rat) :
         ValueCorrespondence (.rational value) (.rational value)
@@ -293,7 +295,7 @@ theorem lower_preserves_evaluation
   | boolean environment value =>
       exact ⟨.boolean value, CoreEvaluates.boolean coreEnvironment value,
         ValueCorrespondence.boolean value⟩
-  | variable resolved =>
+  | lookup resolved =>
       obtain ⟨coreValue, coreResolved, valueCorresponds⟩ :=
         EnvironmentCorrespondence.lookup environmentsCorrespond resolved
       exact ⟨coreValue, CoreEvaluates.lookup coreResolved, valueCorresponds⟩
