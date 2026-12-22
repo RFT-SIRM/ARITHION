@@ -144,3 +144,12 @@ Do not infer a universal algebraic, tensor, physical, or source-language theorem
 - `docs/` — architecture, trust boundaries, research provenance, roadmap, and continuation handoff.
 
 See [the development roadmap](docs/roadmap.md), [the trust boundary](docs/architecture/trust-boundary.md), and [the continuation handoff](docs/NEXT_SESSION.md) for current scope and remaining obligations.
+
+ 
+The Lean source/core model now also has big-step operational semantics for
+Rat, GaussianRat, Bool, lexical closures, application, and non-recursive
+`let`. The theorem `Arithion.SourceCoreEvaluation.lower_preserves_evaluation`
+proves that every source evaluation is simulated by its structurally lowered
+core term, with a corresponding result value and closure environment. This is
+a Lean-model theorem; it does not yet establish equivalence with the Python
+evaluator or its free-variable closure-capture optimization.

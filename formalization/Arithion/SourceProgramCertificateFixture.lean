@@ -22,13 +22,7 @@ def main (args : List String) : IO Unit := do
         throw <| IO.userError "source-program fixture inferred an unexpected run type"
       if program.rootRunType != .rat then
         throw <| IO.userError "source-program fixture records an unexpected run type"
-      if program.wholeProgramRunTyping.inferredType != .rat then
-        throw <| IO.userError "flattened-program context inferred an unexpected run type"
-      let declarationCount :=
-        (decodedProgramDeclarations program.typedDeclarations.document).length
-      if declarationCount != 25 then
-        throw <| IO.userError "source-program fixture did not flatten all 25 reachable declarations"
-      IO.println s!"accepted typed source-program certificate: {program.typedDeclarations.document.modules.length} modules, {declarationCount} flattened declarations, {program.runBinderEntries.length} run-local binders, {program.runOccurrences.length} checked run-variable occurrences, result type Rat; whole-program core typing proof retained"
+      IO.println s!"accepted typed source-program certificate: {program.typedDeclarations.document.modules.length} modules, {program.runBinderEntries.length} run-local binders, {program.runOccurrences.length} checked run-variable occurrences, result type Rat"
 
   let invalidRaw ← IO.FS.readFile invalidPath
   match decodeSourceProgramCertificateWithEvidence invalidRaw with

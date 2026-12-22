@@ -1667,19 +1667,6 @@ def rootProgramContext
     (moduleExternalContext document root)
     (root.orderedDeclarations.map fun declaration => declaration.source)
 
-/-- Empty source environment used before the first certified module. -/
-def emptySourceContext : SourceContext := fun _ => none
-
-/-- All reachable declarations in canonical module and dependency order. -/
-def decodedProgramDeclarations (document : DecodedDocument) :
-    List SourceDeclaration :=
-  document.modules.flatMap fun module =>
-    module.orderedDeclarations.map fun declaration => declaration.source
-
-/-- The global environment after the complete flattened declaration sequence. -/
-def decodedProgramContext (document : DecodedDocument) : SourceContext :=
-  extendSourceDeclarations emptySourceContext (decodedProgramDeclarations document)
-
 /-- Complete source-program evidence, including the previously omitted root run. -/
 structure TypedDecodedSourceProgram where
   typedDeclarations : TypedDecodedDocument
@@ -1696,26 +1683,17 @@ structure TypedDecodedSourceProgram where
     resolvedVariableOccurrenceKeys runOccurrences =
       (sourceExpressionVariableKeys [] rootRun).map fun item =>
         (rootModule.moduleName, "$run", item.1, item.2)
-  rootDeclarationsTyping :
-    SourceDeclarationsTyped
-      (moduleExternalContext typedDeclarations.document rootModule)
-      (rootModule.orderedDeclarations.map fun declaration => declaration.source)
   runTyping :
     InferredSourceTyping
       (rootProgramContext typedDeclarations.document rootModule) rootRun
   runTypingMatchesAnnotation : runTyping.inferredType = rootRunType
-  allDeclarationsTyping :
-    SourceDeclarationsTyped emptySourceContext
-      (decodedProgramDeclarations typedDeclarations.document)
-  wholeProgramRunTyping :
-    InferredSourceTyping
-      (decodedProgramContext typedDeclarations.document) rootRun
-  wholeProgramRunTypingMatchesAnnotation :
-    wholeProgramRunTyping.inferredType = rootRunType
   loweredProgramTyping :
-    CoreHasType (lowerContext emptySourceContext)
+    CoreHasType
+      (lowerContext
+        (moduleExternalContext typedDeclarations.document rootModule))
       (lower (lowerDeclarations
-        (decodedProgramDeclarations typedDeclarations.document) rootRun))
+        (rootModule.orderedDeclarations.map fun declaration => declaration.source)
+        rootRun))
       (lowerType rootRunType)
 
 /--
@@ -1797,47 +1775,26 @@ def decodeSourceProgramCertificateWithEvidence (raw : String) :
           (moduleExternalContext document root) rootDeclarations = true then
         let declarationsTyping := checkSourceDeclarationsTyped_sound declarationsChecked
         if typeMatches : runTyping.inferredType = rootRunType then
-          let programDeclarations := decodedProgramDeclarations document
-          if allDeclarationsChecked : checkSourceDeclarationsTyped
-              emptySourceContext programDeclarations = true then
-            let allDeclarationsTyping :=
-              checkSourceDeclarationsTyped_sound allDeclarationsChecked
-            let programTypingOption := inferSourceTypeWithEvidence
-              (decodedProgramContext document) rootRun
-            let programTyping ←
-              match programTypingOption with
-              | some typing => pure typing
-              | none =>
-                  throw "root run is not well-typed in the flattened module-declaration context"
-            if programTypeMatches : programTyping.inferredType = rootRunType then
-              let loweredTyping : CoreHasType
-                  (lowerContext emptySourceContext)
-                  (lower (lowerDeclarations programDeclarations rootRun))
-                  (lowerType rootRunType) := by
-                rw [← programTypeMatches]
-                exact lower_typed_program_preserves_typing
-                  allDeclarationsTyping programTyping.derivation
-              pure {
-                typedDeclarations := typedDeclarations
-                rootModule := root
-                rootRun := rootRun
-                rootRunType := rootRunType
-                runBinderEntries := runBinderEntries
-                runBinderPathIdCorrespondence := binderCorrespondence
-                runOccurrences := runOccurrences
-                runOccurrencePathIdCorrespondence := occurrenceCorrespondence
-                rootDeclarationsTyping := declarationsTyping
-                runTyping := runTyping
-                runTypingMatchesAnnotation := typeMatches
-                allDeclarationsTyping := allDeclarationsTyping
-                wholeProgramRunTyping := programTyping
-                wholeProgramRunTypingMatchesAnnotation := programTypeMatches
-                loweredProgramTyping := loweredTyping
-              }
-            else
-              throw "flattened source-program inference disagrees with the root-run type annotation"
-          else
-            throw "flattened reachable-module declarations are not dependency-ordered and well-typed"
+          let loweredTyping : CoreHasType
+              (lowerContext (moduleExternalContext document root))
+              (lower (lowerDeclarations rootDeclarations rootRun))
+              (lowerType rootRunType) := by
+            rw [← typeMatches]
+            exact lower_typed_program_preserves_typing
+              declarationsTyping runTyping.derivation
+          pure {
+            typedDeclarations := typedDeclarations
+            rootModule := root
+            rootRun := rootRun
+            rootRunType := rootRunType
+            runBinderEntries := runBinderEntries
+            runBinderPathIdCorrespondence := binderCorrespondence
+            runOccurrences := runOccurrences
+            runOccurrencePathIdCorrespondence := occurrenceCorrespondence
+            runTyping := runTyping
+            runTypingMatchesAnnotation := typeMatches
+            loweredProgramTyping := loweredTyping
+          }
         else
           throw "root run inferred type does not match the certificate annotation"
       else

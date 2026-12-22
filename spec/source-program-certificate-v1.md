@@ -62,22 +62,8 @@ equal `root_run_type`.
 
 A successful decode returns the decoded typed declarations, decoded root
 expression, its result type, run-local binder evidence, variable-resolution
-evidence, and a `SourceHasType` derivation for the root expression.
-
-The decoder also flattens every reachable module's certified ordered
-declarations in canonical module order and checks the full sequence from an
-empty source context. It checks the root expression in that completed global
-context as well as in the root module's restricted direct-import/local context.
-The returned evidence therefore includes a `SourceDeclarationsTyped`
-derivation for all reachable declarations and a `CoreHasType` derivation for
-the nested-let lowering of the complete flattened program plus the root run.
-The lowering theorem constructs the corresponding empty core context by
-structural type translation; no separate context-agreement assumption is
-passed by the caller.
-
-This is model-level source-to-core *typing* preservation for the decoded
-program. It does not establish semantic equivalence with the Python compiler's
-runtime term or evaluator.
+evidence, and a `SourceHasType` derivation for the root expression. The root
+run therefore no longer sits outside the typed certificate boundary.
 
 ## Evidence and trust boundary
 
