@@ -100,9 +100,13 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Prove in Lean that the canonical-pair addition, cross-cancelled multiplication, negation, and recursive expression mapping preserve rational denotation.
 - [x] Complete an independent review of the checker's arithmetic and proof-object parser boundary, including shared node-budget rejection in both verifiers.
 - [x] Record the source revision and checker provenance in a public, content-addressed GitHub record linked to successful CI; the record is explicitly unsigned.
-- [ ] Extend beyond closed Q equalities only after a new soundness argument and specification.
+- [x] Specify a separate conditional Q-equality calculus with indexed variables, explicit equality assumptions, and a closed-only normalization rule; preserve v0.1 unchanged.
+- [x] Formalize the conditional denotational semantics in Lean and prove soundness for every rational assignment satisfying the supplied assumptions.
+- [ ] Implement the v0.2 Python checker and strict bounded validation of contexts, assumptions, expressions, and proof rules.
+- [ ] Implement the separate proof-object v2 encoder/decoder, binding the complete context and statement while preserving v1 unchanged.
+- [ ] Add an independent Fraction-based v2 verifier and generated positive/negative differential tests.
 
-**Acceptance:** only the explicitly specified Q-equality fragment may receive KERNEL-CHECKED (Q-EQUALITY v0.1). Until a formal proof is accepted by a designated formal kernel, the Python checker remains in the trusted computing base. The proof-object digest detects corruption but is not a signature. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
+**Acceptance:** v0.1 remains the only implemented proof-object workflow eligible for KERNEL-CHECKED (Q-EQUALITY v0.1). The v0.2 conditional calculus and Lean soundness model are specified, but v0.2 must not receive a checker-accepted label until its separate Python kernel, proof-object v2 codec, independent verifier, and adversarial tests are implemented. Any non-empty context remains an explicit premise; the kernel neither proves those assumptions nor checks context consistency. Python implementations remain in the trusted computing base, and proof-object digests are not signatures. No abstract field, matrix, tensor, SU(2), or physical theorem is certified by this milestone.
 
 
 The provenance JSON records the exact code revision, relevant Git blob identifiers, CI run, toolchains, build commands, outcomes, and axiom dependencies. It is a public external anchor, not a cryptographic signature.
