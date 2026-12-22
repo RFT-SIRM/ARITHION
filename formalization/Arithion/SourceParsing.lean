@@ -1,4 +1,5 @@
 import Lean
+import Init.Data.Int.ToString
 import Arithion.SourceLexing
 import Arithion.SourcePreservation
 
