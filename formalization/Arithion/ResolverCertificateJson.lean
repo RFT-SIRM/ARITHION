@@ -1610,5 +1610,199 @@ def decodeResolverOrderDocument (raw : String) : Except String DecodedDocument :
   let (document, _occurrences) ← decodeResolverOrderDocumentWithOccurrences raw
   pure document
 
+
+
+/-- Structural binder keys projected independently from a decoded source expression. -/
+def sourceExpressionBinderKeys (path : List String) :
+    SourceExpr → List (List String × CertName)
+  | .rational _ => []
+  | .boolean _ => []
+  | .variable _ => []
+  | .add left right =>
+      sourceExpressionBinderKeys (path ++ ["left"]) left ++
+      sourceExpressionBinderKeys (path ++ ["right"]) right
+  | .multiply left right =>
+      sourceExpressionBinderKeys (path ++ ["left"]) left ++
+      sourceExpressionBinderKeys (path ++ ["right"]) right
+  | .equal left right =>
+      sourceExpressionBinderKeys (path ++ ["left"]) left ++
+      sourceExpressionBinderKeys (path ++ ["right"]) right
+  | .apply fn arg =>
+      sourceExpressionBinderKeys (path ++ ["function"]) fn ++
+      sourceExpressionBinderKeys (path ++ ["argument"]) arg
+  | .lambda parameter _ body =>
+      (path ++ ["lambda_parameter"], parameter) ::
+        sourceExpressionBinderKeys (path ++ ["lambda_body"]) body
+  | .letIn name _ value body =>
+      (path ++ ["let_name"], name) ::
+        (sourceExpressionBinderKeys (path ++ ["let_value"]) value ++
+          sourceExpressionBinderKeys (path ++ ["let_body"]) body)
+
+/-- Lexicographic ordering for the run-local binder path/ID projection. -/
+private def binderKeyBefore
+    (left right : List String × CertName) : Bool :=
+  lexLessStrings left.1 right.1
+
+private def insertBinderKey
+    (entry : List String × CertName) :
+    List (List String × CertName) → List (List String × CertName)
+  | [] => [entry]
+  | head :: tail =>
+      if binderKeyBefore entry head then entry :: head :: tail
+      else head :: insertBinderKey entry tail
+
+/-- Sort structural binder keys by the same path order as the v2 name table. -/
+def sortSourceBinderKeys
+    (entries : List (List String × CertName)) :
+    List (List String × CertName) :=
+  entries.foldl (fun sorted entry => insertBinderKey entry sorted) []
+
+/--
+The type environment at the root run site contains all declarations of the
+root module, plus only its already validated direct-import declarations.
+-/
+def rootProgramContext
+    (document : DecodedDocument) (root : DecodedModule) : SourceContext :=
+  extendSourceDeclarations
+    (moduleExternalContext document root)
+    (root.orderedDeclarations.map fun declaration => declaration.source)
+
+/-- Complete source-program evidence, including the previously omitted root run. -/
+structure TypedDecodedSourceProgram where
+  typedDeclarations : TypedDecodedDocument
+  rootModule : DecodedModule
+  rootRun : SourceExpr
+  rootRunType : SourceType
+  runBinderEntries : List DecodedNameEntry
+  runBinderPathIdCorrespondence :
+    sortSourceBinderKeys
+        (runBinderEntries.map fun entry => (entry.binderPath, entry.id)) =
+      sortSourceBinderKeys (sourceExpressionBinderKeys [] rootRun)
+  runOccurrences : List ResolvedVariableOccurrence
+  runOccurrencePathIdCorrespondence :
+    resolvedVariableOccurrenceKeys runOccurrences =
+      (sourceExpressionVariableKeys [] rootRun).map fun item =>
+        (rootModule.moduleName, "$run", item.1, item.2)
+  runTyping :
+    InferredSourceTyping
+      (rootProgramContext typedDeclarations.document rootModule) rootRun
+  runTypingMatchesAnnotation : runTyping.inferredType = rootRunType
+  loweredProgramTyping :
+    CoreHasType
+      (lowerContext
+        (moduleExternalContext typedDeclarations.document rootModule))
+      (lower (lowerDeclarations
+        (rootModule.orderedDeclarations.map fun declaration => declaration.source)
+        rootRun))
+      (lowerType rootRunType)
+
+/--
+Decode a separately versioned source-program certificate. The embedded
+resolver v2 document is checked by its existing decoder; the envelope adds
+the root run expression, canonical run-local binders, and its inferred type.
+-/
+def decodeSourceProgramCertificateWithEvidence (raw : String) :
+    Except String TypedDecodedSourceProgram := do
+  let json ← parseCanonicalJson raw
+  exactObjectKeys json
+    ["version", "program_encoding", "resolver_certificate",
+      "root_run", "root_run_type", "run_binders"]
+  if (← natField json "version") != 1 then
+    throw "unsupported source-program certificate version"
+  if (← stringField json "program_encoding") !=
+      "source-program-v1-with-root-run" then
+    throw "unsupported source-program encoding"
+
+  let resolverJson ← field json "resolver_certificate"
+  let typedDeclarations ←
+    decodeTypedResolverOrderDocumentWithEvidence resolverJson.compress
+  let document := typedDeclarations.document
+
+  let rootOption := moduleByName document.modules document.rootModule
+  let root ←
+    match rootOption with
+    | some root => pure root
+    | none => throw "source-program root module is missing"
+  if !(root.moduleName == document.rootModule) then
+    throw "source-program root module lookup is inconsistent"
+
+  let rootRunJson ← field json "root_run"
+  let rootRun ← decodeSourceExpr 128 rootRunJson
+  let rootRunType ← decodeSourceType 32 (← field json "root_run_type")
+  let runBinderEntries ←
+    decodeArray decodeNameEntry (← field json "run_binders")
+
+  if document.nameTable.length + runBinderEntries.length > maxNameEntries then
+    throw "source-program name table exceeds its size limit"
+
+  if !(runBinderEntries.all fun entry =>
+      entry.kind == "binder" &&
+      entry.moduleName == document.rootModule &&
+      entry.declarationName == "$run" &&
+      validSourceIdentifier entry.spelling &&
+      !entry.binderPath.isEmpty) then
+    throw "run-local binder entry has an invalid owner, kind, path, or spelling"
+
+  let expectedRunBinderIds :=
+    (List.range runBinderEntries.length).map
+      (fun offset => document.nameTable.length + offset)
+  if runBinderEntries.map (fun entry => entry.id) != expectedRunBinderIds then
+    throw "run-local binder IDs are not the canonical contiguous suffix"
+
+  let suppliedBinderKeys := sortSourceBinderKeys
+    (runBinderEntries.map fun entry => (entry.binderPath, entry.id))
+  let decodedBinderKeys := sortSourceBinderKeys
+    (sourceExpressionBinderKeys [] rootRun)
+  if binderCorrespondence : suppliedBinderKeys = decodedBinderKeys then
+    let entriesById := (document.nameTable ++ runBinderEntries).toArray
+    let runOccurrences ← validateResolvedExpressionNames
+      document.nameTable entriesById root "$run" [] [] rootRunJson
+    let expectedOccurrenceKeys :=
+      (sourceExpressionVariableKeys [] rootRun).map fun item =>
+        (root.moduleName, "$run", item.1, item.2)
+    let actualOccurrenceKeys := resolvedVariableOccurrenceKeys runOccurrences
+    if occurrenceCorrespondence : actualOccurrenceKeys = expectedOccurrenceKeys then
+      let typingOption := inferSourceTypeWithEvidence
+        (rootProgramContext document root) rootRun
+      let runTyping ←
+        match typingOption with
+        | some typing => pure typing
+        | none =>
+            throw "root run expression is not well-typed in its certified module context"
+      let rootDeclarations :=
+        root.orderedDeclarations.map fun declaration => declaration.source
+      if declarationsChecked : checkSourceDeclarationsTyped
+          (moduleExternalContext document root) rootDeclarations = true then
+        let declarationsTyping := checkSourceDeclarationsTyped_sound declarationsChecked
+        if typeMatches : runTyping.inferredType = rootRunType then
+          let loweredTyping : CoreHasType
+              (lowerContext (moduleExternalContext document root))
+              (lower (lowerDeclarations rootDeclarations rootRun))
+              (lowerType rootRunType) := by
+            rw [← typeMatches]
+            exact lower_typed_program_preserves_typing
+              declarationsTyping runTyping.derivation
+          pure {
+            typedDeclarations := typedDeclarations
+            rootModule := root
+            rootRun := rootRun
+            rootRunType := rootRunType
+            runBinderEntries := runBinderEntries
+            runBinderPathIdCorrespondence := binderCorrespondence
+            runOccurrences := runOccurrences
+            runOccurrencePathIdCorrespondence := occurrenceCorrespondence
+            runTyping := runTyping
+            runTypingMatchesAnnotation := typeMatches
+            loweredProgramTyping := loweredTyping
+          }
+        else
+          throw "root run inferred type does not match the certificate annotation"
+      else
+        throw "root module declarations failed the dependency-ordered typing check"
+    else
+      throw "JSON root-run variable occurrences do not match decoded source-expression paths and IDs"
+  else
+    throw "run-local binder paths and IDs do not match the decoded root-run expression"
+
 end ResolverCertificateJson
 end Arithion

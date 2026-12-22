@@ -47,3 +47,6 @@ import Arithion.ResolverCertificateJson
 #print axioms Arithion.ResolverCertificateJson.visibleGlobalEntries_atMostOne
 #print axioms Arithion.ResolverCertificateJson.validModuleRecords_directImportProjection
 #print axioms Arithion.ResolverCertificateJson.validModuleDeclarationTyping_sound
+
+#print axioms Arithion.SourcePreservation.lowerContext_agreement
+#print axioms Arithion.SourcePreservation.lower_typed_program_preserves_typing
