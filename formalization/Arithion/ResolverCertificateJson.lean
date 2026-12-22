@@ -517,6 +517,32 @@ def visibleGlobalEntries
     (spelling : String) : List DecodedNameEntry :=
   entries.filter (visibleGlobalEntry module spelling)
 
+private def globalNameEntries (entries : List DecodedNameEntry) :
+    List DecodedNameEntry :=
+  entries.filter fun entry => entry.kind == "global"
+
+/-- Stable module/declaration keys for all global name-table entries. -/
+def globalNameKeys (entries : List DecodedNameEntry) : List (String × String) :=
+  (globalNameEntries entries).map fun entry => (entry.moduleName, entry.declarationName)
+
+private def importedGlobalEntries
+    (entries : List DecodedNameEntry) (module : DecodedModule) : List DecodedNameEntry :=
+  entries.filter fun entry =>
+    entry.kind == "global" && module.imports.contains entry.moduleName
+
+private def localGlobalEntries
+    (entries : List DecodedNameEntry) (module : DecodedModule) : List DecodedNameEntry :=
+  entries.filter fun entry =>
+    entry.kind == "global" && entry.moduleName == module.moduleName
+
+private def importedGlobalNames
+    (entries : List DecodedNameEntry) (module : DecodedModule) : List String :=
+  (importedGlobalEntries entries module).map fun entry => entry.declarationName
+
+private def localGlobalNames
+    (entries : List DecodedNameEntry) (module : DecodedModule) : List String :=
+  (localGlobalEntries entries module).map fun entry => entry.declarationName
+
 theorem mem_visibleGlobalEntries_iff
     {entries : List DecodedNameEntry} {module : DecodedModule}
     {spelling : String} {entry : DecodedNameEntry} :
@@ -554,17 +580,150 @@ theorem visibleGlobalEntries_module
   · simp [localEntry]
   · simp [importedEntry]
 
-private def validVisibleNamespace
+private theorem visibleGlobalEntries_scope
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling) :
+    entry.moduleName = module.moduleName ∨ entry.moduleName ∈ module.imports := by
+  have scope := visibleGlobalEntries_module member
+  simpa using scope
+
+private theorem visibleGlobalEntries_mem_globalNameEntries
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling) :
+    entry ∈ globalNameEntries entries := by
+  have inEntries := (mem_visibleGlobalEntries_iff.mp member).1
+  have isGlobal := visibleGlobalEntries_kind member
+  simp [globalNameEntries, inEntries, isGlobal]
+
+private theorem visibleGlobalEntries_mem_importedGlobalEntries
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling)
+    (importedModule : entry.moduleName ∈ module.imports) :
+    entry ∈ importedGlobalEntries entries module := by
+  have inEntries := (mem_visibleGlobalEntries_iff.mp member).1
+  have isGlobal := visibleGlobalEntries_kind member
+  simp [importedGlobalEntries, inEntries, isGlobal, importedModule]
+
+private theorem visibleGlobalEntries_mem_localGlobalEntries
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling)
+    (localModule : entry.moduleName = module.moduleName) :
+    entry ∈ localGlobalEntries entries module := by
+  have inEntries := (mem_visibleGlobalEntries_iff.mp member).1
+  have isGlobal := visibleGlobalEntries_kind member
+  simp [localGlobalEntries, inEntries, isGlobal, localModule]
+
+private theorem visibleGlobalEntries_importedName_mem
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling)
+    (importedModule : entry.moduleName ∈ module.imports) :
+    entry.declarationName ∈ importedGlobalNames entries module := by
+  apply List.mem_map.mpr
+  exact ⟨entry, visibleGlobalEntries_mem_importedGlobalEntries member importedModule, rfl⟩
+
+private theorem visibleGlobalEntries_localName_mem
+    {entries : List DecodedNameEntry} {module : DecodedModule}
+    {spelling : String} {entry : DecodedNameEntry}
+    (member : entry ∈ visibleGlobalEntries entries module spelling)
+    (localModule : entry.moduleName = module.moduleName) :
+    entry.declarationName ∈ localGlobalNames entries module := by
+  apply List.mem_map.mpr
+  exact ⟨entry, visibleGlobalEntries_mem_localGlobalEntries member localModule, rfl⟩
+
+private theorem nodupMap_injective
+    {α β : Type} [DecidableEq β]
+    {values : List α} {function : α → β}
+    (mapNodup : (values.map function).Nodup)
+    {left right : α}
+    (leftMember : left ∈ values)
+    (rightMember : right ∈ values)
+    (sameKey : function left = function right) :
+    left = right := by
+  induction values generalizing left right sameKey with
+  | nil =>
+      simp at leftMember
+  | cons head tail ih =>
+      have nodupParts := List.nodup_cons.mp mapNodup
+      rcases List.mem_cons.mp leftMember with leftHead | leftTail
+      · subst left
+        rcases List.mem_cons.mp rightMember with rightHead | rightTail
+        · subst right
+          rfl
+        · have duplicate : function head ∈ tail.map function :=
+            List.mem_map.mpr ⟨right, rightTail, sameKey.symm⟩
+          exact False.elim (nodupParts.1 duplicate)
+      · rcases List.mem_cons.mp rightMember with rightHead | rightTail
+        · subst right
+          have duplicate : function head ∈ tail.map function :=
+            List.mem_map.mpr ⟨left, leftTail, sameKey⟩
+          exact False.elim (nodupParts.1 duplicate)
+        · exact ih nodupParts.2 leftTail rightTail sameKey
+
+/--
+A module has an unambiguous visible global namespace when imported global
+spellings are pairwise distinct and no local global shadows an imported one.
+-/
+def validVisibleNamespace
     (entries : List DecodedNameEntry)
     (module : DecodedModule) : Bool :=
-  let importedNames := (entries.filter fun entry =>
-    entry.kind == "global" && module.imports.contains entry.moduleName
-  ).map fun entry => entry.declarationName
-  let localNames := (entries.filter fun entry =>
-    entry.kind == "global" && entry.moduleName == module.moduleName
-  ).map fun entry => entry.declarationName
-  decide importedNames.Nodup &&
-    localNames.all fun name => !(importedNames.contains name)
+  decide (importedGlobalNames entries module).Nodup &&
+    (localGlobalNames entries module).all fun name =>
+      decide (name ∉ importedGlobalNames entries module)
+
+private theorem listAllTrue_of_mem
+    {α : Type} {values : List α} {predicate : α → Bool}
+    (checked : values.all predicate = true) :
+    ∀ value, value ∈ values → predicate value = true := by
+  induction values with
+  | nil =>
+      intro value member
+      simp at member
+  | cons head tail ih =>
+      simp only [List.all_cons] at checked
+      have headChecked : predicate head = true := by
+        cases result : predicate head with
+        | false => simp [result] at checked
+        | true => rfl
+      have tailChecked : tail.all predicate = true := by
+        simpa [headChecked] using checked
+      intro value member
+      rcases List.mem_cons.mp member with same | later
+      · subst value
+        exact headChecked
+      · exact ih tailChecked value later
+
+private theorem validVisibleNamespace_importedNames_nodup
+    (entries : List DecodedNameEntry) (module : DecodedModule)
+    (checked : validVisibleNamespace entries module = true) :
+    (importedGlobalNames entries module).Nodup := by
+  unfold validVisibleNamespace at checked
+  have firstChecked :
+      decide (importedGlobalNames entries module).Nodup = true := by
+    cases result : decide (importedGlobalNames entries module).Nodup with
+    | false => simp [result] at checked
+    | true => rfl
+  exact of_decide_eq_true firstChecked
+
+private theorem validVisibleNamespace_localNames_disjoint
+    (entries : List DecodedNameEntry) (module : DecodedModule)
+    (checked : validVisibleNamespace entries module = true) :
+    ∀ name, name ∈ localGlobalNames entries module →
+      name ∉ importedGlobalNames entries module := by
+  unfold validVisibleNamespace at checked
+  have allChecked :
+      (localGlobalNames entries module).all
+        (fun name => decide (name ∉ importedGlobalNames entries module)) = true := by
+    cases result : decide (importedGlobalNames entries module).Nodup with
+    | false => simp [result] at checked
+    | true => simpa [result] using checked
+  intro name localMember
+  have checkedName := listAllTrue_of_mem allChecked name localMember
+  exact of_decide_eq_true checkedName
 
 private def validateVariableResolution
     (entries : List DecodedNameEntry)
@@ -688,19 +847,33 @@ private def localShadowModule : DecodedModule :=
 example : validVisibleNamespace localShadowEntries localShadowModule = false := by
   decide
 
-private def validNameTable (document : DecodedDocument) : Bool := Id.run do
+private def distinctVisibleEntries : List DecodedNameEntry :=
+  [ { id := 0, kind := "global", moduleName := "left.lib",
+      declarationName := "leftName", spelling := "leftName", binderPath := [] },
+    { id := 1, kind := "global", moduleName := "right.lib",
+      declarationName := "rightName", spelling := "rightName", binderPath := [] },
+    { id := 2, kind := "global", moduleName := "app.main",
+      declarationName := "localName", spelling := "localName", binderPath := [] } ]
+
+private def distinctVisibleModule : DecodedModule :=
+  { moduleName := "app.main", imports := ["left.lib", "right.lib"],
+    externalNames := [], declarations := [], orderedDeclarations := [],
+    certificate := { declaredNodes := [], dependencyEdges := [], orderedDeclarations := [] } }
+
+example : validVisibleNamespace distinctVisibleEntries distinctVisibleModule = true := by
+  decide
+
+private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   let entries := document.nameTable
   let ids := entries.map fun entry => entry.id
   if ids != List.range entries.length then return false
 
-  let globals := entries.filter fun entry => entry.kind == "global"
+  let globals := globalNameEntries entries
   let binders := entries.filter fun entry => entry.kind == "binder"
   if !(globals.all fun entry => validSourceIdentifier entry.declarationName) then return false
   if !(binders.all fun entry => validSourceIdentifier entry.spelling) then return false
-  let globalKeys := globals.map fun entry => (entry.moduleName, entry.declarationName)
   let binderKeys := binders.map fun entry =>
     (entry.moduleName, entry.declarationName, entry.binderPath)
-  if !(decide globalKeys.Nodup) then return false
   if !(decide binderKeys.Nodup) then return false
   let globalCount := globals.length
   let canonicalTableIds :=
@@ -725,6 +898,94 @@ private def validNameTable (document : DecodedDocument) : Bool := Id.run do
   if !(recordedBinderKeys.all fun key => actualBinderKeys.contains key) then return false
   if !(actualBinderKeys.all fun key => recordedBinderKeys.contains key) then return false
   return true
+
+/--
+The name-table validator exposes global-key uniqueness as an explicit
+invariant, separate from its other structural and declaration checks.
+-/
+def validNameTable (document : DecodedDocument) : Bool :=
+  decide (globalNameKeys document.nameTable).Nodup && validNameTableBody document
+
+theorem validNameTable_globalKeys_nodup
+    {document : DecodedDocument}
+    (checked : validNameTable document = true) :
+    (globalNameKeys document.nameTable).Nodup := by
+  have keyCheck : decide (globalNameKeys document.nameTable).Nodup = true := by
+    unfold validNameTable at checked
+    cases result : decide (globalNameKeys document.nameTable).Nodup with
+    | false => simp [result] at checked
+    | true => rfl
+  exact of_decide_eq_true keyCheck
+
+/--
+For an accepted name table and an unambiguous module namespace, a source
+spelling has at most one visible global declaration entry.
+-/
+theorem visibleGlobalEntries_atMostOne
+    {document : DecodedDocument} {module : DecodedModule} {spelling : String}
+    (nameTableChecked : validNameTable document = true)
+    (namespaceChecked : validVisibleNamespace document.nameTable module = true)
+    {left right : DecodedNameEntry}
+    (leftMember : left ∈ visibleGlobalEntries document.nameTable module spelling)
+    (rightMember : right ∈ visibleGlobalEntries document.nameTable module spelling) :
+    left = right := by
+  have globalKeysNodup := validNameTable_globalKeys_nodup nameTableChecked
+  have leftSpelling : left.declarationName = spelling := by
+    have h := visibleGlobalEntries_spelling leftMember
+    simpa using h
+  have rightSpelling : right.declarationName = spelling := by
+    have h := visibleGlobalEntries_spelling rightMember
+    simpa using h
+  have leftScope :
+      left.moduleName = module.moduleName ∨ left.moduleName ∈ module.imports := by
+    exact visibleGlobalEntries_scope leftMember
+  have rightScope :
+      right.moduleName = module.moduleName ∨ right.moduleName ∈ module.imports := by
+    exact visibleGlobalEntries_scope rightMember
+  by_cases sameModule : left.moduleName = right.moduleName
+  · have leftGlobalEntry := visibleGlobalEntries_mem_globalNameEntries leftMember
+    have rightGlobalEntry := visibleGlobalEntries_mem_globalNameEntries rightMember
+    have sameKey :
+        (left.moduleName, left.declarationName) =
+          (right.moduleName, right.declarationName) := by
+      simp [sameModule, leftSpelling, rightSpelling]
+    exact nodupMap_injective globalKeysNodup leftGlobalEntry rightGlobalEntry sameKey
+  · rcases leftScope with leftLocal | leftImported
+    · rcases rightScope with rightLocal | rightImported
+      · exact False.elim (sameModule (leftLocal.trans rightLocal.symm))
+      · have localName := visibleGlobalEntries_localName_mem leftMember leftLocal
+        have importedName := visibleGlobalEntries_importedName_mem rightMember rightImported
+        have localSpelling :
+            spelling ∈ localGlobalNames document.nameTable module := by
+          simpa [leftSpelling] using localName
+        have importedSpelling :
+            spelling ∈ importedGlobalNames document.nameTable module := by
+          simpa [rightSpelling] using importedName
+        exact False.elim
+          ((validVisibleNamespace_localNames_disjoint
+            document.nameTable module namespaceChecked) spelling localSpelling importedSpelling)
+    · rcases rightScope with rightLocal | rightImported
+      · have localName := visibleGlobalEntries_localName_mem rightMember rightLocal
+        have importedName := visibleGlobalEntries_importedName_mem leftMember leftImported
+        have localSpelling :
+            spelling ∈ localGlobalNames document.nameTable module := by
+          simpa [rightSpelling] using localName
+        have importedSpelling :
+            spelling ∈ importedGlobalNames document.nameTable module := by
+          simpa [leftSpelling] using importedName
+        exact False.elim
+          ((validVisibleNamespace_localNames_disjoint
+            document.nameTable module namespaceChecked) spelling localSpelling importedSpelling)
+      · have importedNodup :=
+          validVisibleNamespace_importedNames_nodup
+            document.nameTable module namespaceChecked
+        have leftImportedEntry :=
+          visibleGlobalEntries_mem_importedGlobalEntries leftMember leftImported
+        have rightImportedEntry :=
+          visibleGlobalEntries_mem_importedGlobalEntries rightMember rightImported
+        have sameName : left.declarationName = right.declarationName :=
+          leftSpelling.trans rightSpelling.symm
+        exact nodupMap_injective importedNodup leftImportedEntry rightImportedEntry sameName
 
 private def sameDeclarationRecord
     (left right : DecodedDeclaration) : Bool :=

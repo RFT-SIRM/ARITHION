@@ -65,7 +65,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Version resolver-order certificates to carry source spellings for variable uses and lexical binders; check nearest-binder/global-ID agreement and reject ambiguous or shadowed namespaces in Lean.
 - [x] Formalize nearest lexical-binder and unique visible-global resolution as a Lean relation; prove soundness/completeness and make the v2 decoder require the supplied numeric ID to satisfy that relation.
 - [x] Characterize the executable visible-global filter by a membership equivalence and prove the global-kind, exact-spelling, and current/direct-import projections for every returned entry.
-- [ ] Prove that accepted name-table and namespace invariants imply at most one matching visible global entry; runtime resolution already rejects zero or multiple candidates.
+- [x] Prove that accepted global-key uniqueness and unambiguous namespace invariants imply at most one visible global candidate for a source spelling in the decoded Lean model.
 - [ ] Prove that the Python parser, namespace builder, and exporter faithfully construct the spelling and candidate-ID environment supplied to the Lean relation.
 - [ ] Prove source-to-core semantic preservation before classifying the complete elaborator as proof-checked.
 
