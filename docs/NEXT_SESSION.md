@@ -5,21 +5,24 @@ Start from the live repository state and this file. Verify the latest Actions ru
 ## Current repository state — 2026-12-22
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is still named `Основной`, now at `1a7217a7ff997af7a3d861fbc96636bcb624af71`. The separate `main` branch remains an older, non-default ref at `fd26b3676fafbfd36c7c1bee90d517cdc3185d85`. The branch-name cleanup is pending; do not create another `main` branch.
+- GitHub's configured default branch is still named `Основной`. The separate `main` branch has been fast-forwarded to exactly the same commit, `84086bbc9c83b2075df5468ebac35c0febb9fb5d`. GitHub's compare endpoint reports the refs as identical (zero commits ahead or behind). No history was rewritten and no commit was discarded. The remaining branch-name cleanup is to set `main` as the default branch, verify that setting, and only then delete `Основной`. Do not recreate either branch.
 - PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications. Curated squash merge: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
-- PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed on that exact default HEAD.
+- PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed.
+- M1 — algebraic and finite-dimensional structures — is complete.
 - M2 — source language and elaboration — is complete. Its Lean-model theorems, finite Python conformance evidence, and explicit trust boundary remain documented below and in README.
 - M3 — proof objects and checker — is complete: immutable v0.1 checker/proof-object v1; separate v0.2 checker, proof-object v2, independent Fraction verifier, adversarial and differential tests, end-to-end example, CI, specifications, provenance, and trust-boundary documentation.
-- Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed: 375 Python tests, compileall, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit.
+- CI run [#51161625749](https://github.com/RFT-SIRM/ARITHION/actions/runs/51161625749) passed on exact commit `84086bbc9c83b2075df5468ebac35c0febb9fb5d`, with both `core` and `lean` jobs successful. This run was triggered by a push to `main`.
+- The verified M3 CI baseline contains 375 Python unit tests, compilation checks, ten exact examples, the Lean build, generated resolver/source-program/lexer/parser fixture checks, and AxiomAudit.
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `Arithion.QEqualityContext.normalizesTo_sound`, `Arithion.QEqualityContext.eval_eq_default_of_closed`, and `Arithion.QEqualityContext.sound`. These results are not axiom-free.
 - A non-empty v0.2 assumption context remains conditional. Neither checker proves assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. The Python checker, codec, and independent verifier remain in the trusted computing base.
 - Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
 - M4 (approximate execution and optimization) and M5 (additional mathematical libraries and backends) are deliberately deferred; do not begin either without further direction.
+- No pull requests are currently open.
 - Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
 
 ## Current checkpoint
 
-Stages 1–3 are complete and integrated. No unfinished M3 item remains. The next repository work is held at the user's direction; M4 and M5 remain deferred. The outstanding naming cleanup is to make the configured default branch English (`main`) and retire or reconcile the stale separate `main` ref without losing history.
+Stages 1–3 are complete and integrated. No unfinished M1, M2, or M3 item remains in the current roadmap. M4 and M5 remain deferred. The only outstanding repository-administration task is to make `main` the configured default branch and retire `Основной` after verifying that `main` is selected and both refs are identical.
 
 ## Included implementation
 
@@ -38,16 +41,16 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Latest verified implementation evidence
 
-The integrated M3 implementation is at default-branch HEAD [`1a7217a7ff997af7a3d861fbc96636bcb624af71`](https://github.com/RFT-SIRM/ARITHION/commit/1a7217a7ff997af7a3d861fbc96636bcb624af71). Default-branch CI [#51159621830](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159621830) passed on that exact SHA; it includes the PR #25 merge and current continuation handoff.
+The integrated M3 implementation is at commit [`84086bbc9c83b2075df5468ebac35c0febb9fb5d`](https://github.com/RFT-SIRM/ARITHION/commit/84086bbc9c83b2075df5468ebac35c0febb9fb5d). This is the current HEAD of both `main` and `Основной`. The latest verified Actions run on this exact SHA is [#51161625749](https://github.com/RFT-SIRM/ARITHION/actions/runs/51161625749), and both jobs completed successfully.
 
 - Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 example checked by both v0.2 verifiers.
 - Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.
 - Generated resolver, source-program, lexer, and parser certificate fixture checks passed.
 - AxiomAudit executed and reported `[propext, Classical.choice, Quot.sound]` for the three conditional-equality theorems.
 - The v0.2 primary checker, proof-object v2 codec, and independent Fraction verifier are separate implementations. The independent verifier imports neither the primary checker nor its codec.
+- Repository checks at this checkpoint found no open pull requests. The CI workflow `.github/workflows/ci.yml` is active and runs separate `core` and `lean` jobs on pushes and pull requests.
 
 Implementation provenance for the v0.2 source modules and their original code-level verification is recorded in `spec/provenance/q-equality-v0.2-2026-12-22.json`. The record is explicitly unsigned.
-
 
 ## Trust boundary
 
