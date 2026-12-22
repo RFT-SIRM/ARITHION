@@ -1,5 +1,4 @@
 import Lean
-import Init.Data.Int.ToString
 import Arithion.SourceLexing
 import Arithion.SourcePreservation
 
@@ -398,8 +397,8 @@ def parsedExprToJson : ParsedExpr → Json
   | .number value span =>
       Json.mkObj [
         ("tag", Json.str "number"),
-        ("numerator", Json.str value.num.toString),
-        ("denominator", Json.str value.den.toString),
+        ("numerator", Json.str (Int.repr value.num)),
+        ("denominator", Json.str (Nat.repr value.den)),
         ("span", spanToJson span)
       ]
   | .boolean value span =>
