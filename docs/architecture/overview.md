@@ -6,16 +6,24 @@ Arithion separates mathematical meaning from execution strategy. A source progra
 
 ## Architectural layers
 
-1. **Surface language** — v0.1 module grammar, immutable source AST, bounded parser, exact rational literals, and structured source diagnostics are implemented. Import paths are parsed but not resolved; source expressions are not yet elaborated into core IR.
+1. **Surface language** — the v0.1 module grammar, immutable source AST, bounded parser, exact rational literals, and structured source diagnostics are implemented. Import paths are parsed but not resolved; source expressions are not yet elaborated into core IR.
 2. **Mathematical type layer** — exact scalar domains and compositional algebraic structures with explicit law evidence.
-3. **Typed IR** — scalar domains, finite-index cardinalities, vector dimensions, matrix shapes, recursive tensor trees, linear-map endpoints, tensor unit, and structural isomorphisms. Implemented operations include matrix adjoint, vector indexing, scalar scaling, map application/composition, tensor construction and application, associator/symmetry/unitor application, and structural-map composition.
-4. **Verification layer** — closed Q-equality kernel v0.1, canonical proof-object v1 reader, independent Fraction-based audit verifier, and Lean 4 formalization. Lean proves soundness of the specified Q-equality rules and selected rational-pair correspondences. Python checkers and wire-format readers remain executable trusted code.
-5. **Execution layer** — the exact interpreter validates typed terms before evaluation. Approximate execution will be a distinct interpretation with explicit error semantics.
+3. **Typed IR** — explicit scalar domains, finite-index cardinalities, vector dimensions, matrix shapes, recursive tensor-factor trees, linear-map domains/codomains, a distinguished tensor-unit object, and structural isomorphism endpoints. Implemented operations include matrix adjoint, vector indexing, scalar scaling, map application/composition, tensor construction, tensor-map application/composition, tensor-vector scaling, associator/symmetry/unitor application, and structural-map composition.
+4. **Verification layer** — the closed Q-equality kernel v0.1, canonical proof-object v1 reader, independent Fraction-based audit verifier, and Lean 4 formalization are implemented. The Lean development proves soundness of the specified Q-equality rules and rational-pair operation correspondence. The Python checker and wire-format readers are not themselves machine-verified and remain in the executable trusted boundary. This proof fragment does not certify the general typed IR, Q(i), matrices, tensor coherence, or physical claims.
+5. **Execution layer** — the current exact interpreter validates terms before evaluation. Approximate execution will be a distinct interpretation with explicit error semantics.
+
+## Mathematical abstractions
+
+The intended hierarchy includes semigroups, monoids, groups, semirings, rings, fields, modules, algebras, finite-dimensional vector spaces, linear maps, and recursively factored tensor products.
+
+Matrices are representations of finite-dimensional linear maps, not the foundational abstraction. Tensor factors preserve their exact binary tree, while coordinate arrays use recursive left-major lexicographic order. The canonical associator is an explicit map between distinct type trees and has identity coordinates under this ordering. Symmetry is an explicit coordinate permutation. The tensor unit is a distinct object, and both unitors are explicit maps to the corresponding non-unit factor.
+
+The finite prototype checks associator/symmetry inverses, pentagon, both hexagons, symmetry naturality, unitor inverses and naturality, and the triangle identity on exact finite examples. These checks are regression evidence, not a formal proof of universal coherence.
+
+Recursive graphs, simplicial complexes, SU(2) connections, Schur complements, and block operators should be libraries built on the same typed foundations.
 
 ## Implemented boundary
 
-The executable prototype supports exact Q and Q(i), finite vectors and matrices, block matrices, linear maps, recursive tensor trees, the distinguished tensor unit, structural tensor maps, algebraic law profiles, finite regression checkers, and type checking before evaluation.
+The executable prototype currently supports exact Q and Q(i), Fin(n) for positive n, finite vectors, finite matrices and block matrices, matrix-backed linear maps, recursive two-branch tensor trees, tensor Kronecker maps, a distinguished tensor unit, structural associator/symmetry/unitor maps, a typed expression IR, algebraic law profiles, finite regression checkers, and type checking before exact evaluation.
 
-The typed term IR supports lexical variables, non-recursive local bindings, first-class structural function types, lambda abstractions, and call-by-value application. Closures capture their free variables in immutable snapshots; runtime type checks validate closure captures and body result types. Recursion and function equality are excluded. Binding-free terms preserve serialization v1, binding terms use v2, and function terms use v3. Runtime closures are not serializable.
-
-The source parser is syntactic only. It does not resolve imports, load source files, type-check declarations, lower source expressions, or execute source modules. Generic dependent types, optimization, native compilation, and GPU backends remain unimplemented. The function core is Python-implemented and is not covered by the Lean Q-equality proof.
+The typed term IR supports case-sensitive lexical variables, non-recursive local bindings, first-class structural function types, lambda abstractions, and call-by-value application. Closures capture exactly their free variables in immutable snapshots; runtime type checks validate closure captures and body result types. Recursion and function equality are excluded. Binding-free terms preserve serialization v1, binding terms use v2, and function terms use v3. Runtime closures are not serializable. The source parser is syntactic only: it does not resolve imports, load source files, type-check declarations, lower source expressions, or execute source modules. Generic dependent types, optimization, native compilation, and GPU backends remain unimplemented. The function core is Python-implemented and CI-tested; it is not covered by the Lean Q-equality proof.
