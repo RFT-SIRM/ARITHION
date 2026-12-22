@@ -721,5 +721,35 @@ theorem lower_ordered_declarations_preserves_typing
     exact bodyTyped
   exact lower_declarations_preserves_typing declarationsTyped bodyTypedPrefix agreement
 
+
+
+/-- Pointwise lowering of a source typing context to its core counterpart. -/
+def lowerContext (source : SourceContext) : CoreContext :=
+  fun name => (source name).map lowerType
+
+/-- Every source binding is represented at its structurally lowered core type. -/
+theorem lowerContext_agreement (source : SourceContext) :
+    ContextAgreement source (lowerContext source) := by
+  intro name type resolved
+  simp [lowerContext, resolved]
+
+/--
+A dependency-ordered, already typed source program lowers to a core term with
+the same translated result type. Unlike the generic preservation theorem, this
+entry point constructs its core context directly from the source context.
+-/
+theorem lower_typed_program_preserves_typing
+    {source : SourceContext} {declarations : List SourceDeclaration}
+    (declarationsTyped : SourceDeclarationsTyped source declarations)
+    {body : SourceExpr} {resultType : SourceType}
+    (bodyTyped :
+      SourceHasType (extendSourceDeclarations source declarations)
+        body resultType) :
+    CoreHasType (lowerContext source)
+      (lower (lowerDeclarations declarations body))
+      (lowerType resultType) :=
+  lower_declarations_preserves_typing declarationsTyped bodyTyped
+    (lowerContext_agreement source)
+
 end SourcePreservation
 end Arithion

@@ -395,3 +395,88 @@ def export_resolver_order_certificate(
         "name_table": name_table,
         "modules": certificates,
     }
+
+
+
+def export_source_program_certificate(
+    sources: Mapping[str, str],
+    root_module: str,
+) -> dict[str, object]:
+    """Export a separately versioned typed source-program certificate.
+
+    The embedded resolver certificate remains byte-for-byte the v2 payload.
+    This envelope adds the root run expression, its inferred result type, and
+    canonical binder records local to the run expression.
+    """
+    if not isinstance(sources, Mapping):
+        raise TypeError("sources must be a mapping from module paths to source text")
+    normalized = dict(sources)
+    compiled = compiler.compile_sources(normalized, root_module)
+    resolver = export_resolver_order_certificate(normalized, root_module)
+
+    modules, module_order = compiler._load_reachable_modules(normalized, root_module)
+    root = modules[root_module]
+    if root.run_expression is None:
+        raise ValueError("root module has no run expression")
+
+    symbols = compiler._build_symbols(modules)
+    global_keys = sorted(
+        (module_name, declaration_name)
+        for module_name, module_symbols in symbols.items()
+        for declaration_name in module_symbols
+    )
+    global_ids = {
+        symbols[module_name][declaration_name]: index
+        for index, (module_name, declaration_name) in enumerate(global_keys)
+    }
+
+    # Preserve all v2 binder identifiers exactly. Run-local binders occupy a
+    # fresh suffix, ordered by their structural paths.
+    binder_ids: dict[_BinderKey, int] = {}
+    for entry in resolver["name_table"]:
+        if entry["kind"] == "binder":
+            key = (
+                entry["module"],
+                entry["declaration"],
+                tuple(entry["path"]),
+            )
+            binder_ids[key] = entry["id"]
+
+    run_binders: dict[_BinderKey, str] = {}
+    _collect_expression_binders(
+        root.run_expression, root_module, "$run", (), run_binders
+    )
+    ordered_run_keys = sorted(run_binders)
+    first_run_id = len(resolver["name_table"])
+    for offset, key in enumerate(ordered_run_keys):
+        binder_ids[key] = first_run_id + offset
+
+    root_run = _expression_record(
+        root.run_expression,
+        compiler._build_namespaces(modules, symbols, module_order)[root_module],
+        global_ids,
+        binder_ids,
+        root_module,
+        "$run",
+        (),
+    )
+    run_binder_records = [
+        {
+            "id": first_run_id + offset,
+            "kind": "binder",
+            "module": module_name,
+            "declaration": declaration_name,
+            "path": list(path),
+            "spelling": run_binders[(module_name, declaration_name, path)],
+        }
+        for offset, (module_name, declaration_name, path) in enumerate(ordered_run_keys)
+    ]
+
+    return {
+        "version": 1,
+        "program_encoding": "source-program-v1-with-root-run",
+        "resolver_certificate": resolver,
+        "root_run": root_run,
+        "root_run_type": _type_record(compiled.result_type),
+        "run_binders": run_binder_records,
+    }

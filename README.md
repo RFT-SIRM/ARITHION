@@ -69,6 +69,15 @@ This certifies declaration typing in the decoded Lean model only: v2 omits
 the root `run` expression, and Python parser/compiler refinement remains
 unproved.
 
+A separate source-program certificate v1 now embeds the unchanged resolver-v2
+document together with the root `run` expression, its run-local binder table,
+and its inferred result type. The Lean decoder validates run-variable
+resolution, exact binder and occurrence paths/IDs, and root-run typing in the
+root module's direct-import-plus-local-declaration context. This closes the
+root-expression omission for this proof-carrying certificate format; it does
+not prove that the Python lexer/parser or exporter constructed the certificate
+from arbitrary source text.
+
 The v2 certificate intentionally serializes declarations and imports, not the root module's final `run` expression. The parser regression verifies that the run expression is present and resolved against the root namespace, but it does not claim a JSON/Lean round trip for that omitted field. This is finite cross-implementation regression evidence, not a universal proof of Python parser refinement.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).

@@ -43,7 +43,7 @@ AST_CORRESPONDENCE_SOURCES = {
         "let y: Rat=x in y+fraction; "
         "fn functionShadow(x: Rat)->Rat="
         "(lambda x: Rat => x+fraction)(x); "
-        "run higher(1)(true);"
+        "run (lambda result: Rat => let final: Rat=result+2 in final)(higher(1)(true));"
     ),
     # Reachability is part of the compiler/exporter contract.
     "unused.lib": "module unused.lib; let shouldNotAppear: Rat=0;",
