@@ -493,6 +493,18 @@ private def sourceTokenShapes (tokens : List SourceToken) :
     List (SourceTokenKind × String) :=
   tokens.map fun token => (token.kind, token.value)
 
+/-- A successful identifier parse gives the exact head-token shape. -/
+private theorem parseIdentifier_success_tokenShapes
+    {tokens : List SourceToken} {name : String}
+    {span : SourceLexSpan} {remaining : List SourceToken}
+    (accepted : parseIdentifier tokens = .ok (name, span, remaining)) :
+    sourceTokenShapes tokens =
+      (SourceTokenKind.identifier, name) :: sourceTokenShapes remaining := by
+  obtain ⟨token, tokensEq, kindEq, valueEq, spanEq⟩ :=
+    parseIdentifier_success_shape accepted
+  subst tokens
+  simp [sourceTokenShapes, kindEq, valueEq, spanEq]
+
 /-- Tokens consumed after a module-path component: dot and identifier pairs. -/
 private def modulePathSuffixShapes : List String → List (SourceTokenKind × String)
   | [] => []
@@ -591,7 +603,7 @@ theorem parseModulePathRest_success_shapes :
                 (moduleName, span, remaining) := by
             injection accepted
           cases tupleEquality
-          exact ⟨[], by simp, by simp [sourceTokenShapes]⟩
+          exact ⟨[], by simp, by simp [modulePathSuffixShapes, sourceTokenShapes]⟩
       | some dotPair =>
           obtain ⟨dotToken, afterDot⟩ := dotPair
           cases partResult : parseIdentifier afterDot with
@@ -620,12 +632,11 @@ theorem parseModulePathRest_success_shapes :
                     injection accepted
                   cases tupleEquality
                   have dotShapes := matchSymbol_success_shapes dotResult
-                  have partShapes := parseIdentifier_success_shape partResult
+                  have partShapes := parseIdentifier_success_tokenShapes partResult
                   obtain ⟨restParts, nameEquality, restShapes⟩ :=
                     ih (parts := parts ++ [part]) (lastSpan := partSpan)
-                      (tokens := afterPart) (moduleName := recursiveName)
-                      (span := recursiveSpan) (remaining := recursiveRemaining)
-                      recursiveResult
+                      (tokens := afterPart) (moduleName := moduleName)
+                      (span := span) (remaining := remaining) recursiveResult
                   refine ⟨part :: restParts, ?_, ?_⟩
                   · simpa [List.append_assoc] using nameEquality
                   · calc
@@ -637,7 +648,7 @@ theorem parseModulePathRest_success_shapes :
                             sourceTokenShapes afterPart := by
                               rw [partShapes]
                       _ = modulePathSuffixShapes (part :: restParts) ++
-                            sourceTokenShapes recursiveRemaining := by
+                            sourceTokenShapes remaining := by
                               rw [restShapes]
                               simp [modulePathSuffixShapes, List.append_assoc]
 
@@ -677,12 +688,12 @@ theorem parseModulePath_success_shapes :
               (restName, restSpan, restRemaining) = (moduleName, span, remaining) := by
             injection accepted
           cases tupleEquality
-          have firstShapes := parseIdentifier_success_shape firstResult
+          have firstShapes := parseIdentifier_success_tokenShapes firstResult
           obtain ⟨extraParts, nameEquality, suffixShapes⟩ :=
             parseModulePathRest_success_shapes
               (fuel := fuel) (parts := [first]) (lastSpan := firstSpan)
-              (tokens := afterFirst) (moduleName := restName)
-              (span := restSpan) (remaining := restRemaining) restResult
+              (tokens := afterFirst) (moduleName := moduleName)
+              (span := span) (remaining := remaining) restResult
           refine ⟨first :: extraParts, by simp, ?_, ?_⟩
           · simpa using nameEquality
           · calc
@@ -690,10 +701,10 @@ theorem parseModulePath_success_shapes :
                   (SourceTokenKind.identifier, first) :: sourceTokenShapes afterFirst :=
                 firstShapes
               _ = (SourceTokenKind.identifier, first) ::
-                    (modulePathSuffixShapes extraParts ++ sourceTokenShapes restRemaining) := by
+                    (modulePathSuffixShapes extraParts ++ sourceTokenShapes remaining) := by
                       rw [suffixShapes]
               _ = modulePathShapes (first :: extraParts) ++
-                    sourceTokenShapes restRemaining := by
+                    sourceTokenShapes remaining := by
                       simp [modulePathShapes, List.append_assoc]
 
 private def parseImportsFuel (fuel : Nat) (reversedImports : List ParsedImport)
