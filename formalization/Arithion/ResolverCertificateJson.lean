@@ -422,12 +422,50 @@ private def declarationBinderPaths (declaration : DecodedDeclaration) :
   | "value", expression => expressionBinderPaths [] expression
   | _, _ => []
 
-private def usedBinderKeys (modules : List DecodedModule) :
+/--
+Every structural lexical binder site in the decoded module declarations,
+recorded by module, declaration, path, and numeric binder ID.
+-/
+def structuralBinderKeys (modules : List DecodedModule) :
     List (String × String × List String × CertName) :=
   modules.flatMap fun module =>
     module.declarations.flatMap fun declaration =>
       (declarationBinderPaths declaration).map fun item =>
         (module.moduleName, declaration.declarationName, item.1, item.2)
+
+/-- All binder name-table entries, preserving their certificate order. -/
+def binderNameEntries (entries : List DecodedNameEntry) : List DecodedNameEntry :=
+  entries.filter fun entry => entry.kind == "binder"
+
+/--
+The structural key of each binder name-table entry. The key carries the exact
+module/declaration owner, structural path, and numeric ID.
+-/
+def binderNameKeys
+    (entries : List DecodedNameEntry) :
+    List (String × String × List String × CertName) :=
+  (binderNameEntries entries).map fun entry =>
+    (entry.moduleName, entry.declarationName, entry.binderPath, entry.id)
+
+/-- Binder-site keys without the numeric ID, used to state path uniqueness. -/
+def binderNameSiteKeys
+    (entries : List DecodedNameEntry) :
+    List (String × String × List String) :=
+  (binderNameEntries entries).map fun entry =>
+    (entry.moduleName, entry.declarationName, entry.binderPath)
+
+/--
+The accepted binder table is exactly the set of structural binder sites in
+the decoded declarations. Each module/declaration/path site is unique;
+cardinality and membership are checked in both directions.
+-/
+def validBinderNameTableCorrespondence (document : DecodedDocument) : Bool :=
+  let recorded := binderNameKeys document.nameTable
+  let actual := structuralBinderKeys document.modules
+  decide (binderNameSiteKeys document.nameTable).Nodup &&
+    (decide (recorded.length = actual.length) &&
+      (recorded.all (fun key => decide (key ∈ actual)) &&
+        actual.all (fun key => decide (key ∈ recorded))))
 
 
 private def globalEntryBefore (left right : DecodedNameEntry) : Bool :=
@@ -932,12 +970,9 @@ private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   if ids != List.range entries.length then return false
 
   let globals := globalNameEntries entries
-  let binders := entries.filter fun entry => entry.kind == "binder"
+  let binders := binderNameEntries entries
   if !(globals.all fun entry => validSourceIdentifier entry.declarationName) then return false
   if !(binders.all fun entry => validSourceIdentifier entry.spelling) then return false
-  let binderKeys : List (String × String × List String) := binders.map fun entry =>
-    (entry.moduleName, entry.declarationName, entry.binderPath)
-  if !(decide binderKeys.Nodup) then return false
   let globalCount := globals.length
   let totalDeclarations := declarationCount document.modules
   if globalCount != totalDeclarations then return false
@@ -945,12 +980,6 @@ private def validNameTableBody (document : DecodedDocument) : Bool := Id.run do
   if !(binders.all fun entry => entry.id >= globalCount) then return false
   if !(document.modules.all fun module =>
       module.declarations.all declarationKindValid) then return false
-  let recordedBinderKeys := binders.map fun entry =>
-    (entry.moduleName, entry.declarationName, entry.binderPath, entry.id)
-  let actualBinderKeys := usedBinderKeys document.modules
-  if recordedBinderKeys.length != actualBinderKeys.length then return false
-  if !(recordedBinderKeys.all fun key => actualBinderKeys.contains key) then return false
-  if !(actualBinderKeys.all fun key => recordedBinderKeys.contains key) then return false
   return true
 
 /-- Global IDs in canonical (module path, declaration spelling) order. -/
@@ -989,7 +1018,8 @@ def validGlobalNameTableCorrespondence (document : DecodedDocument) : Bool :=
 def validNameTable (document : DecodedDocument) : Bool :=
   decide (globalNameKeys document.nameTable).Nodup &&
     (canonicalNameTableIdOrder document.nameTable &&
-      (validGlobalNameTableCorrespondence document && validNameTableBody document))
+      (validGlobalNameTableCorrespondence document &&
+        (validBinderNameTableCorrespondence document && validNameTableBody document)))
 
 theorem validNameTable_canonicalIdSequences
     {document : DecodedDocument}
@@ -1022,6 +1052,40 @@ theorem validNameTable_canonicalIdSequences
     rw [globalChecked] at orderChecked
     simpa using orderChecked
   exact ⟨of_decide_eq_true globalChecked, of_decide_eq_true binderChecked⟩
+
+theorem validNameTable_binderKeyCorrespondence
+    {document : DecodedDocument}
+    (checked : validNameTable document = true) :
+    (binderNameSiteKeys document.nameTable).Nodup ∧
+    (∀ key, key ∈ binderNameKeys document.nameTable →
+      key ∈ structuralBinderKeys document.modules) ∧
+    (∀ key, key ∈ structuralBinderKeys document.modules →
+      key ∈ binderNameKeys document.nameTable) := by
+  have binderChecked : validBinderNameTableCorrespondence document = true := by
+    unfold validNameTable at checked
+    cases keyResult : decide (globalNameKeys document.nameTable).Nodup with
+    | false => simp [keyResult] at checked
+    | true =>
+      cases orderResult : canonicalNameTableIdOrder document.nameTable with
+      | false => simp [keyResult, orderResult] at checked
+      | true =>
+        cases globalResult : validGlobalNameTableCorrespondence document with
+        | false => simp [keyResult, orderResult, globalResult] at checked
+        | true =>
+          cases binderResult : validBinderNameTableCorrespondence document with
+          | false => simp [keyResult, orderResult, globalResult, binderResult] at checked
+          | true => rfl
+  unfold validBinderNameTableCorrespondence at binderChecked
+  simp only [Bool.and_eq_true] at binderChecked
+  constructor
+  · exact of_decide_eq_true binderChecked.1
+  constructor
+  · intro key keyMember
+    have keyChecked := listAllTrue_of_mem binderChecked.2.2.1 key keyMember
+    exact of_decide_eq_true keyChecked
+  · intro key keyMember
+    have keyChecked := listAllTrue_of_mem binderChecked.2.2.2 key keyMember
+    exact of_decide_eq_true keyChecked
 
 theorem validNameTable_globalEntryCorrespondence
     {document : DecodedDocument}

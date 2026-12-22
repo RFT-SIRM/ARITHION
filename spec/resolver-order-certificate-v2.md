@@ -76,6 +76,34 @@ is implementation regression evidence, not a proof of Python correctness for
 all source inputs. Parser-to-AST and Python namespace-to-Lean correspondence
 remain open.
 
+## Lexical binder path and ID correspondence
+
+For each decoded declaration, the Lean model extracts structural binder sites
+from its resolved expression:
+
+- A top-level function parameter uses `function_parameter`; its body begins
+  at `function_body`.
+- A lambda parameter uses `lambda_parameter`; its body continues at
+  `lambda_body`.
+- A non-recursive local-let binder uses `let_name`; its value and body
+  continue at `let_value` and `let_body`.
+- Binary operands continue at `left` and `right`; call operands continue at
+  `function` and `argument`. Literal and variable nodes introduce no binder.
+
+The accepted name table requires `validBinderNameTableCorrespondence`.
+The theorem `validNameTable_binderKeyCorrespondence` proves exact membership
+equality in both directions between `binderNameKeys` and
+`structuralBinderKeys`, and proves that `binderNameSiteKeys` is duplicate-free.
+Each full key contains the module path, declaration spelling, structural path,
+and numeric binder ID. Thus an accepted table has exactly one record for each
+decoded structural binder site.
+
+A Python regression independently runs the real parser/module loader and
+`_collect_declaration_binders`, then compares its complete path-to-source-
+spelling mapping with the certificate binder table on the multi-module fixture.
+This is fixture-level implementation agreement, not universal correctness of
+Python parsing or AST construction.
+
 ## Lean name-resolution checks
 
 After structural decoding, the Lean consumer checks each declaration expression:

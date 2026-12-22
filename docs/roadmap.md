@@ -70,7 +70,9 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Prove that every accepted Lean name table assigns the initial contiguous ID range to globals sorted by `(module path, declaration spelling)` and the remaining contiguous range to binders sorted by `(module path, declaration spelling, structural path)`; test the exporter on the multi-module fixture.
 - [x] Prove that every accepted global name-table entry has a real module-declaration origin and every decoded module declaration has exactly one global ID in the Lean model.
 - [x] Prove that visible global candidates are exactly the local/direct-import declarations carrying the queried spelling; exercise the Python namespace builder on the multi-module graph.
-- [ ] Prove that the Python parser and namespace builder construct the same module AST and name-to-symbol mapping for arbitrary source text.
+- [x] Prove that accepted binder name-table keys correspond exactly in both directions to structural binder sites extracted from decoded declarations, that binder site keys are unique, and that the Python parser-AST binder collector matches exported path/spelling records on a multi-module fixture.
+- [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text and that source variable occurrences are preserved into the formal resolver input.
+- [ ] Prove that the Python namespace builder constructs the same name-to-symbol mapping for arbitrary source text.
 - [ ] Prove source-to-core semantic preservation before classifying the complete elaborator as proof-checked.
 
 ## M3 — proof objects and checker
