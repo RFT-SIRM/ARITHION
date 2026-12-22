@@ -437,11 +437,6 @@ free-use relation used by source typing and lowering.
 def sourceClosureCaptures (parameter : Name) (body : SourceExpr) (name : Name) : Prop :=
   name ≠ parameter ∧ SourceUses name body
 
-/--
-Restrict an environment to bindings whose names are free in the lambda body.
-Filtering preserves the original order, including shadowed bindings with the
-same name, so first-binding lookup remains unchanged.
--/
 /-- Filter an environment by a proposition on binding names. -/
 noncomputable def filterEnvironment {α : Type}
     (keep : Name → Prop) (environment : List (Name × α)) : List (Name × α) := by
@@ -469,7 +464,7 @@ theorem EnvironmentCorrespondence.filter
   induction sourceEnvironment generalizing coreEnvironment with
   | nil =>
       cases corresponds
-      rfl
+      simp [filterEnvironment]
   | cons head tail ih =>
       rcases head with ⟨headName, headValue⟩
       cases corresponds with
@@ -512,11 +507,11 @@ theorem lookupSourceEnvironment_capture
       rcases head with ⟨headName, headValue⟩
       by_cases same : headName = name
       · subst headName
-        simp [captureEnvironment, lookupSourceEnvironment, retained]
+        simp [captureEnvironment, filterEnvironment, lookupSourceEnvironment, retained]
       · by_cases headRetained : sourceClosureCaptures parameter body headName
-        · simpa [captureEnvironment, lookupSourceEnvironment, same,
+        · simpa [captureEnvironment, filterEnvironment, lookupSourceEnvironment, same,
             retained, headRetained] using ih
-        · simpa [captureEnvironment, lookupSourceEnvironment, same,
+        · simpa [captureEnvironment, filterEnvironment, lookupSourceEnvironment, same,
             retained, headRetained] using ih
 
 /-- Filtering out unused bindings leaves core lookup unchanged for every free body name. -/
@@ -538,11 +533,11 @@ theorem lookupCoreEnvironment_capture
       rcases head with ⟨headName, headValue⟩
       by_cases same : headName = name
       · subst headName
-        simp [captureEnvironment, lookupCoreEnvironment, retained]
+        simp [captureEnvironment, filterEnvironment, lookupCoreEnvironment, retained]
       · by_cases headRetained : sourceClosureCaptures parameter body headName
-        · simpa [captureEnvironment, lookupCoreEnvironment, same,
+        · simpa [captureEnvironment, filterEnvironment, lookupCoreEnvironment, same,
             retained, headRetained] using ih
-        · simpa [captureEnvironment, lookupCoreEnvironment, same,
+        · simpa [captureEnvironment, filterEnvironment, lookupCoreEnvironment, same,
             retained, headRetained] using ih
 
 /--
