@@ -73,12 +73,18 @@ A separate source-program certificate v1 now embeds the unchanged resolver-v2
 document together with the root `run` expression, its run-local binder table,
 and its inferred result type. The Lean decoder validates run-variable
 resolution, exact binder and occurrence paths/IDs, and root-run typing in the
-root module's direct-import-plus-local-declaration context. This closes the
-root-expression omission for this proof-carrying certificate format; it does
-not prove that the Python lexer/parser or exporter constructed the certificate
-from arbitrary source text.
+root module's direct-import-plus-local-declaration context. The decoder
+also derives typing for all reachable declarations flattened in canonical
+module/dependency order, then retains a `CoreHasType` proof for the complete
+nested-let lowering of those declarations and the root run from an empty
+context. This is model-level typing preservation, not semantic equivalence
+with the Python runtime term. It does not prove that the Python lexer/parser or
+exporter constructed the certificate from arbitrary source text.
 
-The v2 certificate intentionally serializes declarations and imports, not the root module's final `run` expression. The parser regression verifies that the run expression is present and resolved against the root namespace, but it does not claim a JSON/Lean round trip for that omitted field. This is finite cross-implementation regression evidence, not a universal proof of Python parser refinement.
+The resolver-only v2 certificate continues to omit the root `run` expression;
+the v1 envelope supplies the separate proof-carrying program boundary. The
+independent Python AST oracle remains finite regression evidence, not a
+universal proof of parser refinement.
 
 See [resolver-order certificate v2](spec/resolver-order-certificate-v2.md).
 
