@@ -43,13 +43,14 @@ including every whitespace code point. This is cross-implementation regression
 evidence for the fixture corpus, not a proof of the Python parser for arbitrary
 input.
 
-The new `Arithion.SourceParsing` module adds a Lean reference parser for the
-bounded expression and type grammar. It retains original identifier spellings
-and source spans rather than assigning resolver IDs. CI compares the complete
-parsed AST/type projection and diagnostic spans against fixtures generated
-from the production Python `_Parser`. This is finite conformance evidence;
-universal Python parser refinement and module/resolver correspondence remain
-open.
+The `Arithion.SourceParsing` module provides a Lean reference parser
+for the bounded v0.1 module, expression, and type grammars. It retains source
+module paths, import/declaration order, identifier spellings, and source spans
+without assigning resolver IDs. CI compares complete module/expression/type
+AST projections and diagnostics against fixtures generated from the production
+Python parser, including duplicate-declaration previous spans. This is finite
+cross-implementation evidence; arbitrary-input parser refinement and
+module/resolver correspondence remain open.
 
 ### Resolver-order certificate v2
 

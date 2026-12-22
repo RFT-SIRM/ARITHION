@@ -54,6 +54,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add immutable source AST and bounded parser, including AST-depth bounds for long operator chains.
 - [x] Pin the source-lexer whitespace set and LF/comment/span conventions; implement a bounded Lean reference tokenizer and compare Python-generated token kinds, values, offsets, and line/column spans in CI. This remains fixture-based conformance evidence, not a universal Python parser-refinement theorem.
 - [x] Add a Lean pre-resolution expression/type parser for the bounded grammar and compare complete AST/type JSON projections and malformed-input diagnostics against production Python parser fixtures. This remains finite cross-implementation evidence.
+- [x] Extend the Lean parser to complete v0.1 modules: dotted module paths, ordered imports, value/function declarations, optional final `run`, module/declaration spans, and duplicate-declaration previous spans; compare complete module ASTs and diagnostics against production Python `parse_module` fixtures. This remains finite cross-implementation evidence.
 - [x] Resolve explicit source mappings deterministically; reject missing, duplicate, ambiguous, shadowing, and cyclic imports.
 - [x] Topologically order declarations and reject recursive dependencies.
 - [x] Lower only to existing typed core IR constructors.
