@@ -5,16 +5,56 @@ from __future__ import annotations
 from fractions import Fraction
 import unittest
 
+from arithion.core.environment import Closure
+
 from arithion.language import (
     compile_sources,
     evaluate_program,
     export_resolver_order_certificate,
     export_source_program_certificate,
 )
-from source_program_stress import expected_result, make_sources
+from source_program_stress import expected_result, make_closure_sources, make_sources
 
 
 class GeneratedSourceProgramStressTests(unittest.TestCase):
+
+    def test_runtime_closures_capture_only_free_bindings(self):
+        expected_capture_values = {
+            "make_outer": Fraction(7),
+            "make_shadow": Fraction(10),
+        }
+        for function_name, expected_value in expected_capture_values.items():
+            sources = make_closure_sources(function_name)
+            program = compile_sources(sources, "app.main")
+            closure = evaluate_program(program)
+
+            self.assertIsInstance(closure, Closure)
+            self.assertEqual(len(closure.captured), 1)
+            captured_name, captured_binding = closure.captured[0]
+            self.assertEqual(captured_binding.value, expected_value)
+            self.assertNotEqual(captured_name, closure.parameter)
+            self.assertEqual(
+                tuple(name for name, _ in closure.captured),
+                tuple(sorted({name for name, _ in closure.captured})),
+            )
+
+            certificate = export_source_program_certificate(sources, "app.main")
+            self.assertEqual(
+                certificate["root_run_type"],
+                {
+                    "tag": "function",
+                    "domain": {"tag": "rat"},
+                    "codomain": {"tag": "rat"},
+                },
+            )
+            self.assertEqual(certificate["run_binders"], [])
+            self.assertEqual(
+                certificate,
+                export_source_program_certificate(
+                    dict(reversed(list(sources.items()))), "app.main"
+                ),
+            )
+
     def test_imported_closures_shadowing_and_run_certificates_agree(self):
         for case_index in range(8):
             sources = make_sources(case_index)

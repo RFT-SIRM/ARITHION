@@ -53,6 +53,28 @@ def make_sources(case_index: int) -> dict[str, str]:
     return sources
 
 
+
+def make_closure_sources(function_name: str) -> dict[str, str]:
+    if function_name not in {"make_outer", "make_shadow"}:
+        raise ValueError("function_name must be make_outer or make_shadow")
+
+    base = (
+        "module base.shared; "
+        "let offset: Rat=7; "
+        "let spare: Rat=101; "
+        "fn make_outer(seed: Rat)->Fn(Rat,Rat)="
+        "lambda argument: Rat => argument+offset; "
+        "fn make_shadow(seed: Rat)->Fn(Rat,Rat)="
+        "let offset: Rat=seed+offset in "
+        "lambda argument: Rat => argument+offset;"
+    )
+    app = (
+        f"module app.main; import base.shared; "
+        f"run {function_name}(3);"
+    )
+    return {"base.shared": base, "app.main": app}
+
+
 def expected_result(case_index: int) -> int:
     offset = case_index + 2
     argument = case_index + 1

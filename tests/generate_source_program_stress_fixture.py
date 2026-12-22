@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 from arithion.language import export_source_program_certificate
-from source_program_stress import make_sources
+from source_program_stress import make_closure_sources, make_sources
 
 
 def main() -> None:
@@ -20,6 +20,12 @@ def main() -> None:
         export_source_program_certificate(make_sources(case_index), "app.main")
         for case_index in range(8)
     ]
+    certificates.extend(
+        export_source_program_certificate(
+            make_closure_sources(function_name), "app.main"
+        )
+        for function_name in ("make_outer", "make_shadow")
+    )
     raw = json.dumps(
         certificates,
         ensure_ascii=True,
