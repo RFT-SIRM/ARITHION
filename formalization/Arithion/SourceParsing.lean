@@ -900,14 +900,18 @@ theorem parseImportsFuel_success_shapes :
                         recursiveResult, imported, Bind.bind, Except.bind,
                         Pure.pure, Except.pure] at accepted
                   | ok recursivePair =>
-                      obtain ⟨imports, remaining⟩ := recursivePair
+                      obtain ⟨parsedImports, parsedRemaining⟩ := recursivePair
                       have parsed :
                           parseImportsFuel (Nat.succ fuel) reversedImports tokens =
-                            .ok (imports, remaining) := by
+                            .ok (parsedImports, parsedRemaining) := by
                         simp [parseImportsFuel, keywordResult, pathResult, semicolonResult,
                           recursiveResult, imported, Bind.bind, Except.bind,
                           Pure.pure, Except.pure]
                       rw [parsed] at accepted
+                      have resultEquality :
+                          (parsedImports, parsedRemaining) = (imports, remaining) := by
+                        injection accepted
+                      cases resultEquality
                       obtain ⟨parts, _, moduleNameEq, pathShapes⟩ :=
                         parseModulePath_success_shapes
                           (fuel := afterImport.length + 1) (tokens := afterImport)
@@ -917,8 +921,8 @@ theorem parseImportsFuel_success_shapes :
                       have semicolonShapes := expectSymbol_success_shapes semicolonResult
                       obtain ⟨restPaths, restNames, restShapes⟩ :=
                         ih (reversedImports := imported :: reversedImports)
-                          (tokens := afterSemicolon) (imports := imports)
-                          (remaining := remaining) recursiveResult
+                          (tokens := afterSemicolon) (imports := parsedImports)
+                          (remaining := parsedRemaining) recursiveResult
                       refine ⟨parts :: restPaths, ?_, ?_⟩
                       · rw [restNames]
                         have reverseCons :
@@ -944,6 +948,7 @@ theorem parseImportsFuel_success_shapes :
                                 ([(SourceTokenKind.symbol, ";")] ++
                                   sourceTokenShapes afterSemicolon) := by
                                   rw [semicolonShapes]
+                                  simp [List.append_assoc]
                           _ = importEntryShapes parts ++
                                 sourceTokenShapes afterSemicolon := by
                                   simp [importEntryShapes, List.append_assoc]
@@ -953,7 +958,7 @@ theorem parseImportsFuel_success_shapes :
                                   rw [restShapes]
                           _ = importEntriesShapes (parts :: restPaths) ++
                                 sourceTokenShapes remaining := by
-                                  rfl
+                                  simp [importEntriesShapes, List.append_assoc]
 
 
 private def declarationName : ParsedDeclaration → String
