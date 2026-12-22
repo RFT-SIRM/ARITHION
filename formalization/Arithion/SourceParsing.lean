@@ -185,113 +185,75 @@ private def operatorPrecedence (token : SourceToken) : Option Nat :=
 Precedence-climbing expression parser. The explicit fuel bounds parser work;
 the separate depth counter mirrors Python's recursive expression/type limit.
 -/
-mutual
-  def parseExpression (fuel depth minimumPrecedence : Nat)
-      (tokens : List SourceToken) :
-      Except SourceParserError (ParsedExpr × List SourceToken) := do
-    if depth > 128 then
-      throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-    match fuel with
-    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-    | Nat.succ remainingFuel =>
-        match expectKeyword tokens "lambda" with
-        | .ok (start, afterLambda) =>
-            let (parameter, _, afterParameter) ← parseIdentifier afterLambda
-            let (_, afterColon) ← expectSymbol afterParameter ":"
-            let (domain, afterDomain) ← parseSourceType 128 1 afterColon
-            let (_, afterArrow) ← expectSymbol afterDomain "=>"
-            let (body, afterBody) ←
-              parseExpression remainingFuel (depth + 1) 0 afterArrow
-            let expression := ParsedExpr.lambda parameter domain body
-              (coverSpan start.span (parsedExprSpan body))
-            parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
-        | .error _ =>
-            match expectKeyword tokens "let" with
-            | .ok (start, afterLet) =>
-                let (name, _, afterName) ← parseIdentifier afterLet
-                let (_, afterColon) ← expectSymbol afterName ":"
-                let (declaredType, afterType) ← parseSourceType 128 1 afterColon
-                let (_, afterEquals) ← expectSymbol afterType "="
-                let (value, afterValue) ←
-                  parseExpression remainingFuel (depth + 1) 0 afterEquals
-                let (_, afterIn) ← expectKeyword afterValue "in"
-                let (body, afterBody) ←
-                  parseExpression remainingFuel (depth + 1) 0 afterIn
-                let expression := ParsedExpr.localLet name declaredType value body
-                  (coverSpan start.span (parsedExprSpan body))
-                parseExpressionRest remainingFuel depth minimumPrecedence expression afterBody
-            | .error _ =>
-                parseExpressionPrefix remainingFuel depth minimumPrecedence tokens
-
-  def parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
-      (tokens : List SourceToken) :
-      Except SourceParserError (ParsedExpr × List SourceToken) := do
-    match fuel with
-    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-    | Nat.succ remainingFuel => do
-        let some token := tokens.head? |
-          throw (parserError "E_EXPECTED_EXPRESSION" (currentSpan tokens))
-        let rest := tokens.drop 1
-        let (expression, remaining) ←
-          if token.kind == .number then
-            let value ← parseRationalToken token false
-            pure (ParsedExpr.number value token.span, rest)
-          else if token.kind == .symbol && token.value == "-" then
-            let some numberToken := rest.head? |
-              throw (parserError "E_INVALID_UNARY_MINUS" (currentSpan rest))
-            if numberToken.kind != .number then
-              throw (parserError "E_INVALID_UNARY_MINUS" numberToken.span)
-            let value ← parseRationalToken numberToken true
-            pure (ParsedExpr.number value
-              (coverSpan token.span numberToken.span), rest.drop 1)
-          else if token.kind == .identifier && token.value == "true" then
-            pure (ParsedExpr.boolean true token.span, rest)
-          else if token.kind == .identifier && token.value == "false" then
-            pure (ParsedExpr.boolean false token.span, rest)
-          else if token.kind == .symbol && token.value == "(" then
-            let (inner, afterInner) ←
-              parseExpression remainingFuel (depth + 1) 0 rest
-            let (close, afterClose) ← expectSymbol afterInner ")"
-            pure (setParsedExprSpan inner (coverSpan token.span close.span), afterClose)
-          else if token.kind == .identifier && !(reservedWords.contains token.value) then
-            if token.value.toList.length > 128 then
-              throw (parserError "E_INVALID_IDENTIFIER" token.span)
-            pure (ParsedExpr.name token.value token.span, rest)
-          else
-            throw (parserError "E_EXPECTED_EXPRESSION" token.span)
-        parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
-
-  def parseExpressionRest (fuel depth minimumPrecedence : Nat)
-      (left : ParsedExpr) (tokens : List SourceToken) :
-      Except SourceParserError (ParsedExpr × List SourceToken) := do
-    match fuel with
-    | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
-    | Nat.succ remainingFuel =>
-        match tokens with
-        | token :: rest =>
-            if token.kind == .symbol && token.value == "(" && minimumPrecedence <= 30 then
-              let (argument, afterArgument) ←
+  where
+    parseExpressionPrefix (fuel depth minimumPrecedence : Nat)
+        (tokens : List SourceToken) :
+        Except SourceParserError (ParsedExpr × List SourceToken) := do
+      match fuel with
+      | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+      | Nat.succ remainingFuel => do
+          let some token := tokens.head? |
+            throw (parserError "E_EXPECTED_EXPRESSION" (currentSpan tokens))
+          let rest := tokens.drop 1
+          let (expression, remaining) ←
+            if token.kind == .number then
+              let value ← parseRationalToken token false
+              pure (ParsedExpr.number value token.span, rest)
+            else if token.kind == .symbol && token.value == "-" then
+              let some numberToken := rest.head? |
+                throw (parserError "E_INVALID_UNARY_MINUS" (currentSpan rest))
+              if numberToken.kind != .number then
+                throw (parserError "E_INVALID_UNARY_MINUS" numberToken.span)
+              let value ← parseRationalToken numberToken true
+              pure (ParsedExpr.number value
+                (coverSpan token.span numberToken.span), rest.drop 1)
+            else if token.kind == .identifier && token.value == "true" then
+              pure (ParsedExpr.boolean true token.span, rest)
+            else if token.kind == .identifier && token.value == "false" then
+              pure (ParsedExpr.boolean false token.span, rest)
+            else if token.kind == .symbol && token.value == "(" then
+              let (inner, afterInner) ←
                 parseExpression remainingFuel (depth + 1) 0 rest
-              let (close, afterClose) ← expectSymbol afterArgument ")"
-              let applied := ParsedExpr.call left argument
-                (coverSpan (parsedExprSpan left) close.span)
-              parseExpressionRest remainingFuel depth minimumPrecedence applied afterClose
+              let (close, afterClose) ← expectSymbol afterInner ")"
+              pure (setParsedExprSpan inner (coverSpan token.span close.span), afterClose)
+            else if token.kind == .identifier && !(reservedWords.contains token.value) then
+              if token.value.toList.length > 128 then
+                throw (parserError "E_INVALID_IDENTIFIER" token.span)
+              pure (ParsedExpr.name token.value token.span, rest)
             else
-              match operatorPrecedence token with
-              | some precedence =>
-                  if precedence >= minimumPrecedence then
-                    let (right, afterRight) ←
-                      parseExpression remainingFuel (depth + 1)
-                        (precedence + 1) rest
-                    let combined := ParsedExpr.binary token.value left right
-                      (coverSpan (parsedExprSpan left) (parsedExprSpan right))
-                    parseExpressionRest remainingFuel depth minimumPrecedence combined afterRight
-                  else
-                    pure (left, tokens)
-              | none => pure (left, tokens)
-        | [] => pure (left, [])
-
-end
+              throw (parserError "E_EXPECTED_EXPRESSION" token.span)
+          parseExpressionRest remainingFuel depth minimumPrecedence expression remaining
+  
+    parseExpressionRest (fuel depth minimumPrecedence : Nat)
+        (left : ParsedExpr) (tokens : List SourceToken) :
+        Except SourceParserError (ParsedExpr × List SourceToken) := do
+      match fuel with
+      | 0 => throw (parserError "E_PARSE_DEPTH" (currentSpan tokens))
+      | Nat.succ remainingFuel =>
+          match tokens with
+          | token :: rest =>
+              if token.kind == .symbol && token.value == "(" && minimumPrecedence <= 30 then
+                let (argument, afterArgument) ←
+                  parseExpression remainingFuel (depth + 1) 0 rest
+                let (close, afterClose) ← expectSymbol afterArgument ")"
+                let applied := ParsedExpr.call left argument
+                  (coverSpan (parsedExprSpan left) close.span)
+                parseExpressionRest remainingFuel depth minimumPrecedence applied afterClose
+              else
+                match operatorPrecedence token with
+                | some precedence =>
+                    if precedence >= minimumPrecedence then
+                      let (right, afterRight) ←
+                        parseExpression remainingFuel (depth + 1)
+                          (precedence + 1) rest
+                      let combined := ParsedExpr.binary token.value left right
+                        (coverSpan (parsedExprSpan left) (parsedExprSpan right))
+                      parseExpressionRest remainingFuel depth minimumPrecedence combined afterRight
+                    else
+                      pure (left, tokens)
+                | none => pure (left, tokens)
+          | [] => pure (left, [])
+  
 
 /--
 Validate the structural AST depth independently of parser recursion depth.
