@@ -3015,6 +3015,180 @@ def parseModuleSource (source : String) (sourceName : String := "<source>") :
   | token :: _ => throw (parserError "E_UNEXPECTED_TOKEN" token.span)
   | [] => throw (parserError "E_INTERNAL_MISSING_EOF" (emptySpan sourceName))
 
+/--
+A successfully parsed module leaves exactly one EOF token, and that token is
+the final suffix of the lexer output. Thus all preceding source tokens have
+been consumed by the header, imports, declarations, and optional run clause.
+-/
+theorem parseModuleSource_success_eof_suffix
+    {source sourceName : String} {module : ParsedModule}
+    (accepted : parseModuleSource source sourceName = .ok module) :
+    ∃ tokens eof,
+      lexSource source sourceName = .ok tokens ∧
+      eof.kind = .eof ∧ sourceTokenSuffix [eof] tokens := by
+  cases lexResult : lexSource source sourceName with
+  | error lexError =>
+      simp [parseModuleSource, lexResult, Bind.bind, Except.bind] at accepted
+  | ok tokens =>
+      cases moduleResult : expectKeyword tokens "module" with
+      | error moduleError =>
+          simp [parseModuleSource, lexResult, moduleResult,
+            Bind.bind, Except.bind] at accepted
+      | ok modulePair =>
+          obtain ⟨start, afterModule⟩ := modulePair
+          cases pathResult :
+              parseModulePath (tokens.length + 1) afterModule with
+          | error pathError =>
+              simp [parseModuleSource, lexResult, moduleResult, pathResult,
+                Bind.bind, Except.bind] at accepted
+          | ok pathTriple =>
+              obtain ⟨moduleName, _, afterModulePath⟩ := pathTriple
+              cases headerResult : expectSymbol afterModulePath ";" with
+              | error headerError =>
+                  simp [parseModuleSource, lexResult, moduleResult, pathResult,
+                    headerResult, Bind.bind, Except.bind] at accepted
+              | ok headerPair =>
+                  obtain ⟨headerSemicolon, afterHeader⟩ := headerPair
+                  cases importsResult :
+                      parseImportsFuel (tokens.length + 1) [] afterHeader with
+                  | error importsError =>
+                      simp [parseModuleSource, lexResult, moduleResult, pathResult,
+                        headerResult, importsResult, Bind.bind, Except.bind] at accepted
+                  | ok importsPair =>
+                      obtain ⟨imports, afterImports⟩ := importsPair
+                      cases declarationsResult :
+                          parseDeclarationsFuel (tokens.length + 1) [] [] afterImports with
+                      | error declarationsError =>
+                          simp [parseModuleSource, lexResult, moduleResult, pathResult,
+                            headerResult, importsResult, declarationsResult,
+                            Bind.bind, Except.bind] at accepted
+                      | ok declarationsPair =>
+                          obtain ⟨declarations, afterDeclarations⟩ := declarationsPair
+                          cases runResult : matchKeyword afterDeclarations "run" with
+                          | none =>
+                              cases afterDeclarations with
+                              | nil =>
+                                  simp [parseModuleSource, lexResult, moduleResult, pathResult,
+                                    headerResult, importsResult, declarationsResult, runResult,
+                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                              | cons eof tail =>
+                                  cases tail with
+                                  | nil =>
+                                      cases eofCheck : (eof.kind == .eof) with
+                                      | false =>
+                                          simp [parseModuleSource, lexResult, moduleResult,
+                                            pathResult, headerResult, importsResult,
+                                            declarationsResult, runResult, eofCheck,
+                                            Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                      | true =>
+                                          have eofKind : eof.kind = .eof := by
+                                            simpa [sourceTokenKind_beq_eq] using eofCheck
+                                          have h1 := expectKeyword_success_suffix moduleResult
+                                          have h2 := parseModulePath_success_suffix
+                                            (tokens.length + 1) afterModule
+                                            moduleName _ afterModulePath pathResult
+                                          have h3 := expectSymbol_success_suffix headerResult
+                                          have h4 := parseImportsFuel_success_suffix
+                                            (tokens.length + 1) [] afterHeader
+                                            imports afterImports importsResult
+                                          have h5 := parseDeclarationsFuel_success_suffix
+                                            (tokens.length + 1) [] [] afterImports
+                                            declarations afterDeclarations declarationsResult
+                                          have prefixSuffix := sourceTokenSuffix_trans h1
+                                            (sourceTokenSuffix_trans h2
+                                              (sourceTokenSuffix_trans h3
+                                                (sourceTokenSuffix_trans h4 h5)))
+                                          have eofSuffix : sourceTokenSuffix [eof] afterDeclarations := by
+                                            exact ⟨[], by simp⟩
+                                          exact ⟨tokens, eof, lexResult, eofKind,
+                                            sourceTokenSuffix_trans prefixSuffix eofSuffix⟩
+                                  | cons extra rest =>
+                                      simp [parseModuleSource, lexResult, moduleResult,
+                                        pathResult, headerResult, importsResult,
+                                        declarationsResult, runResult, Bind.bind,
+                                        Except.bind, Pure.pure, Except.pure] at accepted
+                          | some runPair =>
+                              obtain ⟨runToken, afterRunKeyword⟩ := runPair
+                              cases expressionResult :
+                                  parseExpression (tokens.length * 4 + 1) 1 0 afterRunKeyword with
+                              | error expressionError =>
+                                  simp [parseModuleSource, lexResult, moduleResult,
+                                    pathResult, headerResult, importsResult,
+                                    declarationsResult, runResult, expressionResult,
+                                    Bind.bind, Except.bind] at accepted
+                              | ok expressionPair =>
+                                  obtain ⟨expression, afterExpression⟩ := expressionPair
+                                  cases depthResult :
+                                      validateParsedExprDepth expression (tokens.length + 1) with
+                                  | error depthError =>
+                                      simp [parseModuleSource, lexResult, moduleResult,
+                                        pathResult, headerResult, importsResult,
+                                        declarationsResult, runResult, expressionResult,
+                                        depthResult, Bind.bind, Except.bind] at accepted
+                                  | ok _ =>
+                                      cases semicolonResult :
+                                          expectSymbol afterExpression ";" with
+                                      | error semicolonError =>
+                                          simp [parseModuleSource, lexResult, moduleResult,
+                                            pathResult, headerResult, importsResult,
+                                            declarationsResult, runResult, expressionResult,
+                                            depthResult, semicolonResult,
+                                            Bind.bind, Except.bind] at accepted
+                                      | ok semicolonPair =>
+                                          obtain ⟨runSemicolon, afterRun⟩ := semicolonPair
+                                          cases afterRun with
+                                          | nil =>
+                                              simp [parseModuleSource, lexResult, moduleResult,
+                                                pathResult, headerResult, importsResult,
+                                                declarationsResult, runResult, expressionResult,
+                                                depthResult, semicolonResult,
+                                                Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+                                          | cons eof tail =>
+                                              cases tail with
+                                              | nil =>
+                                                  cases eofCheck : (eof.kind == .eof) with
+                                                  | false =>
+                                                      simp [parseModuleSource, lexResult,
+                                                        moduleResult, pathResult, headerResult,
+                                                        importsResult, declarationsResult,
+                                                        runResult, expressionResult, depthResult,
+                                                        semicolonResult, eofCheck, Bind.bind,
+                                                        Except.bind, Pure.pure, Except.pure] at accepted
+                                                  | true =>
+                                                      have eofKind : eof.kind = .eof := by
+                                                        simpa [sourceTokenKind_beq_eq] using eofCheck
+                                                      have h1 := expectKeyword_success_suffix moduleResult
+                                                      have h2 := parseModulePath_success_suffix
+                                                        (tokens.length + 1) afterModule
+                                                        moduleName _ afterModulePath pathResult
+                                                      have h3 := expectSymbol_success_suffix headerResult
+                                                      have h4 := parseImportsFuel_success_suffix
+                                                        (tokens.length + 1) [] afterHeader
+                                                        imports afterImports importsResult
+                                                      have h5 := parseDeclarationsFuel_success_suffix
+                                                        (tokens.length + 1) [] [] afterImports
+                                                        declarations afterDeclarations declarationsResult
+                                                      have h6 := matchKeyword_success_suffix runResult
+                                                      have h7 := parseExpression_success_suffix expressionResult
+                                                      have h8 := expectSymbol_success_suffix semicolonResult
+                                                      have prefixSuffix := sourceTokenSuffix_trans h1
+                                                        (sourceTokenSuffix_trans h2
+                                                          (sourceTokenSuffix_trans h3
+                                                            (sourceTokenSuffix_trans h4
+                                                              (sourceTokenSuffix_trans h5
+                                                                (sourceTokenSuffix_trans h6
+                                                                  (sourceTokenSuffix_trans h7 h8)))))
+                                                      have eofSuffix : sourceTokenSuffix [eof] afterRun := by
+                                                        exact ⟨[], by simp⟩
+                                                      exact ⟨tokens, eof, lexResult, eofKind,
+                                                        sourceTokenSuffix_trans prefixSuffix eofSuffix⟩
+                                              | cons extra rest =>
+                                                  simp [parseModuleSource, lexResult,
+                                                    moduleResult, pathResult, headerResult,
+                                                    importsResult, declarationsResult, runResult,
+                                                    expressionResult, depthResult, semicolonResult,
+                                                    Bind.bind, Except.bind, Pure.pure, Except.pure] at accepted
+
 /-- Source-span JSON projection used by independent parser/certificate fixtures. -/
 def spanToJson (span : SourceLexSpan) : Json :=
   Json.mkObj [
