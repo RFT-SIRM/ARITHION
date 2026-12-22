@@ -53,6 +53,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Specify source grammar, types, imports, source spans, diagnostics, and parser resource limits.
 - [x] Add immutable source AST and bounded parser, including AST-depth bounds for long operator chains.
 - [x] Pin the source-lexer whitespace set and LF/comment/span conventions; implement a bounded Lean reference tokenizer and compare Python-generated token kinds, values, offsets, and line/column spans in CI. This remains fixture-based conformance evidence, not a universal Python parser-refinement theorem.
+- [x] Add a Lean pre-resolution expression/type parser for the bounded grammar and compare complete AST/type JSON projections and malformed-input diagnostics against production Python parser fixtures. This remains finite cross-implementation evidence.
 - [x] Resolve explicit source mappings deterministically; reject missing, duplicate, ambiguous, shadowing, and cyclic imports.
 - [x] Topologically order declarations and reject recursive dependencies.
 - [x] Lower only to existing typed core IR constructors.
@@ -79,7 +80,7 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 - [x] Add a separately versioned source-program certificate v1 carrying the root `run` expression, canonical run-local binder IDs, exact variable-occurrence correspondence, and a Lean-checked root result type without changing resolver v2.
 - [x] Flatten all reachable module declarations in the Lean-checked canonical order; derive a complete prefix-typing proof from the empty context and retain a `CoreHasType` proof for the full nested-let program plus root `run`.
 - [x] Define big-step source/core evaluation for `Rat`, Gaussian rationals, `Bool`, lexical variables, arithmetic, equality, closures, application, and non-recursive `let`; prove that structural lowering simulates every source evaluation and preserves the result value relation.
-- [ ] Prove that the Python parser constructs the Lean-checked module/expression AST for arbitrary source text, including exact correspondence for every source string. The finite fixture is not a universal parser-refinement proof.
+- [ ] Prove the Lean reference parser correct for arbitrary bounded token streams, and separately prove that the production Python lexer/parser refines that token/AST model. The current fixture corpus is finite conformance evidence only.
 - [ ] Prove that the Python namespace builder constructs the same name-to-symbol mapping for arbitrary source text.
 - [ ] Relate the Python source compiler's emitted core terms and the Python evaluator (including free-variable closure capture) to the Lean source/core operational semantics for arbitrary accepted programs. The current theorem is model-level and does not verify Python execution.
 
