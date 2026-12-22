@@ -6,9 +6,11 @@ Start from the live default branch and this file. Verify the latest Actions run 
 
 - Repository: `RFT-SIRM/ARITHION`.
 - Default branch: `Основной`; inspect the live ref and latest Actions run before changing source.
-- Current base snapshot: `a8df635f323a51a65457317b9a66e562cd6be0c8`; handoff refresh CI [51048525919](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048525919) passed both jobs.
-- Merged resolver milestones: PRs #4–#8; see README and the v2 certificate specification for formal results.
-- Active branch: `research/binder-path-id-correspondence-v0.1`, based on the verified snapshot above. No open PRs existed when it was created.
+- Current verified default HEAD: `8f44b27ad50f4deea366602c88fb5609010e84f1`.
+- PR [#9](https://github.com/RFT-SIRM/ARITHION/pull/9) merged exact binder structural path/ID correspondence and duplicate-free binder-site keys.
+- Post-merge CI [51050649844](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050649844) passed both `core` and `lean` jobs on this exact HEAD.
+- Merged resolver milestones: PRs #4–#9; see README, roadmap, and the v2 certificate specification for results and boundaries.
+- No open PRs or active feature branches remain. Start the next coherent branch from the live default ref.
 
 ## Included implementation
 
@@ -27,12 +29,12 @@ The function core is implemented and tested in Python. It is not part of the Lea
 
 ## Verification evidence
 
-The latest post-merge CI is Actions [51048173541](https://github.com/RFT-SIRM/ARITHION/actions/runs/51048173541), successful on default HEAD `9cb419fb735febf6c0210730b1e75c2b8a22035e`.
+The latest post-merge CI is Actions [51050649844](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050649844), successful on exact default HEAD `8f44b27ad50f4deea366602c88fb5609010e84f1`.
 
-- Python: 313 unit tests, `compileall`, and all nine exact examples.
-- Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and `formalization/Arithion/AxiomAudit.lean`.
-- AxiomAudit includes `validNameTable_globalEntryCorrespondence`, `validNameTable_globalEntry_unique`, `visibleGlobalEntries_hasDeclarationOrigin`, and `moduleDeclaration_hasVisibleGlobalEntry`.
-- Each of the four new theorems reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. No new project-specific axiom was introduced; the complete development is not axiom-free.
+- Python: 314 unit tests, `compileall`, and all nine exact examples.
+- Lean: all nine build targets, the fixed one-module and generated three-module v2 fixtures, fourteen single-module rejection cases, eleven multi-module rejection cases, and the axiom audit.
+- AxiomAudit includes `validNameTable_binderKeyCorrespondence`, proving unique binder site keys and exact two-way membership between binder table keys and decoded structural binder sites.
+- The new binder theorem reports transitive dependencies `propext`, `Classical.choice`, and `Quot.sound`. The complete formal development is not axiom-free.
 
 ## Trust boundary
 
@@ -96,6 +98,16 @@ PR [#6](https://github.com/RFT-SIRM/ARITHION/pull/6) proved the direct-import ex
 - Merge commit: `2752f56d24a18cb1f823bcee9b7771bb9002015e`.
 - Post-merge Actions [51041676158](https://github.com/RFT-SIRM/ARITHION/actions/runs/51041676158) passed both jobs.
 - `expectedDirectImportIds` and `validModuleRecords_directImportProjection` express and prove exact direct-import external-name order.
+
+PR [#9](https://github.com/RFT-SIRM/ARITHION/pull/9) completed exact structural binder path/ID correspondence.
+
+- Merge commit and current implementation HEAD: `8f44b27ad50f4deea366602c88fb5609010e84f1`.
+- Post-merge Actions [51050649844](https://github.com/RFT-SIRM/ARITHION/actions/runs/51050649844) passed both jobs.
+- `structuralBinderKeys` extracts binder path/ID sites from decoded declarations.
+- `binderNameKeys` extracts the matching module/declaration/path/ID sequence from the binder name table.
+- `validNameTable_binderKeyCorrespondence` proves exact membership in both directions and duplicate-free `(module, declaration, path)` sites.
+- The Python regression compares the actual parser-AST binder collector against the exported binder table, including exact source spelling.
+- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for the new theorem.
 
 PR [#8](https://github.com/RFT-SIRM/ARITHION/pull/8) completed the decoded module-declaration and namespace correspondence milestone.
 
