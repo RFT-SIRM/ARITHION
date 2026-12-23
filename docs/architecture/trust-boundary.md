@@ -54,6 +54,20 @@ The numerical modules are separate interpretations and do not extend the exact c
 - These certificates establish the validity of the specific supported constant-folding steps by exact computation. They are not Lean theorems about arbitrary optimizer transformations. No general optimizer correctness theorem is claimed.
 - Benchmarks keep exact rational, interval, and approximate binary-floating workloads separate. Timings are empirical measurements and are not CI gates or mathematical evidence.
 
+## Mathematical libraries and operator backends (M5)
+
+The M5 libraries are executable finite Python models. Their exact arithmetic and regression checks do not establish universal theorems and are not covered by the existing Lean formalization.
+
+- Finite graphs use an explicit vertex order and simple undirected edges. Graph distances define the implemented finite locality predicate. The integer Laplacian is the exact matrix D - A.
+- Finite simplicial complexes are generated from maximal non-empty faces. Oriented boundary matrices use the declared vertex order; the chain condition ∂² = 0 is checked by exact integer matrix composition for each represented complex.
+- FiniteGroup exhaustively validates the supplied finite multiplication table. This certifies the supplied finite table by enumeration, not a theorem about a group family. SU2Element independently checks exact unitarity and determinant one over Q(i).
+- GaugeConnection assigns one link to each canonical graph edge. Reverse transport is the inverse link. Holonomy uses the documented left-to-right path convention; gauge covariance is regression-checked on finite paths.
+- Schur complements use exact Gauss–Jordan inversion over Q or Q(i). A singular eliminated block is rejected. No positivity or well-posedness property is inferred from the calculation.
+- LocalOperator enforces a graph-distance support bound. Boundary response is the Schur complement after eliminating interior coordinates.
+- Recursive gluing uses an explicit additive convention: patch matrix contributions are summed after shared boundary vertices are identified. Those shared vertices become internal and are eliminated in the final response. This is not a general gluing theorem.
+
+All M5 libraries are CPU-only. There is no GPU/distributed implementation, no continuum gauge theory, no PDE solver, and no universal formal proof of these Python algorithms.
+
 ## Evidence labels
 
 - SPECIFIED — stated in a specification.

@@ -2,7 +2,7 @@
 
 **A typed source language and exact mathematical computing core.**
 
-Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is the default where the domain permits it; approximate execution is a separate future layer.
+Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is used wherever the domain permits it; approximate numerical execution is a separate, explicitly parameterized model and is never silently coerced into exact arithmetic.
 
 The repository contains an executable Python implementation, a bounded source-language parser and module compiler, versioned resolver certificates, separately versioned rational-equality proof kernels and proof-object formats, independent audit verifiers, and a Lean 4 formalization of selected semantic and certificate properties.
 
@@ -172,6 +172,17 @@ Arithion keeps approximate arithmetic separate from its exact typed core.
 - **Separate benchmarks.** The benchmark harness times exact rational arithmetic, exact rational-interval arithmetic, and approximate binary floating-point arithmetic as separate workloads. Timing results are observational only; CI imposes no performance threshold and benchmark timing is not mathematical evidence.
 
 The interval and binary floating-point modules are standalone numerical interpretations. They do not extend the v0.1 typed-term grammar or its serialization format. The binary model is an explicit finite format, not a claim of full IEEE 754 conformance.
+
+## Mathematical libraries and operator backends (M5)
+
+The finite mathematical libraries build on the exact scalar and matrix core:
+
+- **Graphs and simplicial complexes:** deterministic finite simple graphs, exact graph Laplacians, finite abstract simplicial complexes, oriented integer boundary matrices, f-vectors, Euler characteristic, and exact finite checks of the chain identity.
+- **Groups and gauge connections:** exhaustively validated finite groups, cyclic and symmetric groups, exact SU(2) matrices over Gaussian rationals, graph link variables, ordered path holonomy, and gauge-covariance checks.
+- **Operators and reduction:** non-uniform block operators, exact Q/Q(i) inversion, Schur complements, graph-local operators, and finite boundary-response matrices.
+- **Recursive gluing:** operator patches are assembled by adding their contributions on explicitly identified interface degrees of freedom; internal interface vertices are then eliminated by an exact Schur complement.
+
+These are CPU implementations on finite in-memory structures. Their tests are exact finite evidence, not universal Lean proofs or continuum physical results. GPU and distributed backends remain deferred until a reproducible workload establishes a semantic and performance case.
 
 ## Getting started
 

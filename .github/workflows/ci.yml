@@ -36,6 +36,7 @@ jobs:
           python examples/conditional_proof_object_v2.py
           python examples/source_parser.py
           python examples/module_execution.py
+          python examples/m5_foundations.py
 
   lean:
     runs-on: ubuntu-latest

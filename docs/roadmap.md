@@ -122,9 +122,13 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M5 — mathematical libraries and backends
 
-- Recursive graphs and simplicial complexes.
-- SU(2), finite groups, gauge connections, and ordered holonomy products.
-- Block operators, Schur complements, boundary response, locality, and recursive gluing.
-- CPU first; GPU/distributed execution only after a semantic and performance case is demonstrated.
+- [x] Implement finite undirected simple graphs with canonical vertex order, adjacency, paths, components, induced subgraphs, boundaries, and exact graph Laplacians.
+- [x] Implement finite abstract simplicial complexes from maximal faces, oriented boundary matrices, chain application/composition, f-vectors, Euler characteristic, and exact checks of the finite identity ∂² = 0.
+- [x] Implement finite groups with exhaustive closure, associativity, identity, and inverse validation; include cyclic groups and symmetric groups with an explicit composition convention.
+- [x] Implement exact SU(2) elements over Q(i), finite graph gauge connections, inverse reverse links, ordered path holonomy, and vertex-gauge covariance checks.
+- [x] Implement non-uniform block operators and exact flattening/composition.
+- [x] Implement exact Q/Q(i) matrix inversion, Schur complements, graph-local operators, and finite boundary response with explicit singular-block rejection.
+- [x] Implement recursive additive operator-patch gluing with explicit interface identification and boundary reduction.
+- [x] Keep all M5 computation on CPU; defer GPU and distributed backends pending a measured semantic and performance case.
 
-**Acceptance:** every library has independent mathematical specifications, reusable tests, and a clear proof/evidence boundary. Research-specific theorems remain in their source repositories until a pinned import or a new proof is established.
+**Acceptance:** each library has its own specification section, tests, and reproducible example. Finite exact checks are not presented as universal Lean proofs. Schur elimination is performed only after an exact inverse check of the eliminated block. The gluing convention explicitly adds local operator contributions on identified interface degrees of freedom. Research-specific theorems remain in their source repositories until a pinned import or a new proof is established.

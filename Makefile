@@ -13,6 +13,7 @@ examples:
 	python examples/proof_object.py
 	python examples/source_parser.py
 	python examples/module_execution.py
+	python examples/m5_foundations.py
 
 check:
 	python -m compileall -q src examples tests

@@ -20,7 +20,7 @@ Matrices are representations of finite-dimensional linear maps, not the foundati
 
 The finite prototype checks associator/symmetry inverses, pentagon, both hexagons, symmetry naturality, unitor inverses and naturality, and the triangle identity on exact finite examples. These checks are regression evidence, not a formal proof of universal coherence.
 
-Recursive graphs, simplicial complexes, SU(2) connections, Schur complements, and block operators should be libraries built on the same typed foundations.
+Finite graphs, simplicial complexes, finite groups, exact SU(2) connections, Schur complements, block operators, locality, boundary response, and recursive operator gluing are implemented as independent CPU libraries. Their Python tests provide finite exact evidence; they are not Lean formalizations or continuum physical models. GPU and distributed backends remain deferred until a measured workload justifies them.
 
 ## Implemented boundary
 

@@ -17,13 +17,17 @@ Start from the live repository state and this file. Verify the latest Actions ru
 - A non-empty v0.2 assumption context remains conditional. Neither checker proves assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. The Python checker, codec, and independent verifier remain in the trusted computing base.
 - Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
 - M4 — exact and approximate execution — is implemented at the documented scope: exact rational intervals; a finite binary model with explicit precision, exponent bounds, four rounding modes, gradual underflow, and finite overflow behavior; certified constant folding restricted to Q and Q(i) scalar expressions; and separate exact/interval/approximate benchmark workloads. The implementation commit is `a69ec3e791588314eb4e933d40d00b4411c0ffb7`; Actions run [#51270178525](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270178525) passed both jobs on that exact SHA (403 Python tests, compileall, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit). The current follow-up hardens certificate verification by recomputing each fold independently of the optimizer routine; verify the latest Actions run on the live `main` HEAD before beginning M5.
-- M5 — additional mathematical libraries and backends — remains deferred. Do not begin M5 until further direction.
+- M5 — mathematical libraries and CPU backends — is implemented at the documented finite scope: graphs, simplicial complexes, finite groups, exact SU(2), graph gauge connections and ordered holonomy, block operators, exact Schur complements, graph locality, boundary response, and recursive additive operator gluing. Specification: `spec/mathematical-libraries-v0.1.md`. The M5 changes and exact CI result are recorded below; GPU/distributed backends remain deferred.
 - No pull requests are currently open.
 - Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
 
 ## Current checkpoint
 
-Stages 1–4 are complete and integrated at their accepted scope. M4's numerical semantics, bounded exact optimizer, replayable rewrite certificates, and independent exact/approximate benchmark harness are documented in the roadmap and trust boundary. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M5 remains deferred until further direction. The only outstanding repository-administration task is deleting the now-non-default `Основной` ref. Its tip is an ancestor of `main`, with zero commits missing from `main`. All 25 PRs are merged and none are open. Do not bulk-delete `research/*` refs: branch-compare results show many retain branch-specific commit history; preserve them until their provenance and utility are individually assessed.
+Stages 1–4 are complete and integrated at their accepted scope. M4's numerical semantics, bounded exact optimizer, replayable rewrite certificates, and independent exact/approximate benchmark harness are documented in the roadmap and trust boundary. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M5 is implemented at the finite CPU scope documented in `spec/mathematical-libraries-v0.1.md`; GPU and distributed backends remain deferred. The only outstanding repository-administration task is deleting the now-non-default `Основной` ref. Its tip is an ancestor of `main`, with zero commits missing from `main`. All 25 PRs are merged and none are open. Do not bulk-delete `research/*` refs: branch-compare results show many retain branch-specific commit history; preserve them until their provenance and utility are individually assessed.
+
+## M5 implementation checkpoint
+
+- M5 implementation CI: pending at the time this handoff was authored; verify the final Actions result on the live `main` SHA before making further changes.
 
 ## Included implementation
 
@@ -292,7 +296,7 @@ M3 is complete and merged. Its implemented scope comprises the closed v0.1 Q-equ
 
 Preserve the v0.1 API and wire format. Do not expand the v0.2 logic or change evidence labels without a new versioned specification, soundness argument, and independent test plan.
 
-M4 and M5 are intentionally deferred. Do not start interval/approximate execution, optimizations, extra mathematical libraries, or hardware backends in this continuation.
+M4 and M5 are complete at their documented finite implementation scope. Preserve the exact/approximate separation, the M5 finite-evidence boundary, and the additive operator-gluing convention. Do not add GPU or distributed backends until a reproducible workload, semantic contract, and performance case justify them.
 
 ## Change discipline
 
