@@ -7,11 +7,11 @@
     }
   ],
   "title": "ARITHION: Exact Mathematical Computing and Formal Verification",
-  "version": "v0.2.0",
+  "version": "v0.2.1",
   "access_right": "open",
   "related_identifiers": [
     {
-      "identifier": "https://github.com/RFT-SIRM/ARITHION/tree/v0.2.0",
+      "identifier": "https://github.com/RFT-SIRM/ARITHION/tree/v0.2.1",
       "relation": "isSupplementTo",
       "resource_type": "software",
       "scheme": "url"
@@ -29,7 +29,7 @@
     "SU(2) gauge connections",
     "finite operator libraries"
   ],
-  "license": "cc-by-4.0",
+  "license": "Apache-2.0",
   "upload_type": "software",
   "language": "eng"
 }

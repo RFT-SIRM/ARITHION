@@ -1,13 +1,16 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "arithion-core"
-version = "0.2.0"
+version = "0.2.1"
 description = "Exact mathematical computing, typed source semantics, and formal verification"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
-authors = [{ name = "RFT-SIRM" }]
+authors = [{ name = "Evgeny Zaprudnov" }]
 dependencies = []
 
 [tool.setuptools.packages.find]

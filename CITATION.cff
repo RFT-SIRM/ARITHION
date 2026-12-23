@@ -2,7 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata in this file."
 title: "ARITHION: Exact Mathematical Computing and Formal Verification"
 type: software
-version: "0.2.0"
+version: "0.2.1"
+license: Apache-2.0
 date-released: "2026-12-23"
 authors:
   - family-names: Zaprudnov

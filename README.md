@@ -1,5 +1,7 @@
 # Arithion
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
 **A typed source language and exact mathematical computing core.**
 
 Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is used wherever the domain permits it; approximate numerical execution is a separate, explicitly parameterized model and is never silently coerced into exact arithmetic.
@@ -233,3 +235,8 @@ Do not infer a universal algebraic, tensor, physical, or source-language theorem
 - `docs/` — architecture, trust boundaries, research provenance, roadmap, and continuation handoff.
 
 See [the development roadmap](docs/roadmap.md), [the trust boundary](docs/architecture/trust-boundary.md), and [the continuation handoff](docs/NEXT_SESSION.md) for current scope and remaining obligations.
+
+
+## License
+
+Unless an individual file states otherwise, the ARITHION source code and accompanying project documentation are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for the complete terms and [NOTICE](NOTICE) for copyright attribution.

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.1] — 2026-12-23
+
+This patch release establishes Apache License 2.0 for the ARITHION source code and accompanying project documentation. It does not change mathematical or runtime behavior.
+
+### Added
+
+- The complete Apache License, Version 2.0, in the repository root.
+- A project NOTICE file identifying the copyright holder.
+- An Apache-2.0 license badge and a clear licensing statement in the README.
+
+### Packaging and archive metadata
+
+- Python package metadata now declares the SPDX expression `Apache-2.0` and includes both `LICENSE` and `NOTICE` in source and binary distributions.
+- `CITATION.cff` and `.zenodo.json` identify the v0.2.1 snapshot as Apache-2.0.
+- The release version is incremented to v0.2.1; earlier archived release records are preserved as historical snapshots.
+
+### Verification boundary
+
+No source implementation, Lean formalization, mathematical specification, or test behavior is changed by this licensing release.
+
 All notable software releases are documented here. The version number follows semantic-versioning notation; release tags identify the exact archived source snapshot.
 
 ## [0.2.0] — 2026-12-23
