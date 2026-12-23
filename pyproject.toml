@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arithion-core"
-version = "0.1.0"
-description = "Executable semantic prototype for the Arithion language"
+version = "0.2.0"
+description = "Exact mathematical computing, typed source semantics, and formal verification"
 requires-python = ">=3.11"
 authors = [{ name = "RFT-SIRM" }]
 dependencies = []
