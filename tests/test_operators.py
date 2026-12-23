@@ -26,6 +26,14 @@ class OperatorTests(unittest.TestCase):
         self.assertEqual(result.retained_indices, (1,))
         self.assertEqual(result.matrix, Matrix(((Q(5, 2),),)))
 
+    def test_exact_gaussian_rational_inverse(self):
+        from arithion.domains.gaussian import GaussianRational as QI
+        matrix = Matrix(((QI(1, 1), QI(0, 1)), (QI(0, -1), QI(2, 0))))
+        inverse = inverse_exact(matrix)
+        identity = Matrix.identity(2, QI(1))
+        self.assertEqual(matrix @ inverse, identity)
+        self.assertEqual(inverse @ matrix, identity)
+
     def test_schur_complement_with_multiple_boundary_dofs(self):
         matrix = Matrix(((Q(2), Q(1), Q(0)),
                          (Q(1), Q(4), Q(1)),
@@ -37,8 +45,9 @@ class OperatorTests(unittest.TestCase):
         )
 
     def test_singular_eliminated_block_is_rejected(self):
+        # The eliminated principal block is the 1x1 zero matrix.
         with self.assertRaises(SingularMatrixError):
-            schur_complement(Matrix(((Q(1), Q(1)), (Q(1), Q(1)))), (0,))
+            schur_complement(Matrix(((Q(0), Q(1)), (Q(1), Q(1)))), (0,))
 
     def test_local_operator_boundary_response(self):
         graph = FiniteGraph(("left", "inside", "right"),

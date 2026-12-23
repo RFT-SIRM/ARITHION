@@ -27,10 +27,9 @@ class GaugeTests(unittest.TestCase):
     def test_reverse_link_is_inverse_and_path_product_is_ordered(self):
         forward = self.connection.transport("a", "b")
         self.assertEqual(self.connection.transport("b", "a"), forward.inverse())
-        self.assertEqual(
-            self.connection.holonomy(("a", "b", "c")),
-            forward @ self.connection.transport("b", "c"),
-        )
+        second = self.connection.transport("b", "c")
+        self.assertEqual(self.connection.holonomy(("a", "b", "c")), forward @ second)
+        self.assertNotEqual(forward @ second, second @ forward)
         self.assertEqual(self.connection.holonomy(("a", "b", "a")), SU2Element.identity())
 
     def test_vertex_gauge_transform_has_endpoint_covariance(self):
