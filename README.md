@@ -237,6 +237,17 @@ Do not infer a universal algebraic, tensor, physical, or source-language theorem
 See [the development roadmap](docs/roadmap.md), [the trust boundary](docs/architecture/trust-boundary.md), and [the continuation handoff](docs/NEXT_SESSION.md) for current scope and remaining obligations.
 
 
-## License
+## Authorship, citation, and license
+
+**Evgeny Zaprudnov**  
+*Research author and creator of ARITHION · RFT-SIRM Research*
+
+- **ORCID:** [0009-0007-8052-390X](https://orcid.org/0009-0007-8052-390X)
+- **Software citation:** [CITATION.cff](CITATION.cff)
+- **Versioned archival record (v0.2.1):** [doi:10.5281/zenodo.25558139](https://doi.org/10.5281/zenodo.25558139)
+- **Zenodo concept record:** [doi:10.5281/zenodo.25544014](https://doi.org/10.5281/zenodo.25544014)
+- **License:** [Apache License, Version 2.0](LICENSE)
+
+For formal citation, use the version-specific Zenodo DOI when referring to a particular release. The concept DOI resolves to the project's record across versions. Machine-readable author and software metadata are maintained in `CITATION.cff` and `.zenodo.json`.
 
 Unless an individual file states otherwise, the ARITHION source code and accompanying project documentation are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for the complete terms and [NOTICE](NOTICE) for copyright attribution.
