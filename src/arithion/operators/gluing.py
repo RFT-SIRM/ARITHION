@@ -19,16 +19,24 @@ class OperatorPatch:
     matrix: Matrix
 
     def __post_init__(self) -> None:
-        if not self.vertices or len(set(self.vertices)) != len(self.vertices):
-            raise ValueError("patch vertices must be a non-empty unique sequence")
-        if any(not isinstance(v, str) or not v for v in self.vertices):
+        if not isinstance(self.vertices, (tuple, list)):
+            raise TypeError("patch vertices must be a tuple or list")
+        if not isinstance(self.boundary, (tuple, list)):
+            raise TypeError("patch boundary must be a tuple or list")
+        vertices = tuple(self.vertices)
+        boundary = tuple(self.boundary)
+        if any(not isinstance(v, str) or not v for v in vertices):
             raise TypeError("patch vertex labels must be non-empty strings")
-        if not self.boundary or len(set(self.boundary)) != len(self.boundary):
+        if not vertices or len(set(vertices)) != len(vertices):
+            raise ValueError("patch vertices must be a non-empty unique sequence")
+        if any(not isinstance(v, str) or not v for v in boundary):
+            raise TypeError("patch boundary labels must be non-empty strings")
+        if not boundary or len(set(boundary)) != len(boundary):
             raise ValueError("patch boundary must be a non-empty unique sequence")
-        if not set(self.boundary).issubset(self.vertices):
+        if not set(boundary).issubset(vertices):
             raise ValueError("patch boundary vertices must belong to the patch")
         if not isinstance(self.matrix, Matrix) or self.matrix.shape != (
-            len(self.vertices), len(self.vertices)
+            len(vertices), len(vertices)
         ):
             raise ValueError("patch operator must be square in the declared vertex order")
         scalar_type = type(self.matrix.data[0][0])
@@ -37,6 +45,8 @@ class OperatorPatch:
         if any(type(value) is not scalar_type
                for row in self.matrix.data for value in row):
             raise TypeError("all patch coefficients must use one exact scalar field")
+        object.__setattr__(self, "vertices", vertices)
+        object.__setattr__(self, "boundary", boundary)
 
     @property
     def interior(self) -> tuple[str, ...]:
@@ -90,6 +100,19 @@ class GluingTree:
     left: OperatorPatch | GluingTree
     right: OperatorPatch | GluingTree
     shared_vertices: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        valid_child = (OperatorPatch, GluingTree)
+        if not isinstance(self.left, valid_child) or not isinstance(self.right, valid_child):
+            raise TypeError("gluing tree children must be operator patches or gluing trees")
+        if not isinstance(self.shared_vertices, (tuple, list)):
+            raise TypeError("shared vertices must be a tuple or list")
+        shared = tuple(self.shared_vertices)
+        if any(not isinstance(vertex, str) or not vertex for vertex in shared):
+            raise TypeError("shared vertex labels must be non-empty strings")
+        if not shared or len(set(shared)) != len(shared):
+            raise ValueError("shared vertices must be a non-empty unique sequence")
+        object.__setattr__(self, "shared_vertices", shared)
 
     def assemble(self) -> OperatorPatch:
         left_patch = self.left.assemble() if isinstance(self.left, GluingTree) else self.left

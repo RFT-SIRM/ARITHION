@@ -153,7 +153,17 @@ class AlgebraicStructureTests(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "must be callable"):
             FieldStructure("bad Q", None, RATIONAL_FIELD.ring, None, None, RATIONAL_FIELD.laws)
 
-    def test_incomplete_profiles_and_untyped_status_are_rejected(self):
+    def test_law_profile_snapshots_mutable_claim_sequences(self):
+        claim = LawEvidence(
+            "op.associative", EvidenceStatus.ASSUMED, "explicit test assumption"
+        )
+        supplied = [claim]
+        law_profile = LawProfile(supplied)
+        supplied.clear()
+        self.assertEqual(law_profile.claims, (claim,))
+        self.assertIs(law_profile.status_of("op.associative"), EvidenceStatus.ASSUMED)
+
+    def test_incomplete_profiles_and_untyped_status_are_rejected):
         with self.assertRaises(ValueError):
             SemigroupStructure("missing law", int, lambda a,b:a+b, LawProfile(()))
         with self.assertRaises(TypeError):

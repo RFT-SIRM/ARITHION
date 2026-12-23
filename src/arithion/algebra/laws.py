@@ -37,9 +37,15 @@ class LawProfile:
     claims: tuple[LawEvidence, ...]
 
     def __post_init__(self) -> None:
-        ids = [claim.law_id for claim in self.claims]
+        if not isinstance(self.claims, (tuple, list)):
+            raise TypeError("law profile claims must be a tuple or list")
+        claims = tuple(self.claims)
+        if any(not isinstance(claim, LawEvidence) for claim in claims):
+            raise TypeError("law profile entries must be LawEvidence values")
+        ids = [claim.law_id for claim in claims]
         if len(ids) != len(set(ids)):
             raise ValueError("a law profile cannot contain duplicate law identifiers")
+        object.__setattr__(self, "claims", claims)
 
     def require(self, law_ids: tuple[str, ...]) -> None:
         present = {claim.law_id for claim in self.claims}

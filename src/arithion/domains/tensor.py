@@ -338,10 +338,16 @@ class TensorSpaceMap:
         codomain_size = factor_dimension(self.codomain_shape)
         if domain_size != codomain_size:
             raise ValueError("structural tensor isomorphisms must preserve dimension")
-        if len(self.index_map) != domain_size:
+        if not isinstance(self.index_map, (tuple, list)):
+            raise TypeError("structural tensor map indices must be a tuple or list")
+        index_map = tuple(self.index_map)
+        if any(type(index) is not int for index in index_map):
+            raise TypeError("structural tensor map indices must be integers, not booleans")
+        if len(index_map) != domain_size:
             raise ValueError("structural tensor map has the wrong permutation length")
-        if set(self.index_map) != set(range(codomain_size)):
+        if set(index_map) != set(range(codomain_size)):
             raise ValueError("structural tensor map indices must form a permutation")
+        object.__setattr__(self, "index_map", index_map)
 
     @property
     def dimension(self) -> int:

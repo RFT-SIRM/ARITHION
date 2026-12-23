@@ -1,6 +1,7 @@
 import unittest
 
 from arithion.geometry import FiniteSimplicialComplex
+from arithion.geometry.simplicial import SimplicialBoundary
 
 
 class SimplicialComplexTests(unittest.TestCase):
@@ -37,6 +38,21 @@ class SimplicialComplexTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             FiniteSimplicialComplex((("a", "b"),), vertex_order=("a",))
 
+
+    def test_boundary_snapshots_mutable_basis_and_matrix_inputs(self):
+        domain = [["a", "b"]]
+        codomain = [["a"], ["b"]]
+        entries = [[-1], [1]]
+        boundary = SimplicialBoundary(1, domain, codomain, entries)
+        domain[0][0] = "changed"
+        codomain[0][0] = "changed"
+        entries[0][0] = 99
+        self.assertEqual(boundary.domain_basis, (("a", "b"),))
+        self.assertEqual(boundary.codomain_basis, (("a",), ("b",)))
+        self.assertEqual(boundary.entries, ((-1,), (1,)))
+        self.assertEqual(
+            boundary.apply({("a", "b"): 1}), {("a",): -1, ("b",): 1}
+        )
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,13 +23,43 @@ class SimplicialBoundary:
     def __post_init__(self) -> None:
         if isinstance(self.degree, bool) or not isinstance(self.degree, int) or self.degree < 0:
             raise ValueError("boundary degree must be a non-negative integer")
-        if len(self.entries) != len(self.codomain_basis):
+
+        def freeze_basis(value, name: str) -> tuple[Simplex, ...]:
+            if not isinstance(value, (tuple, list)):
+                raise TypeError(f"{name} must be a tuple or list")
+            result = []
+            for simplex in value:
+                if not isinstance(simplex, (tuple, list)):
+                    raise TypeError(f"{name} entries must be vertex sequences")
+                frozen_simplex = tuple(simplex)
+                if any(not isinstance(vertex, str) or not vertex
+                       for vertex in frozen_simplex):
+                    raise TypeError("simplicial vertices must be non-empty strings")
+                if len(set(frozen_simplex)) != len(frozen_simplex):
+                    raise ValueError("a simplex cannot repeat a vertex")
+                result.append(frozen_simplex)
+            return tuple(result)
+
+        domain_basis = freeze_basis(self.domain_basis, "domain_basis")
+        codomain_basis = freeze_basis(self.codomain_basis, "codomain_basis")
+        if not isinstance(self.entries, (tuple, list)):
+            raise TypeError("boundary entries must be a tuple or list of rows")
+        rows = []
+        for row in self.entries:
+            if not isinstance(row, (tuple, list)):
+                raise TypeError("boundary matrix rows must be tuples or lists")
+            rows.append(tuple(row))
+        entries = tuple(rows)
+        if len(entries) != len(codomain_basis):
             raise ValueError("boundary matrix has the wrong row count")
-        if any(len(row) != len(self.domain_basis) for row in self.entries):
+        if any(len(row) != len(domain_basis) for row in entries):
             raise ValueError("boundary matrix has the wrong column count")
         if any(isinstance(v, bool) or not isinstance(v, int)
-               for row in self.entries for v in row):
+               for row in entries for v in row):
             raise TypeError("simplicial boundary coefficients must be integers")
+        object.__setattr__(self, "domain_basis", domain_basis)
+        object.__setattr__(self, "codomain_basis", codomain_basis)
+        object.__setattr__(self, "entries", entries)
 
     @property
     def shape(self) -> tuple[int, int]:

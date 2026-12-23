@@ -52,5 +52,24 @@ class RecursiveGluingTests(unittest.TestCase):
             GluingTree(left, right, ("a",)).assemble()
 
 
+    def test_patch_and_gluing_tree_snapshot_mutable_sequences(self):
+        left_vertices, left_boundary = ["a", "s"], ["a", "s"]
+        right_vertices, right_boundary = ["s", "b"], ["s", "b"]
+        shared_vertices = ["s"]
+        left = OperatorPatch(left_vertices, left_boundary,
+            Matrix(((Q(2), Q(-1)), (Q(-1), Q(2)))))
+        right = OperatorPatch(right_vertices, right_boundary,
+            Matrix(((Q(3), Q(-1)), (Q(-1), Q(4)))))
+        tree = GluingTree(left, right, shared_vertices)
+        left_vertices[0] = "changed"
+        left_boundary.clear()
+        right_vertices[0] = "changed"
+        right_boundary.clear()
+        shared_vertices[0] = "changed"
+        self.assertEqual(left.vertices, ("a", "s"))
+        self.assertEqual(left.boundary, ("a", "s"))
+        self.assertEqual(tree.shared_vertices, ("s",))
+        self.assertEqual(tree.assemble().vertices, ("a", "s", "b"))
+
 if __name__ == "__main__":
     unittest.main()

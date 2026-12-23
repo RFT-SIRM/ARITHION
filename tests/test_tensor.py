@@ -410,6 +410,17 @@ class RecursiveTensorRuntimeTests(unittest.TestCase):
             TensorSpaceMap.identity(source.shape),
         )
 
+    def test_structural_map_snapshots_indices_and_rejects_boolean_indices(self):
+        supplied = [0, 1]
+        structural_map = TensorSpaceMap(2, 2, supplied)
+        supplied[0] = 1
+        self.assertEqual(structural_map.index_map, (0, 1))
+        self.assertIsInstance(structural_map.index_map, tuple)
+        with self.assertRaisesRegex(TypeError, "not booleans"):
+            TensorSpaceMap(2, 2, (False, 1))
+        with self.assertRaises(TypeError):
+            TensorSpaceMap(2, 2, (0.0, 1))
+
     def test_swap_uses_exact_rectangular_index_permutation(self):
         source = TensorVector(2, 3, (Q(0), Q(1), Q(2), Q(3), Q(4), Q(5)))
         swap = TensorSpaceMap.swap(2, 3)

@@ -186,14 +186,14 @@ These are CPU implementations on finite in-memory structures. Their tests are ex
 
 ## Getting started
 
-Python 3.11 or newer is required. The package has no third-party runtime dependencies.
+Python 3.11 or newer is required; CI checks the minimum supported version (3.11) and Python 3.13. The package has no third-party runtime dependencies.
 
 ```sh
 python -m pip install --editable .
 make check
 ```
 
-`make check` compiles the Python source, runs the unit-test suite, and executes the ten exact examples, including a conditional proof-object v2 round trip checked by both v0.2 verifiers. It does not run the Lean build.
+`make check` compiles the Python source, runs the unit-test suite, and executes the eleven exact examples, including a conditional proof-object v2 round trip checked by both v0.2 verifiers. It does not run the Lean build.
 
 The Lean toolchain is pinned in `lean-toolchain` (Lean 4.33.1):
 

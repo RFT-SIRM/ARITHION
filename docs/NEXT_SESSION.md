@@ -1,33 +1,24 @@
 # Arithion — continuation handoff
 
-Start from the live repository state and this file. Verify the latest Actions run on the exact default-branch head before changing source.
+Start from the live repository state. Before changing source, verify the latest Actions run against the exact current `main` HEAD.
 
 ## Current repository state — 2026-12-23
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is `main`. The legacy `Основной` ref remains at `84086bbc9c83b2075df5468ebac35c0febb9fb5d`; GitHub compare confirms `main` is ahead and behind by 0. Every commit added after the legacy ref update changes only `docs/NEXT_SESSION.md`. All commits reachable from `Основной` are retained in `main`; no force-push or history rewrite occurred. The only remaining branch cleanup is deleting the now-non-default `Основной` ref. Do not recreate either branch.
-- PR [#24](https://github.com/RFT-SIRM/ARITHION/pull/24) integrated the conditional Q-equality v0.2 Lean model and specifications. Curated squash merge: `36999d2f549bcacbec42caa5aaa73ee0d47d5ee7`. Post-merge CI [#51155142450](https://github.com/RFT-SIRM/ARITHION/actions/runs/51155142450) passed.
-- PR [#25](https://github.com/RFT-SIRM/ARITHION/pull/25) completed the v0.2 checker, proof-object v2 codec, and independent Fraction verifier. Curated squash merge: `e9f8912148680d62898fffba692edee148fdc758`. Post-merge CI [#51159295661](https://github.com/RFT-SIRM/ARITHION/actions/runs/51159295661) passed.
-- M1 — algebraic and finite-dimensional structures — is complete at its accepted scope. The roadmap's zero-dimensional finite-space item is conditional and remains deferred unless a later construction requires it.
-- M2 — source language and elaboration — is complete. Its Lean-model theorems, finite Python conformance evidence, and explicit trust boundary remain documented below and in README.
-- M3 — proof objects and checker — is complete: immutable v0.1 checker/proof-object v1; separate v0.2 checker, proof-object v2, independent Fraction verifier, adversarial and differential tests, end-to-end example, CI, specifications, provenance, and trust-boundary documentation.
-- CI run [#51164440360](https://github.com/RFT-SIRM/ARITHION/actions/runs/51164440360) passed on commit `2f4f4e314c754ca372a5c88f255e535fd6657ef8`, with both `core` and `lean` jobs successful. Both jobs completed all steps, including unit tests, exact examples, Lean build, generated certificate fixtures, and AxiomAudit. A subsequent handoff-only documentation commit does not change implementation code; as always, verify the latest run on the live `main` HEAD before source changes.
-- The verified M3 CI baseline contains 375 Python unit tests, compilation checks, ten exact examples, the Lean build, generated resolver/source-program/lexer/parser fixture checks, and AxiomAudit.
-- AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `Arithion.QEqualityContext.normalizesTo_sound`, `Arithion.QEqualityContext.eval_eq_default_of_closed`, and `Arithion.QEqualityContext.sound`. These results are not axiom-free.
-- A non-empty v0.2 assumption context remains conditional. Neither checker proves assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. The Python checker, codec, and independent verifier remain in the trusted computing base.
-- Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
-- M4 — exact and approximate execution — is implemented at the documented scope: exact rational intervals; a finite binary model with explicit precision, exponent bounds, four rounding modes, gradual underflow, and finite overflow behavior; certified constant folding restricted to Q and Q(i) scalar expressions; and separate exact/interval/approximate benchmark workloads. The implementation commit is `a69ec3e791588314eb4e933d40d00b4411c0ffb7`; Actions run [#51270178525](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270178525) passed both jobs on that exact SHA (403 Python tests, compileall, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit). The current follow-up hardens certificate verification by recomputing each fold independently of the optimizer routine; verify the latest Actions run on the live `main` HEAD before beginning M5.
-- M5 — mathematical libraries and CPU backends — is implemented at the documented finite scope: graphs, simplicial complexes, finite groups, exact SU(2), graph gauge connections and ordered holonomy, block operators, exact Schur complements, graph locality, boundary response, and recursive additive operator gluing. Specification: `spec/mathematical-libraries-v0.1.md`. The M5 changes and exact CI result are recorded below; GPU/distributed backends remain deferred.
-- No pull requests are currently open.
-- Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
+- GitHub's configured default branch is `main`. The previous `Основной` ref remains at `84086bbc9c83b2075df5468ebac35c0febb9fb5d`; GitHub compare (`base=Основной`, `head=main`) reports `ahead_by=10`, `behind_by=0`. The legacy branch has no commits missing from `main`; no force-push or history rewrite occurred. Its deletion remains a repository-administration cleanup item.
+- All 25 historical pull requests are merged; there are no open pull requests or open issues at this checkpoint.
+- Preserve the `research/*` branches. Their branch-specific history has not been audited for deletion; do not bulk-delete or recreate them.
+- M0–M3 are complete at their documented acceptance boundaries. The v0.1 proof kernel and proof-object format remain separate from conditional v0.2; Python implementation evidence and Lean-model theorems are not interchangeable.
+- M4 — exact and approximate execution — is complete. Final implementation commit: `57bdea1c1615472874c93869cf0d92efd41ca95a`; Actions run [#51270437676](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270437676) passed on that exact SHA. The independent certificate verifier recomputes each fold rather than calling the optimizer's folding helper.
+- M5 — finite mathematical libraries and CPU operators — is complete at the explicitly limited scope in `spec/mathematical-libraries-v0.1.md`. Integration commit: `ec0ee6e0a733313aea4b403db5bd5412128caa00`; Actions run [#51272282857](https://github.com/RFT-SIRM/ARITHION/actions/runs/51272282857) passed on that exact SHA (429 Python tests, compileall, eleven examples, Lean build, generated fixtures, and AxiomAudit).
+- M5 includes finite graphs, simplicial complexes, finite groups, exact SU(2), graph gauge connections and ordered holonomy, block operators, exact Schur complements, locality, boundary response, and recursive additive operator gluing. These are exact finite CPU models, not continuum models or universal Lean theorems. GPU and distributed backends remain deferred.
+- Python support is `>=3.11`; the CI core matrix exercises Python 3.11 and 3.13. The Lean formalization remains a separate CI job.
+- Keep all mathematical evidence labels and trust boundaries explicit. Q and Q(i) field-law profiles remain ASSUMED; tensor-coherence tests and M5 finite checks remain FINITE_TESTED.
+- Preserve versioned formats and old APIs unless a separately specified versioned change is required. Use curated English commit messages and avoid generated-content commentary in repository text.
 
 ## Current checkpoint
 
-Stages 1–4 are complete and integrated at their accepted scope. M4's numerical semantics, bounded exact optimizer, replayable rewrite certificates, and independent exact/approximate benchmark harness are documented in the roadmap and trust boundary. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M5 is implemented at the finite CPU scope documented in `spec/mathematical-libraries-v0.1.md`; GPU and distributed backends remain deferred. The only outstanding repository-administration task is deleting the now-non-default `Основной` ref. Its tip is an ancestor of `main`, with zero commits missing from `main`. All 25 PRs are merged and none are open. Do not bulk-delete `research/*` refs: branch-compare results show many retain branch-specific commit history; preserve them until their provenance and utility are individually assessed.
-
-## M5 implementation checkpoint
-
-- M5 implementation CI: pending at the time this handoff was authored; verify the final Actions result on the live `main` SHA before making further changes.
+M0–M5 are implemented at their documented scope. There is no outstanding technical milestone in the accepted roadmap. The only known repository-administration cleanup is removal of the redundant legacy `Основной` branch; all of its commits are already contained in `main`. Preserve all `research/*` refs until each has been individually checked for unique history and continuing value.
 
 ## Included implementation
 
@@ -44,9 +35,9 @@ Function core details:
 
 The function core is implemented and tested in Python. It is not part of the Lean Q-equality formalization. Do not describe the Python frontend/runtime as Lean-proved.
 
-## Latest verified implementation evidence
+## Earlier M3 verification baseline (historical)
 
-The integrated M3 implementation baseline remains at commit [`84086bbc9c83b2075df5468ebac35c0febb9fb5d`](https://github.com/RFT-SIRM/ARITHION/commit/84086bbc9c83b2075df5468ebac35c0febb9fb5d). The active default branch is `main`; the continuation handoff has since received documentation-only updates. CI [#51164440360](https://github.com/RFT-SIRM/ARITHION/actions/runs/51164440360) passed on commit `2f4f4e314c754ca372a5c88f255e535fd6657ef8`, including both `core` and `lean` jobs. Check the latest workflow run against the live `main` HEAD before any source change.
+The integrated M3 implementation baseline was commit [`84086bbc9c83b2075df5468ebac35c0febb9fb5d`](https://github.com/RFT-SIRM/ARITHION/commit/84086bbc9c83b2075df5468ebac35c0febb9fb5d). The active default branch is `main`; the continuation handoff has since received documentation-only updates. CI [#51164440360](https://github.com/RFT-SIRM/ARITHION/actions/runs/51164440360) passed on commit `2f4f4e314c754ca372a5c88f255e535fd6657ef8`, including both `core` and `lean` jobs. Check the latest workflow run against the live `main` HEAD before any source change.
 
 - Python core: 375 unit tests passed; `compileall` passed; all ten exact examples passed, including the conditional proof-object v2 example checked by both v0.2 verifiers.
 - Lean: `lake build Arithion` passed, including `Arithion.QEqualityContext`.

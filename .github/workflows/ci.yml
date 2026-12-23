@@ -10,33 +10,27 @@ permissions:
 
 jobs:
   core:
+    name: Core (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
       - name: Install package
         run: python -m pip install --editable .
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
       - name: Compile source and examples
-        run: python -m compileall -q src examples tests
+        run: make compile
+      - name: Run unit tests
+        run: make test
       - name: Run exact examples
-        run: |
-          python examples/su2_exact.py
-          python examples/block_flattening.py
-          python examples/linear_maps.py
-          python examples/tensor_products.py
-          python examples/tensor_coherence.py
-          python examples/tensor_unit.py
-          python examples/proof_object.py
-          python examples/conditional_proof_object_v2.py
-          python examples/source_parser.py
-          python examples/module_execution.py
-          python examples/m5_foundations.py
+        run: make examples
 
   lean:
     runs-on: ubuntu-latest
