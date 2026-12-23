@@ -138,27 +138,52 @@ def _fold_rule(before: Add | Mul) -> tuple[str, Const] | None:
 
 
 def verify_rewrite_certificate(certificate: RewriteCertificate) -> bool:
-    """Check one exact scalar fold without invoking the core evaluator."""
+    """Independently check one exact scalar fold without the optimizer helper."""
     if not isinstance(certificate, RewriteCertificate):
         return False
     if not isinstance(certificate.path, tuple) or any(
         not isinstance(part, str) for part in certificate.path
     ):
         return False
-    if type(certificate.before) not in (Add, Mul) or type(certificate.after) is not Const:
+    before = certificate.before
+    after = certificate.after
+    if type(before) not in (Add, Mul) or type(after) is not Const:
+        return False
+    if type(before.left) is not Const or type(before.right) is not Const:
         return False
 
-    folded = _fold_rule(certificate.before)
-    if folded is None:
+    try:
+        result_type = infer(before)
+    except TypeCheckError:
         return False
-    expected_rule, expected_after = folded
+
+    left = before.left.value
+    right = before.right.value
+    if result_type == RAT:
+        if type(left) is not Fraction or type(right) is not Fraction:
+            return False
+        domain = "q"
+    elif result_type == GAUSSIAN_RAT:
+        if type(left) is not GaussianRational or type(right) is not GaussianRational:
+            return False
+        domain = "q-i"
+    else:
+        return False
+
+    if type(before) is Add:
+        expected_rule = f"exact.scalar.add.{domain}.v1"
+        expected_value = left + right
+    else:
+        expected_rule = f"exact.scalar.multiply.{domain}.v1"
+        expected_value = left * right
+
     if certificate.rule_id != expected_rule:
         return False
     try:
         return (
-            certificate.after.type == expected_after.type
-            and certificate.after.value == expected_after.value
-            and infer(certificate.after) == infer(certificate.before)
+            after.type == result_type
+            and after.value == expected_value
+            and infer(after) == result_type
         )
     except (TypeCheckError, TypeError, ValueError):
         return False

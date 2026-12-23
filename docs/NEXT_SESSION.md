@@ -2,7 +2,7 @@
 
 Start from the live repository state and this file. Verify the latest Actions run on the exact default-branch head before changing source.
 
-## Current repository state — 2026-12-22
+## Current repository state — 2026-12-23
 
 - Repository: `RFT-SIRM/ARITHION`.
 - GitHub's configured default branch is `main`. The legacy `Основной` ref remains at `84086bbc9c83b2075df5468ebac35c0febb9fb5d`; GitHub compare confirms `main` is ahead and behind by 0. Every commit added after the legacy ref update changes only `docs/NEXT_SESSION.md`. All commits reachable from `Основной` are retained in `main`; no force-push or history rewrite occurred. The only remaining branch cleanup is deleting the now-non-default `Основной` ref. Do not recreate either branch.
@@ -16,13 +16,14 @@ Start from the live repository state and this file. Verify the latest Actions ru
 - AxiomAudit reports `[propext, Classical.choice, Quot.sound]` for `Arithion.QEqualityContext.normalizesTo_sound`, `Arithion.QEqualityContext.eval_eq_default_of_closed`, and `Arithion.QEqualityContext.sound`. These results are not axiom-free.
 - A non-empty v0.2 assumption context remains conditional. Neither checker proves assumptions, checks context consistency, nor discharges premises. The complete context must be preserved with every reported result. The Python checker, codec, and independent verifier remain in the trusted computing base.
 - Keep the v0.1 checker, proof-object v1, and independent v0.1 verifier unchanged. V0.2 has a separate kernel identifier and separate wire format.
-- M4 (approximate execution and optimization) and M5 (additional mathematical libraries and backends) are deliberately deferred; do not begin either without further direction.
+- M4 — exact and approximate execution — is implemented at the documented scope: exact rational intervals; a finite binary model with explicit precision, exponent bounds, four rounding modes, gradual underflow, and finite overflow behavior; certified constant folding restricted to Q and Q(i) scalar expressions; and separate exact/interval/approximate benchmark workloads. The implementation commit is `a69ec3e791588314eb4e933d40d00b4411c0ffb7`; Actions run [#51270178525](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270178525) passed both jobs on that exact SHA (403 Python tests, compileall, ten exact examples, Lean build, generated certificate fixtures, and AxiomAudit). The current follow-up hardens certificate verification by recomputing each fold independently of the optimizer routine; verify the latest Actions run on the live `main` HEAD before beginning M5.
+- M5 — additional mathematical libraries and backends — remains deferred. Do not begin M5 until further direction.
 - No pull requests are currently open.
 - Merge discipline: use squash merging with a manually curated English commit title and message. Never use an automatically generated `Merge pull request #... from ...` title. Do not put the repository owner or organization name in the commit subject.
 
 ## Current checkpoint
 
-Stages 1–3 are complete and integrated at their accepted scope. No required M1, M2, or M3 deliverable remains open. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M4 and M5 remain deferred. The only outstanding repository-administration task is deleting the now-non-default `Основной` ref. Its tip is an ancestor of `main`, with zero commits missing from `main`. All 25 PRs are merged and none are open. Do not bulk-delete `research/*` refs: branch-compare results show many retain branch-specific commit history; preserve them until their provenance and utility are individually assessed.
+Stages 1–4 are complete and integrated at their accepted scope. M4's numerical semantics, bounded exact optimizer, replayable rewrite certificates, and independent exact/approximate benchmark harness are documented in the roadmap and trust boundary. The conditional zero-dimensional finite-space extension remains deferred unless later constructions require it. M5 remains deferred until further direction. The only outstanding repository-administration task is deleting the now-non-default `Основной` ref. Its tip is an ancestor of `main`, with zero commits missing from `main`. All 25 PRs are merged and none are open. Do not bulk-delete `research/*` refs: branch-compare results show many retain branch-specific commit history; preserve them until their provenance and utility are individually assessed.
 
 ## Included implementation
 
