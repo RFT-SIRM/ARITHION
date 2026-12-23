@@ -163,7 +163,7 @@ class AlgebraicStructureTests(unittest.TestCase):
         self.assertEqual(law_profile.claims, (claim,))
         self.assertIs(law_profile.status_of("op.associative"), EvidenceStatus.ASSUMED)
 
-    def test_incomplete_profiles_and_untyped_status_are_rejected):
+    def test_incomplete_profiles_and_untyped_status_are_rejected(self):
         with self.assertRaises(ValueError):
             SemigroupStructure("missing law", int, lambda a,b:a+b, LawProfile(()))
         with self.assertRaises(TypeError):
