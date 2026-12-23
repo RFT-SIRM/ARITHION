@@ -111,9 +111,14 @@ This roadmap tracks implementation milestones, not claims about completed mathem
 
 ## M4 — exact and approximate execution
 
-- Add interval arithmetic and explicit floating-point formats with rounding contracts.
-- Add semantics-preserving optimizations with tests or checkable rewrite certificates.
-- Benchmark exact and approximate workloads separately.
+- [x] Add closed rational intervals with exact endpoint arithmetic, including sign-correct multiplication and division guarded against intervals containing zero.
+- [x] Define finite binary formats by precision and exponent range, with nearest-ties-to-even and directed rounding, gradual underflow, and explicit overflow behavior.
+- [x] Keep interval and binary floating-point interpretations separate from the exact typed-term grammar and serialization.
+- [x] Add bottom-up constant folding for closed Q and Q(i) scalar expressions only; leave matrices, tensors, and approximate values unchanged.
+- [x] Attach path-based rewrite certificates and provide a verifier that replays every exact fold, checks its result type, and rejects forged results.
+- [x] Benchmark exact rational, exact interval, and approximate binary-floating workloads independently, without timing thresholds.
+
+**Acceptance:** interval endpoints and their operations are exact rational computations. Every binary operation uses one explicit format and rounding mode; the finite model's subnormal, overflow, and excluded-value behavior is specified. Exact constant folding is restricted to the supported scalar fragment and its ordered local certificates replay to the exact optimized term. Benchmarks report separate workloads and are not used as proof or as CI performance gates.
 
 ## M5 — mathematical libraries and backends
 

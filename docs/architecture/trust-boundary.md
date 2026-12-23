@@ -44,6 +44,16 @@ Finite indices, vectors, matrices, matrix-backed linear maps, recursive tensor v
 
 The tensor implementation uses recursive left-major basis order and exact Kronecker matrices. The associator, symmetry, and unitors are explicit structural maps with exact inverses. The suite checks the pentagon, both hexagons, symmetry naturality, unitor naturality, and the triangle identity for finite examples. These results are classified as FINITE_TESTED. They do not prove universal tensor-product or universal coherence laws.
 
+## Numerical semantics and optimization (M4)
+
+The numerical modules are separate interpretations and do not extend the exact core-term grammar or serialization.
+
+- Rational intervals are non-empty closed intervals with exact Q endpoints. The implemented arithmetic operations compute exact interval bounds. Division rejects every denominator interval containing zero.
+- The software binary model is parameterized by significand precision and the minimum/maximum normal exponent. Its context selects one of four explicit rounding modes. It supports subnormals and gradual underflow; it is finite-only, raises on rounded overflow, and does not model NaN, infinities, or signed zero. Python float is neither an input domain nor an implementation shortcut.
+- Constant folding is limited to closed scalar Add/Mul nodes over Q and Q(i). The optimizer does not reassociate expressions or rewrite matrices, tensors, functions, intervals, or binary floating-point values. Each rewrite certificate identifies a path in the evolving term and an exact rule. The verifier recomputes the scalar operation, checks the output type, replays certificates in order, and verifies the final term's type.
+- These certificates establish the validity of the specific supported constant-folding steps by exact computation. They are not Lean theorems about arbitrary optimizer transformations. No general optimizer correctness theorem is claimed.
+- Benchmarks keep exact rational, interval, and approximate binary-floating workloads separate. Timings are empirical measurements and are not CI gates or mathematical evidence.
+
 ## Evidence labels
 
 - SPECIFIED — stated in a specification.

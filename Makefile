@@ -1,4 +1,4 @@
-.PHONY: test examples check
+.PHONY: test examples check benchmarks
 
 test:
 	python -m unittest discover -s tests -v
@@ -18,3 +18,6 @@ check:
 	python -m compileall -q src examples tests
 	$(MAKE) test
 	$(MAKE) examples
+
+benchmarks:
+	python benchmarks/arithmetic_models.py

@@ -162,6 +162,17 @@ The Lean model in `Arithion.QEqualityContext` proves soundness of the abstract v
 
 Specifications: [proof kernel v0.1](spec/proof-kernel-v0.1.md), [proof kernel v0.2](spec/proof-kernel-v0.2.md), [proof object v1](spec/proof-object-v1.md), [proof object v2](spec/proof-object-v2.md), and [independent v0.2 verifier](spec/independent-q-proof-verifier-v0.2.md). The v0.1 Python kernel, codec, and verifier are unchanged.
 
+## Numerical semantics and optimization (M4)
+
+Arithion keeps approximate arithmetic separate from its exact typed core.
+
+- **Rational intervals.** The numerical layer provides closed intervals with exact rational endpoints. Addition, subtraction, multiplication, reciprocal, and division compute exact enclosing intervals. Division is rejected whenever the denominator interval contains zero. Python floats are not accepted as endpoints.
+- **Binary floating-point model.** A binary format is defined by its significand precision and minimum/maximum normal exponents. A separate context fixes one rounding mode: nearest with ties to even, toward zero, toward positive infinity, or toward negative infinity. The model supports subnormal values and gradual underflow. It is finite-only: overflow raises an exception, and NaN, infinities, and signed zero are outside its scope. Arithmetic rounds each exact rational operation once into the selected format; it does not use or silently coerce to Python float.
+- **Certified exact constant folding.** The optimizer folds only closed rational or Gaussian-rational additions and multiplications. Each local rewrite carries a path-based certificate. The verifier replays the rewrite sequence, checks the exact resulting value and type, and rejects a forged certificate. It does not reassociate expressions or rewrite matrices, tensors, or approximate values.
+- **Separate benchmarks.** The benchmark harness times exact rational arithmetic, exact rational-interval arithmetic, and approximate binary floating-point arithmetic as separate workloads. Timing results are observational only; CI imposes no performance threshold and benchmark timing is not mathematical evidence.
+
+The interval and binary floating-point modules are standalone numerical interpretations. They do not extend the v0.1 typed-term grammar or its serialization format. The binary model is an explicit finite format, not a claim of full IEEE 754 conformance.
+
 ## Getting started
 
 Python 3.11 or newer is required. The package has no third-party runtime dependencies.
