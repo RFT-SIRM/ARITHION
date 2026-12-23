@@ -5,9 +5,9 @@ Start from the live repository state. Before changing source, verify the latest 
 ## Current repository state — 2026-12-23
 
 - Repository: `RFT-SIRM/ARITHION`.
-- GitHub's configured default branch is `main`. The previous `Основной` ref remains at `84086bbc9c83b2075df5468ebac35c0febb9fb5d`; GitHub compare (`base=Основной`, `head=main`) reports `ahead_by=10`, `behind_by=0`. The legacy branch has no commits missing from `main`; no force-push or history rewrite occurred. Its deletion remains a repository-administration cleanup item.
+- GitHub's configured default branch is `main`, at `289f72f3072a984c85630c48130e5a9b3b0a27d7`. The former `Основной` branch is absent from the current remote branch list; it has been deleted. The published `v0.2.0` tag resolves to the same commit. The exact-commit push-triggered Actions run [#51280425261](https://github.com/RFT-SIRM/ARITHION/actions/runs/51280425261) completed successfully with all three jobs (`lean`, `Core (Python 3.11)`, and `Core (Python 3.13)`).
 - All 25 historical pull requests are merged; there are no open pull requests or open issues at this checkpoint.
-- Preserve the `research/*` branches. Their branch-specific history has not been audited for deletion; do not bulk-delete or recreate them.
+- The 32 remaining `research/*` refs have been compared with current `main`. Nine are strictly behind `main` (`ahead_by=0`) and their commits are already contained in its history. Twenty-three are graph-diverged because their work was merged against the former `Основной` base. Recursive tree comparison found no file path present only on a research branch. This path-level check does not prove that every old blob or commit is reachable from `main`; do not merge these branches again. The nine behind refs are safe deletion candidates. Preserve the 23 divergent refs until their historical commit content is intentionally archived or individually audited.
 - M0–M3 are complete at their documented acceptance boundaries. The v0.1 proof kernel and proof-object format remain separate from conditional v0.2; Python implementation evidence and Lean-model theorems are not interchangeable.
 - M4 — exact and approximate execution — is complete. Final implementation commit: `57bdea1c1615472874c93869cf0d92efd41ca95a`; Actions run [#51270437676](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270437676) passed on that exact SHA. The independent certificate verifier recomputes each fold rather than calling the optimizer's folding helper.
 - M5 — finite mathematical libraries and CPU operators — is complete at the explicitly limited scope in `spec/mathematical-libraries-v0.1.md`. Integration commit: `ec0ee6e0a733313aea4b403db5bd5412128caa00`; Actions run [#51272282857](https://github.com/RFT-SIRM/ARITHION/actions/runs/51272282857) passed on that exact SHA (429 Python tests, compileall, eleven examples, Lean build, generated fixtures, and AxiomAudit).
@@ -18,7 +18,7 @@ Start from the live repository state. Before changing source, verify the latest 
 
 ## Current checkpoint
 
-M0–M5 are implemented at their documented scope. There is no outstanding technical milestone in the accepted roadmap. The only known repository-administration cleanup is removal of the redundant legacy `Основной` branch; all of its commits are already contained in `main`. Preserve all `research/*` refs until each has been individually checked for unique history and continuing value.
+M0–M5 are implemented at their documented scope. There is no outstanding technical milestone in the accepted roadmap. There are no open pull requests or issues. Repository housekeeping remains: delete the nine `research/*` refs already contained in `main`; retain the 23 graph-diverged refs until their old commits are archived or their exact changes are audited; and enable branch protection for `main`. GitHub currently reports `main` as unprotected. Require all three CI jobs (`lean`, `Core (Python 3.11)`, and `Core (Python 3.13)`) and prohibit force-pushes and branch deletion.
 
 ## Included implementation
 
