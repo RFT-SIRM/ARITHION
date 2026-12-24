@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+title: "ARITHION: Exact Mathematical Computing and Formal Verification"
+type: software
+version: "0.2.1"
+license: Apache-2.0
+date-released: "2026-12-23"
+authors:
+  - family-names: Zaprudnov
+    given-names: Evgeny
+    affiliation: RFT-SIRM Research
+    orcid: "https://orcid.org/0009-0007-8052-390X"
+repository-code: "https://github.com/RFT-SIRM/ARITHION"
+abstract: >-
+  Arithion is a typed source-language and formal-computing project combining
+  exact rational and Gaussian-rational mathematics, recursive tensor
+  constructions, deterministic compilation, versioned proof certificates,
+  independently implemented rational-equality proof checkers, selected Lean 4
+  formalizations, exact interval arithmetic, an explicit finite binary
+  floating-point model, certified scalar constant folding, and finite graph,
+  gauge, and operator libraries. Formal theorems, assumptions, exact finite
+  computations, and regression evidence are kept explicitly distinct.
+keywords:
+  - exact arithmetic
+  - formal verification
+  - Lean 4
+  - mathematical software
+  - proof certificates
+  - typed programming languages
+  - tensor algebra
+  - interval arithmetic
+  - SU(2) gauge connections
+  - finite operator libraries

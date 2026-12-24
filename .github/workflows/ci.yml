@@ -1,0 +1,67 @@
+name: Arithion core checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: python -m pip install --editable .
+      - name: Compile source and examples
+        run: make compile
+      - name: Run unit tests
+        run: make test
+      - name: Run exact examples
+        run: make examples
+
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+      - name: Build formalization
+        run: lake build Arithion
+
+      - name: Decode and check Python certificate fixtures
+        run: |
+          PYTHONPATH=src python tests/generate_resolver_order_fixture.py /tmp/resolver_order_multi_v2.json
+          PYTHONPATH=src python tests/generate_resolver_order_ast_fixture.py /tmp/resolver_order_ast_v2.json
+          PYTHONPATH=src python tests/generate_resolver_order_stress_fixture.py /tmp/resolver_order_stress_v2.json
+          lake env lean --run formalization/Arithion/ResolverCertificateFixture.lean tests/fixtures/resolver_order_v2.json /tmp/resolver_order_multi_v2.json /tmp/resolver_order_ast_v2.json /tmp/resolver_order_stress_v2.json
+          PYTHONPATH=src python tests/generate_source_program_fixture.py /tmp/source_program_v1.json /tmp/source_program_v1_bad_type.json
+          lake env lean --run formalization/Arithion/SourceProgramCertificateFixture.lean /tmp/source_program_v1.json /tmp/source_program_v1_bad_type.json
+          PYTHONPATH=src python tests/generate_source_program_stress_fixture.py /tmp/source_program_stress_v1.json
+          lake env lean --run formalization/Arithion/SourceProgramStressFixture.lean /tmp/source_program_stress_v1.json
+          PYTHONPATH=src python tests/generate_source_lexer_fixture.py /tmp/source_lexer_v1.json
+          lake env lean --run formalization/Arithion/SourceLexerFixture.lean /tmp/source_lexer_v1.json
+          PYTHONPATH=src python tests/generate_source_parser_fixture.py /tmp/source_parser_v1.json
+          lake env lean --run formalization/Arithion/SourceParserFixture.lean /tmp/source_parser_v1.json
+
+      - name: Audit formal theorem axioms
+        run: lake env lean formalization/Arithion/AxiomAudit.lean
