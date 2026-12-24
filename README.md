@@ -1,36 +1,21 @@
 <h1 align="center">ARITHION</h1>
-
 <p align="center">
   <sub>EXACT MATHEMATICAL COMPUTING / TYPED LANGUAGE / PROOF-CARRYING VERIFICATION</sub>
 </p>
 
 <p align="center">
-  <sub>FOUNDATION</sub>
-</p>
-<p align="center">
-  <a href="docs/architecture/overview.md"><img src="docs/badges/arithion-core.svg" width="168" height="34" alt="Arithion exact mathematical computing system"></a>&nbsp;&nbsp;
   <a href="spec/core-v0.1.md"><img src="docs/badges/exact-mathematics.svg" width="168" height="34" alt="Exact Q and Q(i) arithmetic and linear algebra"></a>&nbsp;&nbsp;
   <a href="spec/language-v0.1.md"><img src="docs/badges/typed-language.svg" width="168" height="34" alt="Typed source language parser and compiler"></a>&nbsp;&nbsp;
-  <a href="spec/proof-kernel-v0.2.md"><img src="docs/badges/proof-kernels.svg" width="168" height="34" alt="Rational equality proof kernels versions 0.1 and 0.2"></a>
-</p>
-
-<p align="center">
-  <sub>VERIFICATION &amp; EXECUTION</sub>
-</p>
-<p align="center">
+  <a href="spec/proof-kernel-v0.2.md"><img src="docs/badges/proof-kernels.svg" width="168" height="34" alt="Rational equality proof kernels versions 0.1 and 0.2"></a>&nbsp;&nbsp;
   <a href="formalization/Arithion/QEqualityContext.lean"><img src="docs/badges/lean-formalization.svg" width="168" height="34" alt="Selected Lean 4 semantic models"></a>&nbsp;&nbsp;
-  <a href="spec/independent-q-proof-verifier-v0.2.md"><img src="docs/badges/independent-verifier.svg" width="168" height="34" alt="Independent Fraction-based proof-object verifier"></a>&nbsp;&nbsp;
-  <a href="src/arithion/numerics/interval.py"><img src="docs/badges/numerical-semantics.svg" width="168" height="34" alt="Exact intervals and explicit binary floating-point model"></a>&nbsp;&nbsp;
-  <a href=".github/workflows/ci.yml"><img src="docs/badges/core-ci.svg" width="168" height="34" alt="Core CI on Python 3.11, Python 3.13 and Lean 4"></a>
+  <a href="spec/independent-q-proof-verifier-v0.2.md"><img src="docs/badges/independent-verifier.svg" width="168" height="34" alt="Independent Fraction-based proof-object verifier"></a>
 </p>
 
 <p align="center">
-  <sub>MATHEMATICAL LIBRARIES &amp; DISTRIBUTION</sub>
-</p>
-<p align="center">
+  <a href="src/arithion/numerics/interval.py"><img src="docs/badges/numerical-semantics.svg" width="168" height="34" alt="Exact intervals and explicit binary floating-point model"></a>&nbsp;&nbsp;
   <a href="spec/mathematical-libraries-v0.1.md"><img src="docs/badges/mathematical-libraries.svg" width="168" height="34" alt="Finite graph, SU2, tensor and simplicial libraries"></a>&nbsp;&nbsp;
   <a href="src/arithion/operators/schur.py"><img src="docs/badges/operator-methods.svg" width="168" height="34" alt="Schur complements, boundary response and recursive gluing"></a>&nbsp;&nbsp;
-  <a href="pyproject.toml"><img src="docs/badges/package-version.svg" width="168" height="34" alt="Package version 0.2.1"></a>&nbsp;&nbsp;
+  <a href=".github/workflows/ci.yml"><img src="docs/badges/core-ci.svg" width="168" height="34" alt="Core CI on Python 3.11, Python 3.13 and Lean 4"></a>&nbsp;&nbsp;
   <a href="LICENSE"><img src="docs/badges/license.svg" width="168" height="34" alt="Apache 2.0 license"></a>
 </p>
 
