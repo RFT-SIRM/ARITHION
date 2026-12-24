@@ -1,12 +1,37 @@
-# Arithion
+<h1 align="center">ARITHION</h1>
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+<p align="center">
+  <sub>EXACT MATHEMATICAL COMPUTING / TYPED LANGUAGE / PROOF-CARRYING VERIFICATION</sub>
+</p>
+
+<p align="center">
+  <a href="docs/architecture/overview.md"><img src="docs/badges/arithion-core.svg" width="168" height="34" alt="Arithion exact mathematical computing system"></a>
+</p>
+
+<p align="center">
+  <a href="spec/core-v0.1.md"><img src="docs/badges/exact-mathematics.svg" width="168" height="34" alt="Exact Q and Q(i) arithmetic and linear algebra"></a>&nbsp;&nbsp;
+  <a href="spec/language-v0.1.md"><img src="docs/badges/typed-language.svg" width="168" height="34" alt="Typed source language parser and compiler"></a>&nbsp;&nbsp;
+  <a href="spec/proof-kernel-v0.2.md"><img src="docs/badges/proof-kernels.svg" width="168" height="34" alt="Rational equality proof kernels versions 0.1 and 0.2"></a>
+</p>
+
+<p align="center">
+  <a href="formalization/Arithion/QEqualityContext.lean"><img src="docs/badges/lean-formalization.svg" width="168" height="34" alt="Selected Lean 4 semantic models"></a>&nbsp;&nbsp;
+  <a href="spec/independent-q-proof-verifier-v0.2.md"><img src="docs/badges/independent-verifier.svg" width="168" height="34" alt="Independent Fraction-based proof-object verifier"></a>&nbsp;&nbsp;
+  <a href="src/arithion/numerics/interval.py"><img src="docs/badges/numerical-semantics.svg" width="168" height="34" alt="Exact intervals and explicit binary floating-point model"></a>
+</p>
+
+<p align="center">
+  <a href="spec/mathematical-libraries-v0.1.md"><img src="docs/badges/mathematical-libraries.svg" width="168" height="34" alt="Finite graph, SU2, tensor and simplicial libraries"></a>&nbsp;&nbsp;
+  <a href="src/arithion/operators/schur.py"><img src="docs/badges/operator-methods.svg" width="168" height="34" alt="Schur complements, boundary response and recursive gluing"></a>
+</p>
+
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img src="docs/badges/core-ci.svg" width="168" height="34" alt="Core CI on Python 3.11, Python 3.13 and Lean 4"></a>&nbsp;&nbsp;
+  <a href="pyproject.toml"><img src="docs/badges/package-version.svg" width="168" height="34" alt="Package version 0.2.1"></a>&nbsp;&nbsp;
+  <a href="LICENSE"><img src="docs/badges/license.svg" width="168" height="34" alt="Apache 2.0 license"></a>
+</p>
 
 **A typed source language and exact mathematical computing core.**
-
-Arithion is an experimental programming-language and formal-computing project. It is designed to keep mathematical meaning explicit across source syntax, typed intermediate representations, proof artifacts, and execution. Exact arithmetic is used wherever the domain permits it; approximate numerical execution is a separate, explicitly parameterized model and is never silently coerced into exact arithmetic.
-
-The repository contains an executable Python implementation, a bounded source-language parser and module compiler, versioned resolver certificates, separately versioned rational-equality proof kernels and proof-object formats, independent audit verifiers, and a Lean 4 formalization of selected semantic and certificate properties.
 
 ## What is implemented
 
