@@ -4,19 +4,19 @@
 </p>
 
 <p align="center">
-  <a href="spec/core-v0.1.md"><img src="docs/badges/exact-mathematics.svg" width="168" height="34" alt="Exact Q and Q(i) arithmetic and linear algebra"></a>&nbsp;&nbsp;
-  <a href="spec/language-v0.1.md"><img src="docs/badges/typed-language.svg" width="168" height="34" alt="Typed source language parser and compiler"></a>&nbsp;&nbsp;
-  <a href="spec/proof-kernel-v0.2.md"><img src="docs/badges/proof-kernels.svg" width="168" height="34" alt="Rational equality proof kernels versions 0.1 and 0.2"></a>&nbsp;&nbsp;
-  <a href="formalization/Arithion/QEqualityContext.lean"><img src="docs/badges/lean-formalization.svg" width="168" height="34" alt="Selected Lean 4 semantic models"></a>&nbsp;&nbsp;
-  <a href="spec/independent-q-proof-verifier-v0.2.md"><img src="docs/badges/independent-verifier.svg" width="168" height="34" alt="Independent Fraction-based proof-object verifier"></a>
+  <a href="spec/core-v0.1.md"><img src="docs/badges/exact-mathematics.svg" width="151" height="31" alt="Exact Q and Q(i) arithmetic and linear algebra"></a>&nbsp;&nbsp;
+  <a href="spec/language-v0.1.md"><img src="docs/badges/typed-language.svg" width="151" height="31" alt="Typed source language parser and compiler"></a>&nbsp;&nbsp;
+  <a href="spec/proof-kernel-v0.2.md"><img src="docs/badges/proof-kernels.svg" width="151" height="31" alt="Rational equality proof kernels versions 0.1 and 0.2"></a>&nbsp;&nbsp;
+  <a href="formalization/Arithion/QEqualityContext.lean"><img src="docs/badges/lean-formalization.svg" width="151" height="31" alt="Selected Lean 4 semantic models"></a>&nbsp;&nbsp;
+  <a href="spec/independent-q-proof-verifier-v0.2.md"><img src="docs/badges/independent-verifier.svg" width="151" height="31" alt="Independent Fraction-based proof-object verifier"></a>
 </p>
 
 <p align="center">
-  <a href="src/arithion/numerics/interval.py"><img src="docs/badges/numerical-semantics.svg" width="168" height="34" alt="Exact intervals and explicit binary floating-point model"></a>&nbsp;&nbsp;
-  <a href="spec/mathematical-libraries-v0.1.md"><img src="docs/badges/mathematical-libraries.svg" width="168" height="34" alt="Finite graph, SU2, tensor and simplicial libraries"></a>&nbsp;&nbsp;
-  <a href="src/arithion/operators/schur.py"><img src="docs/badges/operator-methods.svg" width="168" height="34" alt="Schur complements, boundary response and recursive gluing"></a>&nbsp;&nbsp;
-  <a href=".github/workflows/ci.yml"><img src="docs/badges/core-ci.svg" width="168" height="34" alt="Core CI on Python 3.11, Python 3.13 and Lean 4"></a>&nbsp;&nbsp;
-  <a href="LICENSE"><img src="docs/badges/license.svg" width="168" height="34" alt="Apache 2.0 license"></a>
+  <a href="src/arithion/numerics/interval.py"><img src="docs/badges/numerical-semantics.svg" width="151" height="31" alt="Exact intervals and explicit binary floating-point model"></a>&nbsp;&nbsp;
+  <a href="spec/mathematical-libraries-v0.1.md"><img src="docs/badges/mathematical-libraries.svg" width="151" height="31" alt="Finite graph, SU2, tensor and simplicial libraries"></a>&nbsp;&nbsp;
+  <a href="src/arithion/operators/schur.py"><img src="docs/badges/operator-methods.svg" width="151" height="31" alt="Schur complements, boundary response and recursive gluing"></a>&nbsp;&nbsp;
+  <a href=".github/workflows/ci.yml"><img src="docs/badges/core-ci.svg" width="151" height="31" alt="Core CI on Python 3.11, Python 3.13 and Lean 4"></a>&nbsp;&nbsp;
+  <a href="LICENSE"><img src="docs/badges/license.svg" width="151" height="31" alt="Apache 2.0 license"></a>
 </p>
 
 **A typed source language and exact mathematical computing core.**
