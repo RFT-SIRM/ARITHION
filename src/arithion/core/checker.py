@@ -17,12 +17,14 @@ from arithion.core.terms import (
     ComposeTensorSpaceMaps,
     Conjugate,
     Const,
+    Div,
     Equal,
     Let,
     Lambda,
     ApplyFunction,
     free_variables,
     Mul,
+    PowInt,
     ScaleTensorVector,
     ScaleVector,
     Term,
@@ -233,7 +235,7 @@ def _infer(term: Term, context: Mapping[str, Type]) -> Type:
             )
         return term.type
 
-    if isinstance(term, (Add, Mul)):
+    if isinstance(term, (Add, Mul, Div)):
         left_type = _infer(term.left, context)
         right_type = _infer(term.right, context)
 
@@ -248,6 +250,13 @@ def _infer(term: Term, context: Mapping[str, Type]) -> Type:
                 return left_type
             raise TypeCheckError(f"addition is not defined for type {left_type!r}")
 
+        if isinstance(term, Div):
+            if is_numeric_type(left_type) and left_type == right_type:
+                return left_type
+            raise TypeCheckError(
+                "division requires two operands from the same exact scalar field Q or Q(i)"
+            )
+
         if is_numeric_type(left_type) and left_type == right_type:
             return left_type
         if isinstance(left_type, MatrixType) and isinstance(right_type, MatrixType):
@@ -259,6 +268,14 @@ def _infer(term: Term, context: Mapping[str, Type]) -> Type:
         raise TypeCheckError(
             f"multiplication is not defined for operand types {left_type!r} and {right_type!r}"
         )
+
+    if isinstance(term, PowInt):
+        base_type = _infer(term.base, context)
+        if not is_numeric_type(base_type):
+            raise TypeCheckError(
+                "integer powers are defined only for exact scalar fields Q and Q(i)"
+            )
+        return base_type
 
     if isinstance(term, Equal):
         left_type = _infer(term.left, context)
