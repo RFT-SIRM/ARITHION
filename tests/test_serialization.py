@@ -8,12 +8,12 @@ import unittest
 from arithion.core import (
     Add, Adjoint, ApplyLinearMap, ApplyTensorMap, ApplyTensorSpaceMap,
     ComposeLinearMaps, ComposeTensorMaps, ComposeTensorSpaceMaps,
-    Conjugate, Equal, FiniteIndexType, LinearMapType, MatrixType,
-    Mul, RAT, GAUSSIAN_RAT, ScaleTensorVector, ScaleVector,
+    Conjugate, Div, Equal, FiniteIndexType, Lambda, LinearMapType, MatrixType,
+    Mul, PowInt, RAT, GAUSSIAN_RAT, ScaleTensorVector, ScaleVector,
     TensorLinearMapType, TensorSpaceMapType, TensorUnitType, TensorVectorType,
     VectorType, finite_index, gaussian, linear_map, matrix, rational,
     structural_tensor_map, TensorProductMaps, TensorProductVectors,
-    Trace, VectorIndex, BOOL, vector,
+    Trace, Var, VectorIndex, BOOL, vector,
 )
 from arithion.core.serialization import (
     SerializationError, dumps_type, loads_type, dumps_value, loads_value,
@@ -190,6 +190,8 @@ class TypedTermTests(unittest.TestCase):
             rational(Q(1, 3)),
             Add(rational(Q(1, 3)), rational(Q(2, 3))),
             Mul(rational(3), rational(7)),
+            Div(rational(Q(1, 3)), rational(Q(2, 5))),
+            PowInt(rational(Q(2, 3)), -3),
             Equal(rational(1), rational(1)),
             Trace(m),
             Conjugate(gaussian(QI(2, 5))),
@@ -207,7 +209,7 @@ class TypedTermTests(unittest.TestCase):
             ComposeTensorSpaceMaps(inverse_swap, swap),
         )
 
-    def test_every_v1_term_constructor_round_trips_and_checks(self):
+    def test_every_supported_term_constructor_round_trips_and_checks(self):
         for term in self._terms():
             with self.subTest(term=type(term).__name__):
                 self.assertEqual(loads_term(dumps_term(term)), term)
@@ -216,6 +218,35 @@ class TypedTermTests(unittest.TestCase):
         term = Add(rational(Q(1, 7)), rational(Q(2, 9)))
         self.assertEqual(dumps_term(term), dumps_term(term))
         self.assertEqual(loads_term(dumps_term(term)), term)
+
+    def test_scalar_extension_terms_use_version_four_and_round_trip_with_functions(self):
+        simple = Div(PowInt(rational(Q(2, 3)), -2), rational(Q(5, 7)))
+        encoded = dumps_term(simple)
+        self.assertEqual(json.loads(encoded)["version"], 4)
+        self.assertEqual(loads_term(encoded), simple)
+
+        functional = Lambda("x", RAT, Div(Var("x"), rational(3)))
+        encoded_functional = dumps_term(functional)
+        self.assertEqual(json.loads(encoded_functional)["version"], 4)
+        self.assertEqual(loads_term(encoded_functional), functional)
+
+    def test_scalar_extension_tags_are_rejected_by_legacy_term_versions(self):
+        encoded = json.loads(dumps_term(Div(rational(1), rational(2))))
+        encoded["version"] = 3
+        legacy_document = json.dumps(
+            encoded, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        with self.assertRaisesRegex(SerializationError, "requires term serialization version 4"):
+            loads_term(legacy_document)
+
+    def test_integer_power_serialization_rejects_noncanonical_exponents(self):
+        encoded = json.loads(dumps_term(PowInt(rational(2), 3)))
+        encoded["payload"]["exponent"] = 3
+        malformed = json.dumps(
+            encoded, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        with self.assertRaises(SerializationError):
+            loads_term(malformed)
 
     def test_ill_typed_term_cannot_be_serialized(self):
         bad = Add(rational(1), gaussian(QI(1, 1)))
