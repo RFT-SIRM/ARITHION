@@ -19,10 +19,7 @@
   <a href="LICENSE"><img src="docs/badges/license.svg" width="151" height="31" alt="Apache 2.0 license"></a>
 </p>
 
-<p align="center">
-  <br>
-  <em>A typed source language and exact mathematical computing core.</em>
-</p>
+<h2 align="center">A typed source language and exact mathematical computing core.</h2>
 
 <h2><small>What is implemented</small></h2>
 
