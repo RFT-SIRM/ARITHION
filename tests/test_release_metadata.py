@@ -21,7 +21,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(project["project"]["license"], "Apache-2.0")
         self.assertRegex(citation, rf'(?m)^version: "{re.escape(RELEASE_VERSION)}"$')
         self.assertRegex(citation, r'(?m)^date-released: "2026-12-25"$')
-        self.assertRegex(citation, r'(?m)^license: Apache-2\.0$')
+        self.assertIn("\nlicense: Apache-2.0\n", citation)
 
     def test_zenodo_archive_metadata_matches_release_tag(self):
         metadata = json.loads((ROOT / ".zenodo.json").read_text(encoding="utf-8"))
