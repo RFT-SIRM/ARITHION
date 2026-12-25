@@ -14,7 +14,7 @@ from arithion.core.checker import infer
 from arithion.core.terms import (
     Add, Adjoint, ApplyLinearMap, ApplyTensorMap, ApplyTensorSpaceMap,
     ComposeLinearMaps, ComposeTensorMaps, ComposeTensorSpaceMaps,
-    Conjugate, Const, Equal, Let, Lambda, ApplyFunction, Mul, ScaleTensorVector, ScaleVector, Var,
+    Conjugate, Const, Div, Equal, Let, Lambda, ApplyFunction, Mul, PowInt, ScaleTensorVector, ScaleVector, Var,
     TensorProductMaps, TensorProductVectors, Trace, VectorIndex,
 )
 from arithion.core.types import (
@@ -520,6 +520,7 @@ def _decode_value(value: Any, type_: Type) -> Any:
 _TERM_LAYOUT: dict[type, tuple[str, tuple[str, ...]]] = {
     Add: ("add", ("left", "right")),
     Mul: ("mul", ("left", "right")),
+    Div: ("div", ("left", "right")),
     Equal: ("equal", ("left", "right")),
     Trace: ("trace", ("matrix",)),
     Conjugate: ("conjugate", ("value",)),
@@ -559,6 +560,12 @@ def _encode_term(term: Any) -> dict[str, Any]:
                 "body": _encode_term(term.body)}
     if type(term) is Const:
         return {"tag": "const", "type": _encode_type(term.type), "value": _encode_value(term.value, term.type)}
+    if type(term) is PowInt:
+        return {
+            "tag": "pow-int",
+            "base": _encode_term(term.base),
+            "exponent": _int_text(term.exponent, "integer exponent"),
+        }
     layout = _TERM_LAYOUT.get(type(term))
     if layout is None:
         raise SerializationError(f"unsupported term node {type(term).__name__}")
@@ -566,10 +573,25 @@ def _encode_term(term: Any) -> dict[str, Any]:
     return {"tag": tag, **{field: _encode_term(getattr(term, field)) for field in fields}}
 
 
-def _decode_term(value: Any, allow_bindings: bool = False, allow_functions: bool = False) -> Any:
+def _decode_term(
+    value: Any,
+    allow_bindings: bool = False,
+    allow_functions: bool = False,
+    allow_arithmetic: bool = False,
+) -> Any:
     if not isinstance(value, dict) or not isinstance(value.get("tag"), str):
         raise SerializationError("term node must be a tagged object")
     tag = value["tag"]
+    if tag in ("div", "pow-int") and not allow_arithmetic:
+        raise SerializationError(
+            f"term tag {tag!r} requires term serialization version {TERM_ARITHMETIC_VERSION}"
+        )
+    if tag == "pow-int":
+        obj = _expect_tag(value, tag, {"base", "exponent"})
+        return PowInt(
+            _decode_term(obj["base"], allow_bindings, allow_functions, allow_arithmetic),
+            _read_int(obj["exponent"], "integer exponent"),
+        )
     if tag in ("lambda", "apply-function"):
         if not allow_functions:
             raise SerializationError(f"term tag {tag!r} requires term serialization version 3")
@@ -578,12 +600,12 @@ def _decode_term(value: Any, allow_bindings: bool = False, allow_functions: bool
             return Lambda(
                 obj["parameter"],
                 _decode_type(obj["parameter_type"], allow_functions),
-                _decode_term(obj["body"], allow_bindings, allow_functions),
+                _decode_term(obj["body"], allow_bindings, allow_functions, allow_arithmetic),
             )
         obj = _expect_tag(value, tag, {"function", "argument"})
         return ApplyFunction(
-            _decode_term(obj["function"], allow_bindings, allow_functions),
-            _decode_term(obj["argument"], allow_bindings, allow_functions),
+            _decode_term(obj["function"], allow_bindings, allow_functions, allow_arithmetic),
+            _decode_term(obj["argument"], allow_bindings, allow_functions, allow_arithmetic),
         )
     if tag in ("var", "let"):
         if not allow_bindings:
@@ -592,8 +614,8 @@ def _decode_term(value: Any, allow_bindings: bool = False, allow_functions: bool
             obj = _expect_tag(value, tag, {"name"})
             return Var(obj["name"])
         obj = _expect_tag(value, tag, {"name", "value", "body"})
-        return Let(obj["name"], _decode_term(obj["value"], allow_bindings, allow_functions),
-                   _decode_term(obj["body"], allow_bindings, allow_functions))
+        return Let(obj["name"], _decode_term(obj["value"], allow_bindings, allow_functions, allow_arithmetic),
+                   _decode_term(obj["body"], allow_bindings, allow_functions, allow_arithmetic))
     if tag == "const":
         obj = _expect_tag(value, tag, {"type", "value"})
         type_ = _decode_type(obj["type"])
@@ -602,31 +624,37 @@ def _decode_term(value: Any, allow_bindings: bool = False, allow_functions: bool
         raise SerializationError(f"unknown term tag {tag!r}")
     cls, fields = _TERM_CLASSES[tag]
     obj = _expect_tag(value, tag, set(fields))
-    return cls(**{field: _decode_term(obj[field], allow_bindings, allow_functions) for field in fields})
+    return cls(**{field: _decode_term(obj[field], allow_bindings, allow_functions, allow_arithmetic) for field in fields})
 
 
-def _term_features(term: Any) -> tuple[bool, bool]:
-    """Return whether a term contains binding nodes and/or function nodes."""
+def _term_features(term: Any) -> tuple[bool, bool, bool]:
+    """Return whether a term contains bindings, functions, or scalar extensions."""
     if type(term) is Const:
-        return False, False
+        return False, False, False
     if type(term) is Var:
-        return True, False
+        return True, False, False
     if type(term) is Let:
         left, right = _term_features(term.value), _term_features(term.body)
-        return True, left[1] or right[1]
+        return True, left[1] or right[1], left[2] or right[2]
     if type(term) is Lambda:
         features = _term_features(term.body)
-        return features[0], True
+        return features[0], True, features[2]
     if type(term) is ApplyFunction:
         left, right = _term_features(term.function), _term_features(term.argument)
-        return left[0] or right[0], True
+        return left[0] or right[0], True, left[2] or right[2]
+    if type(term) is PowInt:
+        features = _term_features(term.base)
+        return features[0], features[1], True
     layout = _TERM_LAYOUT.get(type(term))
     if layout is None:
         raise SerializationError(f"unsupported term node {type(term).__name__}")
     _, fields = layout
     features = [_term_features(getattr(term, field)) for field in fields]
-    return any(x[0] for x in features), any(x[1] for x in features)
-
+    return (
+        any(item[0] for item in features),
+        any(item[1] for item in features),
+        type(term) is Div or any(item[2] for item in features),
+    )
 
 def _contains_binding_term(term: Any) -> bool:
     return _term_features(term)[0]
@@ -680,25 +708,36 @@ def loads_value(data: bytes | str) -> tuple[Any, Type]:
 def dumps_term(term: Any) -> bytes:
     """Serialize a well-typed closed term with its canonical format version."""
     _safe_decode(infer, term)
-    has_bindings, has_functions = _term_features(term)
-    version = TERM_FUNCTION_VERSION if has_functions else TERM_BINDING_VERSION if has_bindings else VERSION
+    has_bindings, has_functions, has_arithmetic = _term_features(term)
+    version = (
+        TERM_ARITHMETIC_VERSION if has_arithmetic
+        else TERM_FUNCTION_VERSION if has_functions
+        else TERM_BINDING_VERSION if has_bindings
+        else VERSION
+    )
     return _document("term", _encode_term(term), version=version)
 
 
 def loads_term(data: bytes | str) -> Any:
-    """Decode v1/v2/v3 terms and enforce tag/version agreement."""
+    """Decode v1-v4 terms and enforce tag/version agreement."""
     payload, version = _parse_document(
         data, "term",
-        allowed_versions=(VERSION, TERM_BINDING_VERSION, TERM_FUNCTION_VERSION),
+        allowed_versions=(VERSION, TERM_BINDING_VERSION, TERM_FUNCTION_VERSION, TERM_ARITHMETIC_VERSION),
         with_version=True,
     )
     term = _safe_decode(
         _decode_term, payload,
         version >= TERM_BINDING_VERSION,
         version >= TERM_FUNCTION_VERSION,
+        version >= TERM_ARITHMETIC_VERSION,
     )
-    has_bindings, has_functions = _term_features(term)
-    expected_version = TERM_FUNCTION_VERSION if has_functions else TERM_BINDING_VERSION if has_bindings else VERSION
+    has_bindings, has_functions, has_arithmetic = _term_features(term)
+    expected_version = (
+        TERM_ARITHMETIC_VERSION if has_arithmetic
+        else TERM_FUNCTION_VERSION if has_functions
+        else TERM_BINDING_VERSION if has_bindings
+        else VERSION
+    )
     if expected_version != version:
         raise SerializationError("term serialization version does not match its node tags")
     _safe_decode(infer, term)
