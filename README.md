@@ -36,6 +36,8 @@ The Python core provides:
 
 The field laws for ℚ and ℚ(i) are marked **ASSUMED**: Arithion uses these standard laws as explicit assumptions rather than proving them. Tensor coherence identities are **FINITE_TESTED**: the implementation checks them exactly on finite regression cases, but these checks do not establish the identities for all tensor spaces.
 
+The exact scalar extension adds typed division and bounded integer powers to the core AST. These operations are available through the typed Python core API; the bounded source-language grammar and Lean rational-equality proof kernel do not yet include them. Their exact execution is covered by regression tests, not claimed as a Lean theorem about the Python evaluator.
+
 ### Source language and compiler
 
 The bounded source-language implementation supports:
