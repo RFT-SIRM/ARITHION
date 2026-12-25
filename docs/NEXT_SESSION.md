@@ -2,26 +2,35 @@
 
 Start from the live repository state. Before changing source, verify the latest Actions run against the exact current `main` HEAD.
 
-## Current repository state — 2026-12-23
+## Current repository state — 2026-12-25
 
-- Repository: `RFT-SIRM/ARITHION`.
-- GitHub's default branch is `main`. It is the only remaining branch; the former `Основной` ref, all 33 audited `research/*` refs, and temporary maintenance/publishing refs have been deleted. All 25 historical PR records remain merged and intact. There are no open PRs or issues.
-- The latest GitHub Release is `v0.2.1` (Apache License 2.0). Its tag points to the verified release snapshot `57f6454d4caecd32f795beae703561c881d8bdf8`. Later documentation-only commits on `main` do not move the release tag.
-- Zenodo v0.2.1 is published at version DOI [10.5281/zenodo.25558139](https://doi.org/10.5281/zenodo.25558139), under the existing Concept DOI [10.5281/zenodo.25544014](https://doi.org/10.5281/zenodo.25544014). The record is `v0.2.1`, `apache2.0`, `state=done`, `status=published`, version index 2 and latest. The source archive is `RFT-SIRM/ARITHION-v0.2.1.zip`; creator, affiliation, and ORCID are preserved.
-- The previous v0.2.0 Zenodo record (DOI `10.5281/zenodo.25557494`) and v0.1.0 record (DOI `10.5281/zenodo.25544015`) remain unchanged with their original `CC-BY-4.0` metadata. Apache-2.0 applies to the v0.2.1 source snapshot and subsequent repository distribution unless a file explicitly states otherwise; no historical release metadata was rewritten.
-- The root `LICENSE` contains the complete Apache License 2.0 text; `NOTICE` records copyright attribution to Evgeny Zaprudnov. `README.md`, `pyproject.toml`, `CITATION.cff`, `.zenodo.json`, and `CHANGELOG.md` are aligned. Python package metadata uses the SPDX expression `Apache-2.0` and includes `LICENSE` and `NOTICE` in distributions.
-- The v0.2.1 source commit passed CI run [#51284716708](https://github.com/RFT-SIRM/ARITHION/actions/runs/51284716708) on exact SHA `57f6454d4caecd32f795beae703561c881d8bdf8`: Python 3.11, Python 3.13, Lean build, generated fixtures, and AxiomAudit all passed. Publication workflow [#51285030749](https://github.com/RFT-SIRM/ARITHION/actions/runs/51285030749) completed successfully.
-- M0–M3 are complete at their documented acceptance boundaries. The v0.1 proof kernel and proof-object format remain separate from conditional v0.2; Python implementation evidence and Lean-model theorems are not interchangeable.
-- M4 — exact and approximate execution — is complete. Final implementation commit: `57bdea1c1615472874c93869cf0d92efd41ca95a`; Actions run [#51270437676](https://github.com/RFT-SIRM/ARITHION/actions/runs/51270437676) passed on that exact SHA. The independent certificate verifier recomputes each fold rather than calling the optimizer's folding helper.
-- M5 — finite mathematical libraries and CPU operators — is complete at the explicitly limited scope in `spec/mathematical-libraries-v0.1.md`. Integration commit: `ec0ee6e0a733313aea4b403db5bd5412128caa00`; Actions run [#51272282857](https://github.com/RFT-SIRM/ARITHION/actions/runs/51272282857) passed on that exact SHA (429 Python tests, compileall, eleven examples, Lean build, generated fixtures, and AxiomAudit).
-- M5 includes finite graphs, simplicial complexes, finite groups, exact SU(2), graph gauge connections and ordered holonomy, block operators, exact Schur complements, locality, boundary response, and recursive additive operator gluing. These are exact finite CPU models, not continuum models or universal Lean theorems. GPU and distributed backends remain deferred.
-- Python support is `>=3.11`; the CI core matrix exercises Python 3.11 and 3.13. The Lean formalization remains a separate CI job.
-- Keep all mathematical evidence labels and trust boundaries explicit. Q and Q(i) field-law profiles remain ASSUMED; tensor-coherence tests and M5 finite checks remain FINITE_TESTED.
-- Preserve versioned formats and old APIs unless a separately specified versioned change is required. Use curated English commit messages and avoid generated-content commentary in repository text.
+- Repository: `RFT-SIRM/ARITHION`; default branch: `main`.
+- Current `main` HEAD: `864e8ce72c8d351e543ea5b0dd1564f428d9c54d`.
+- The latest published GitHub Release remains `v0.2.1` under Apache License 2.0. Its tag is intentionally unchanged at `57f6454d4caecd32f795be703561c881d8bdf8`.
+- Zenodo v0.2.1 remains published at DOI [10.5281/zenodo.25558139](https://doi.org/10.5281/zenodo.25558139), under Concept DOI [10.5281/zenodo.25544014](https://doi.org/10.5281/zenodo.25544014). Historical v0.1.0 and v0.2.0 Zenodo records remain unchanged.
+- PR [#26](https://github.com/RFT-SIRM/ARITHION/pull/26) merged exact scalar division and bounded integer powers into `main` as commit `864e8ce72c8d351e543ea5b0dd1564f428d9c54d`.
+- The new typed operations are `Div` and `PowInt`, defined over exact Q and Q(i). Division by zero raises `ZeroDivisionError`; integer exponents are built-in integers with absolute value at most 64; booleans and floats are rejected; `0^0` raises `EvaluationError`; zero to a negative power raises `ZeroDivisionError`.
+- Canonical term serialization v4 supports these nodes and preserves existing term format v1-v3 decoding and encodings. The source-language parser/compiler and Lean rational-equality proof kernel are not extended by this work.
+- PR #26 validation passed on exact head `c9d0458be59aaf84dd3acbc007e3bf51764a69fa`: 440 tests on Python 3.11 and 440 on Python 3.13; compilation and exact examples; Lean build; certificate fixture checks; AxiomAudit. Post-merge run [#51797208062](https://github.com/RFT-SIRM/ARITHION/actions/runs/51797208062) also passed on the merged `main` commit.
+- A separate release-preparation branch `release/arithion-0.3.0` is being prepared. Its metadata candidate sets package and citation versions to `0.3.0`, release date to 2026-12-25, and Zenodo version to `v0.3.0`. No v0.3.0 tag, GitHub Release, or Zenodo DOI exists until a release PR is merged and the corresponding publication steps are completed.
+- SIRM-Core still pins the published ARITHION v0.2.1 commit. Do not point SIRM-Core at an unreleased branch or candidate commit; update its dependency only after ARITHION v0.3.0 is merged, tagged, and the exact commit is confirmed.
+- License remains Apache-2.0. Preserve the existing author metadata: Evgeny Zaprudnov, ORCID `0009-0007-8052-390X`, affiliation `RFT-SIRM Research`. Do not invent an organization, address, or commercial entity.
+- Python support is `>=3.11`; core CI tests Python 3.11 and 3.13. Lean remains a separate validation job.
+- Keep mathematical evidence labels and trust boundaries explicit. Q and Q(i) field-law profiles remain ASSUMED; tensor-coherence and finite mathematical-library checks remain FINITE_TESTED. Python implementation tests and Lean model theorems are not interchangeable.
 
 ## Current checkpoint
 
-M0–M5 are implemented at their documented scope. There is no outstanding technical implementation milestone in the accepted roadmap. Repository cleanup is complete: `main` is the only branch, all 25 historical PRs are merged, and there are no open PRs/issues. Apache-2.0 licensing is published in GitHub and Zenodo as v0.2.1. The release snapshot is pinned to `57f6454d4caecd32f795beae703561c881d8bdf8`; GitHub Release is latest and Zenodo DOI is `10.5281/zenodo.25558139` under Concept DOI `10.5281/zenodo.25544014`. The older v0.1.0 and v0.2.0 Zenodo records are intentionally preserved as historical CC-BY-4.0 snapshots. The only remaining repository hardening item is enabling branch protection on `main`; require `Core (Python 3.11)`, `Core (Python 3.13)`, and `lean`, and prohibit force-pushes and branch deletion.
+The new exact scalar operations are merged to `main`, but the versioned software release is not yet published. The active work item is the isolated `release/arithion-0.3.0` metadata PR. Before publication, confirm synchronized `pyproject.toml`, `CITATION.cff`, `.zenodo.json`, changelog, README, package-version badge, and release metadata tests; then run the complete Python 3.11/3.13 and Lean CI on the exact PR head. Preserve the immutable v0.2.1 tag, GitHub Release, and Zenodo record.
+
+After v0.3.0 is published, update SIRM-Core in a separate PR to pin the exact ARITHION release commit and expose `Div` and `PowInt` through its typed protocol, capability registry, tests, and documentation. Do not claim double verification for `EXACT_COMPUTATION`; the current dual-verifier guarantee still applies to proof-object v2 only.
+
+Next mathematical increments should remain isolated:
+1. Add a general exact determinant node to ARITHION, with square-matrix typing, deterministic pivoting, Q/Q(i) tests, and explicit resource bounds.
+2. Add typed matrix subtraction and then a commutator operation.
+3. Specify and test the (1\\times1) matrix-product shape rule explicitly.
+4. Only after those engine APIs are released should SIRM-Core expose them.
+
+Provider integrations, controlled model correction, benchmarking, SQLite audit storage, and API-key security remain separate later milestones. Do not merge these concerns into mathematical-core changes.
 
 ## Included implementation
 
