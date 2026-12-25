@@ -2,7 +2,7 @@ from fractions import Fraction
 import unittest
 
 from arithion.core import (
-    Add, Adjoint, Conjugate, Const, Equal, Mul, RAT, Trace,
+    Add, Adjoint, Conjugate, Const, Div, Equal, EvaluationError, Mul, PowInt, RAT, Trace,
     TypeCheckError, evaluate, infer, rational,
 )
 from arithion.core.terms import gaussian, matrix
@@ -81,6 +81,56 @@ class CoreTests(unittest.TestCase):
         a, b = matrix(left, GAUSSIAN_RAT), matrix(right, GAUSSIAN_RAT)
         self.assertEqual(evaluate(Adjoint(Mul(a,b))),
                          evaluate(Mul(Adjoint(b), Adjoint(a))))
+
+    def test_exact_scalar_division_over_q_and_qi(self):
+        rational_quotient = Div(
+            rational(Fraction(2, 3)),
+            rational(Fraction(4, 5)),
+        )
+        self.assertEqual(evaluate(rational_quotient), Fraction(5, 6))
+        self.assertEqual(infer(rational_quotient), RAT)
+
+        gaussian_quotient = Div(
+            gaussian(QI(1, 2)),
+            gaussian(QI(3, -1)),
+        )
+        self.assertEqual(evaluate(gaussian_quotient), QI(Fraction(1, 10), Fraction(7, 10)))
+        self.assertEqual(infer(gaussian_quotient), GAUSSIAN_RAT)
+
+    def test_exact_scalar_division_rejects_zero_and_mixed_domains(self):
+        with self.assertRaises(ZeroDivisionError):
+            evaluate(Div(rational(1), rational(0)))
+        with self.assertRaises(ZeroDivisionError):
+            evaluate(Div(gaussian(QI(1, 1)), gaussian(QI(0))))
+        with self.assertRaises(TypeCheckError):
+            infer(Div(rational(1), gaussian(QI(1))))
+        with self.assertRaises(TypeCheckError):
+            infer(Div(matrix(Matrix(((Fraction(1),),)), RAT), rational(1)))
+
+    def test_exact_integer_powers_over_q_and_qi(self):
+        self.assertEqual(evaluate(PowInt(rational(Fraction(2, 3)), 3)), Fraction(8, 27))
+        self.assertEqual(evaluate(PowInt(rational(Fraction(2, 3)), -2)), Fraction(9, 4))
+        self.assertEqual(evaluate(PowInt(rational(Fraction(-3, 5)), 0)), Fraction(1))
+
+        gaussian_base = gaussian(QI(1, 1))
+        self.assertEqual(evaluate(PowInt(gaussian_base, 3)), QI(-2, 2))
+        self.assertEqual(evaluate(PowInt(gaussian_base, -2)), QI(0, Fraction(-1, 2)))
+        self.assertEqual(infer(PowInt(gaussian_base, 3)), GAUSSIAN_RAT)
+
+    def test_integer_power_zero_semantics_and_type_boundaries(self):
+        self.assertEqual(evaluate(PowInt(rational(0), 3)), Fraction(0))
+        with self.assertRaises(EvaluationError):
+            evaluate(PowInt(rational(0), 0))
+        with self.assertRaises(ZeroDivisionError):
+            evaluate(PowInt(rational(0), -1))
+        with self.assertRaises(TypeCheckError):
+            infer(PowInt(matrix(Matrix(((Fraction(2),),)), RAT), 2))
+
+        for exponent in (True, 2.0):
+            with self.subTest(exponent=exponent), self.assertRaises(TypeError):
+                PowInt(rational(2), exponent)
+        with self.assertRaises(ValueError):
+            PowInt(rational(2), 65)
 
     def test_adjoint_rejects_scalar(self):
         with self.assertRaises(TypeCheckError):
