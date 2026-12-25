@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Typed exact division over Q and Q(i), with zero-denominator rejection.
+- Bounded integer powers over Q and Q(i), using exact exponentiation by squaring.
+- Canonical term serialization v4 for the new scalar-operation nodes while retaining v1-v3 decoding compatibility.
+
+### Semantics and verification
+
+- Integer exponents are exact built-in integers with absolute value at most 64; booleans and floats are rejected.
+- Nonzero scalar to power zero returns the exact multiplicative identity; 0^0 is rejected; zero to a negative power raises ZeroDivisionError.
+- New operations are part of the typed core AST. The bounded source-language parser/compiler and Lean proof kernel are not extended by this change.
+
+
 ## [0.2.1] — 2026-12-23
 
 This patch release establishes Apache License 2.0 for the ARITHION source code and accompanying project documentation. It does not change mathematical or runtime behavior.
