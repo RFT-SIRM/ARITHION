@@ -7,11 +7,11 @@
     }
   ],
   "title": "ARITHION: Exact Mathematical Computing and Formal Verification",
-  "version": "v0.2.1",
+  "version": "v0.3.0",
   "access_right": "open",
   "related_identifiers": [
     {
-      "identifier": "https://github.com/RFT-SIRM/ARITHION/tree/v0.2.1",
+      "identifier": "https://github.com/RFT-SIRM/ARITHION/tree/v0.3.0",
       "relation": "isSupplementTo",
       "resource_type": "software",
       "scheme": "url"
