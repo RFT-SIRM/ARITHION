@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-25
+
 ### Added
 
 - Typed exact division over Q and Q(i), with zero-denominator rejection.
