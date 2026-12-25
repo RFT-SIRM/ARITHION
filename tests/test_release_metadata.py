@@ -42,11 +42,16 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertIn(f">{RELEASE_VERSION}</text>", badge)
         self.assertIn(f"## [{RELEASE_VERSION}] — 2026-12-25", changelog)
 
-    def test_historical_v0_2_1_record_remains_documented(self):
+    def test_previous_release_record_remains_untouched(self):
+        # Historical records retain their own versioned metadata and DOI.
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
         self.assertIn("## [0.2.1] — 2026-12-23", changelog)
-        self.assertIn("https://github.com/RFT-SIRM/ARITHION/tree/v0.2.1", 
-                      (ROOT / ".zenodo.json").read_text(encoding="utf-8"))
+        self.assertIn(
+            "doi:10.5281/zenodo.25558139",
+            readme,
+        )
 
 
 if __name__ == "__main__":
