@@ -28,6 +28,7 @@
 The Python core provides:
 
 - Exact arithmetic with rational numbers, ℚ, and Gaussian rational numbers, ℚ(i).
+- Typed exact scalar division and bounded integer powers over ℚ and ℚ(i), with explicit zero and exponent semantics.
 - Finite indices with checked bounds; vectors and matrices whose dimensions are enforced by their types; and linear maps represented by matrices.
 - Tensor products that preserve their recursive factor structure, together with Kronecker products and explicit maps for changing factor parentheses, swapping factors, and inserting or removing the distinguished one-dimensional tensor unit.
 - Typed expressions that are checked before evaluation, canonical serialization, and exact worked examples.

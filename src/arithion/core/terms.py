@@ -73,10 +73,37 @@ class Add:
     right: "Term"
 
 
+MAX_INTEGER_POWER_ABS = 64
+
+
 @dataclass(frozen=True)
 class Mul:
     left: "Term"
     right: "Term"
+
+
+@dataclass(frozen=True)
+class Div:
+    """Exact scalar division over Q or Q(i)."""
+
+    left: "Term"
+    right: "Term"
+
+
+@dataclass(frozen=True)
+class PowInt:
+    """Raise an exact Q or Q(i) scalar to a bounded integer exponent."""
+
+    base: "Term"
+    exponent: int
+
+    def __post_init__(self) -> None:
+        if type(self.exponent) is not int:
+            raise TypeError("integer exponent must be an int; bool and floats are not accepted")
+        if abs(self.exponent) > MAX_INTEGER_POWER_ABS:
+            raise ValueError(
+                f"integer exponent magnitude exceeds {MAX_INTEGER_POWER_ABS}"
+            )
 
 
 @dataclass(frozen=True)
@@ -191,7 +218,7 @@ class ComposeTensorMaps:
 
 
 Term = (
-    Const | Var | Let | Lambda | ApplyFunction | Add | Mul | Equal | Trace | Conjugate | Adjoint
+    Const | Var | Let | Lambda | ApplyFunction | Add | Mul | Div | PowInt | Equal | Trace | Conjugate | Adjoint
     | VectorIndex | ApplyLinearMap | ComposeLinearMaps | ScaleVector
     | TensorProductVectors | TensorProductMaps | ApplyTensorMap | ComposeTensorMaps | ScaleTensorVector
     | ApplyTensorSpaceMap | ComposeTensorSpaceMaps
@@ -382,6 +409,8 @@ def free_variables(term: Term) -> frozenset[str]:
     """Return the lexically free identifiers of a term."""
     if type(term) is Const:
         return frozenset()
+    if type(term) is PowInt:
+        return free_variables(term.base)
     if type(term) is Var:
         return frozenset((term.name,))
     if type(term) is Let:
