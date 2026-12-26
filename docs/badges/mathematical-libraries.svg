@@ -1,18 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="168" height="34" viewBox="0 0 168 34" role="img" aria-label="MATHEMATICAL LIBRARIES: GRAPHS / SU(2) / TENSORS">
 <defs>
-  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0B968"/><stop offset="0.52" stop-color="#EDF6FF" stop-opacity="0.78"/><stop offset="1" stop-color="#E0B968"/></linearGradient>
-  <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A3157"/><stop offset="1" stop-color="#0D1932"/></linearGradient>
+  <linearGradient id="badge-bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFE8A8"/>
+    <stop offset="1" stop-color="#FFD06B"/>
+  </linearGradient>
+  <linearGradient id="badge-rim" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#A66D10"/>
+    <stop offset=".5" stop-color="#FFFFFF"/>
+    <stop offset="1" stop-color="#A66D10"/>
+  </linearGradient>
 </defs>
-<path d="M11 1.3H157L166.7 10V24L157 32.7H11L1.3 24V10Z" fill="none" stroke="#E0B968" stroke-width="4.2" stroke-opacity=".13"/>
-<path d="M11 1.3H157L166.7 10V24L157 32.7H11L1.3 24V10Z" fill="url(#panel)" stroke="url(#rim)" stroke-width="1.4"/>
-<path d="M12 3.2H156L164.2 10.4" fill="none" stroke="#FFFFFF" stroke-opacity=".16" stroke-width=".8"/>
-<path d="M2.8 10.5V23.4L11.4 31" fill="none" stroke="#E0B968" stroke-opacity=".48" stroke-width=".8"/>
-<path d="M5 11v12" stroke="#E0B968" stroke-width="2.5" stroke-linecap="round"/>
-<circle cx="16" cy="17" r="5.5" fill="#E0B968" fill-opacity=".13" stroke="#E0B968" stroke-opacity=".72" stroke-width=".7"/>
-<path d="M16 10.5l5.5 10h-11z M16 10.5v10m-5.5 0L16 17l5.5 3.5" fill="none" stroke="#E0B968" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="27" y="13" font-family="Arial,Helvetica,sans-serif" font-size="6.25" font-weight="700" letter-spacing=".72" fill="#E0B968">MATHEMATICAL LIBRARIES</text>
-<text x="27" y="25.8" font-family="Arial,Helvetica,sans-serif" font-size="8.9" font-weight="700" letter-spacing=".04" fill="#F4F7FF">GRAPHS · SU(2) · TENSORS</text>
-<path d="M151 8.2h7.5v7.5M158.5 8.2l-7 7" fill="none" stroke="#E0B968" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="155.5" cy="25.6" r="1.15" fill="#E0B968" fill-opacity=".85"/>
-<path d="M145 28.5h6" stroke="#E0B968" stroke-opacity=".46" stroke-width=".8" stroke-linecap="round"/>
+<rect x="1.2" y="1.2" width="165.6" height="31.6" rx="8" fill="none" stroke="#A66D10" stroke-opacity=".18" stroke-width="3"/>
+<rect x="1.2" y="1.2" width="165.6" height="31.6" rx="8" fill="url(#badge-bg)" stroke="url(#badge-rim)" stroke-width="1.35"/>
+<path d="M9 3.1H159" stroke="#FFFFFF" stroke-opacity=".88" stroke-width=".9" stroke-linecap="round"/>
+<circle cx="17" cy="17" r="10.1" fill="#FFFFFF" fill-opacity=".78" stroke="#A66D10" stroke-width="1"/>
+<circle cx="17" cy="17" r="7.6" fill="none" stroke="#A66D10" stroke-opacity=".32" stroke-width=".75"/>
+<g fill="none" stroke="#A66D10" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d='M17 10.5l-6 11h12zM17 10.5v11m-6-11 6 5.5 6-5.5'/></g>
+<text x="31" y="13" font-family="Arial,Helvetica,sans-serif" font-size="6.0" font-weight="700" letter-spacing=".55" fill="#A66D10">MATHEMATICAL LIBRARIES</text>
+<text x="31" y="25.8" font-family="Arial,Helvetica,sans-serif" font-size="7.3" font-weight="700" letter-spacing=".02" fill="#563E12">GRAPHS · SU(2) · TENSORS</text>
+<circle cx="155.5" cy="17" r="4.5" fill="#FFD06B" stroke="#A66D10" stroke-width=".9"/>
+<circle cx="155.5" cy="17" r="1.35" fill="#A66D10"/>
 </svg>
